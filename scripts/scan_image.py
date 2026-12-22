@@ -384,8 +384,9 @@ def write_result(output: Path, result: dict[str, Any]) -> None:
     lines.extend("Warning: " + html.escape(warning) for warning in result.get("warnings", []))
     lines += [
         "",
-        "| Advisory | Scanner/package/version | Severity | Decision | Expiry | Follow-up |",
-        "| --- | --- | --- | --- | --- | --- |",
+        "| Advisory | Scanner/package/version | Severity | Decision | Expiry | Follow-up "
+        "| Reported severity | Reported fix |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for row in result.get("findings", []):
         values = [
@@ -395,6 +396,8 @@ def write_result(output: Path, result: dict[str, Any]) -> None:
             (row["disposition"] + ": " if row["disposition"] else "") + row["reason"],
             row["expires_at"] or "—",
             str(row["followup_issue"] or "—"),
+            row["reported_severity"],
+            ", ".join(row["fixes"]) or "—",
         ]
         lines.append(
             "| "
