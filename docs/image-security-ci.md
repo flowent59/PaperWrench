@@ -29,7 +29,8 @@ build. Its step is advisory: an audit failure remains visible in the job summary
 and retained artifact but does not fail the Docker job. The functional checks
 still fail that job when broken. The audit never pushes an image.
 
-`Published image security` runs daily at **05:23 UTC** and on manual dispatch.
+`Published image security` runs on manual dispatch only; its daily schedule was
+removed in [PR #135](https://github.com/flowent59/PaperWrench/pull/135).
 It resolves `ghcr.io/flowent59/paperwrench:latest` once, pulls the immutable registry
 digest for Linux amd64, then scans its local image ID. Both identities and the OCI
 revision are retained. The published revision's Git tree is fetched if necessary;
@@ -45,7 +46,7 @@ anonymous `/data` volume, read-only root, private `/tmp`, all capabilities dropp
 and `no-new-privileges`; it is removed with its volume after the probe.
 
 The composite action always uploads `image-security-audit` (CI) or
-`published-image-security-<run-id>` (scheduled/manual), retained **90 days**:
+`published-image-security-<run-id>` (manual), retained **90 days**:
 
 - separate, unfiltered `grype.json` and `trivy.json`, plus stderr logs;
 - `metadata.json`: exact image inspection, source/approval commits, runtime tree
@@ -122,7 +123,7 @@ disposition; it never exempts High/Critical/Unknown or an unmatched decision. Us
 retained raw evidence to establish that date; never move it forward on rescan.
 
 On a PR, policy and registry come from `pull_request.base.sha`, **not its modified
-files**. On main/daily runs, they come from the checked-out main commit. Manual CI
+files**. On main/published-image runs, they come from the checked-out main commit. Manual CI
 runs on another branch use `origin/main`; manual published scans explicitly check
 out main. Choosing an unmerged branch cannot approve that branch's exceptions. The first
 PR bootstraps only from the immutable reviewed #100 commit
@@ -156,7 +157,7 @@ with fresh proof and explicit review, pointing `registry_path` at that snapshot.
 Keep historical snapshots as evidence. Do not extend expiry automatically. A PR
 proposing new decisions can remain blocked against its old approved base: its
 candidate policy is only a review proposal. Merge approval is required before
-those decisions can pass an authoritative main/daily gate. Never bypass this
+those decisions can pass an authoritative main/published-image gate. Never bypass this
 boundary by supplying the candidate commit as the approved PR ref.
 
 ## Local commands (Linux amd64 / WSL with Docker)
@@ -172,7 +173,7 @@ docker build --build-arg VCS_REF="$(git rev-parse HEAD)" -t paperwrench:audit .
 IMAGE_ID=$(docker image inspect paperwrench:audit --format '{{.Id}}')
 python scripts/scan_image.py --image "$IMAGE_ID" --approved-ref "$APPROVED_REF" --output image-audit
 
-# Daily workflow equivalent: immutable registry digest is resolved internally.
+# Published-image workflow equivalent: immutable registry digest is resolved internally.
 python scripts/scan_image.py --published --image ghcr.io/flowent59/paperwrench:latest \
   --approved-ref "$APPROVED_REF" --output published-audit
 
@@ -201,7 +202,7 @@ acquires fresh DBs, so compare recorded DB dates/digests as well. For a controll
 same-snapshot historical comparison, retain/freeze both reports explicitly as
 evidence, never label their replay a passing current CI scan.
 
-The daily workflow audits the image actually published. A successful scan of a
+The published-image workflow audits the image actually published. A successful scan of a
 corrected CI build does not update `latest`; release publication is a separate
 existing workflow. Old published revisions or changed package/scope cannot reuse
 the current Trixie exceptions.

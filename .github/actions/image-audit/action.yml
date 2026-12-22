@@ -34,7 +34,8 @@ runs:
       shell: bash
       run: |
         if [ -f image-audit/summary.md ]; then
-          cat image-audit/summary.md >> "$GITHUB_STEP_SUMMARY"
+          # Also log it: the verdict stays readable without downloading the artifact.
+          tee -a "$GITHUB_STEP_SUMMARY" < image-audit/summary.md
         else
           echo '::error::Audit summary was not produced'
           exit 2

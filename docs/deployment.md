@@ -1,9 +1,8 @@
 # Install, upgrade, back up and restore PaperWrench
 
 This guide covers fresh multi-user installations and upgrades from PaperWrench
-v0.1.x. The current published release is 0.6.1; its image security decisions
-expired on 2026-10-18 and a [current review](security-audits/2026-10-27-published-image-review.md)
-records new fixable advisories. Use the Compose files from the release you are installing: their default
+v0.1.x. The current version is the [latest GitHub Release](https://github.com/flowent59/PaperWrench/releases/latest);
+its image security status is in the [image security policy](security-image-policy.md). Use the Compose files from the release you are installing: their default
 `PAPERWRENCH_IMAGE` is updated with each published version. CI exercises the
 current stable Paperless-ngx `latest` image and records its digest and reported
 version for each run. PaperWrench uses only the Paperless REST API; it never reads the
@@ -125,7 +124,7 @@ On Docker Compose, the shortest setup is:
    PaperWrench release image:
 
    ```sh
-   docker run --rm --entrypoint python ghcr.io/flowent59/paperwrench:0.6.0 -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'
+   docker run --rm --entrypoint python ghcr.io/flowent59/paperwrench:latest -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'
    ```
 
 2. In the Compose project's ignored `.env` file, enable the option and set the
@@ -195,7 +194,7 @@ host:
 ```sh
 sudo install -d -o "$(id -u)" -g "$(id -g)" -m 0700 ../paperwrench-secrets
 umask 077
-docker run --rm --entrypoint python ghcr.io/flowent59/paperwrench:0.6.0 \
+docker run --rm --entrypoint python ghcr.io/flowent59/paperwrench:latest \
   -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())' \
   > ../paperwrench-secrets/paperwrench-credential-key
 sudo chown 10001:10001 ../paperwrench-secrets/paperwrench-credential-key
