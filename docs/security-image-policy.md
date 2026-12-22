@@ -1,29 +1,11 @@
 # Image vulnerability scan policy
 
-The initial decisions and release runtime snapshot expired on 2026-10-18. The
-[published-image review](security-audits/2026-10-27-published-image-review.md)
-records that audit and newly reported fixable advisories. Expiry is reported as
-a warning; it does not hide findings or turn an otherwise verified scan into an
-error.
-
-A [separate review](security-audits/2026-10-29-python315/README.md) in
-[PR #119](https://github.com/flowent59/PaperWrench/pull/119) approved the Python
-3.15.2 runtime's earlier 71 residual identities and 323 occurrences. The
-[issue #108 review](security-audits/2026-10-29-debian-recheck/README.md) in
-[PR #124](https://github.com/flowent59/PaperWrench/pull/124) approved the
-current 306 exact occurrences after unused mount/account tools were removed.
-The named maintainer recorded explicit bounded decisions before each merge;
-the evaluator used the approved base during each PR. The
-[published 0.6.4 digest scan](https://github.com/flowent59/PaperWrench/actions/runs/40867749746)
-passes against the current policy. The earlier
-[Python 3.14 review](security-audits/2026-10-27-python314/README.md) and
-0.6.3 scan remain historical evidence.
-
-The #108 Debian recheck binds the current exact Linux amd64 runtime after
-removing unused mount and account utilities. It retains 71 identities on 306
-scanner occurrences, with no supported Trixie fix newly available. The
-decisions still expire on **2026-11-10 00:00 UTC**; no scheduled review ticket
-is required.
+The current decisions are in the
+[2026-12-22 review](security-audits/2026-12-22-python3153/README.md) of the Python
+3.15.3 / Debian 13.8 runtime, through
+[PR #138](https://github.com/flowent59/PaperWrench/pull/138). They expire on
+**2027-02-01 00:00 UTC**. Expiry is reported as a warning; it does not hide
+findings. Earlier reviews under `security-audits/` are historical evidence.
 
 Defined by [#100](https://github.com/flowent59/PaperWrench/issues/100), approved
 through review/merge of [PR #106](https://github.com/flowent59/PaperWrench/pull/106).
@@ -108,12 +90,11 @@ Remove exceptions when a supported correction is applied; never delete package
 metadata/SBOMs to suppress a result.
 
 Current owner is the PaperWrench maintainer (@flowent59); the approved carried
-decisions retain their **2026-11-10 00:00 UTC** expiry. Reassess sooner on a released
+decisions expire on **2027-02-01 00:00 UTC**. Reassess sooner on a released
 fix, new exploit/affected-range evidence or its specific input/deployment change
 trigger. [#107](https://github.com/flowent59/PaperWrench/issues/107) and
 [#108](https://github.com/flowent59/PaperWrench/issues/108) recorded CPython and
-Debian maintenance. The maintainer has removed the scheduled follow-up for the
-current Debian decisions; their **2026-11-10 00:00 UTC** expiry still applies.
+Debian maintenance. No scheduled follow-up is assigned.
 If no new decision exists at expiry, the audit reports a warning and keeps the
 finding visible under its exact recorded decision. There is no automatic date
 renewal or required issue tracking.

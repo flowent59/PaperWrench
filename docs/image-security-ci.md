@@ -1,21 +1,10 @@
 # Runtime image security audits
 
-**Current status (2026-10-29):** [PR #124](https://github.com/flowent59/PaperWrench/pull/124)
-approved the Python 3.15.2/Debian 13 runtime with 71 decisions and 306 exact
-occurrences after supported removal of unused utilities. The
-[published 0.6.4 image](security-audits/2026-10-29-debian-recheck/README.md)
-passes the [digest-pinned scan](https://github.com/flowent59/PaperWrench/actions/runs/40867749746)
-with zero blocked findings and zero errors. Raw main, candidate and published
-image evidence is versioned in that review.
-
-The [#108 Debian recheck](security-audits/2026-10-29-debian-recheck/README.md)
-in [PR #124](https://github.com/flowent59/PaperWrench/pull/124) binds the current
-runtime scope after supported removal of unused tools: 306 occurrences, still
-71 identities, against the same Grype/Trivy DB snapshots as the published
-baseline. The separate policy PR is merged.
-The maintainer has removed the scheduled follow-up review. The existing
-2026-11-10 expiry remains recorded; after that date the scan reports a warning
-while retaining the findings and exact decision matches.
+**Current status (2026-12-22):** the
+[Python 3.15.3 / Debian 13.8 review](security-audits/2026-12-22-python3153/README.md)
+in [PR #138](https://github.com/flowent59/PaperWrench/pull/138) holds 120 decisions
+on 398 exact occurrences, expiring on **2027-02-01**. Earlier reviews remain under
+`docs/security-audits/` as evidence.
 
 [Policy](security-image-policy.md) · [initial reviewed decisions](security-audits/2026-10-04-residual/dispositions.json)
 
@@ -111,7 +100,7 @@ does not automatically block a release.
 Critical/High/Unknown findings block without an exact approved decision,
 including findings with no fix. The highest reported severity is used across
 verified aliases. Every scanner/package/version/type/path occurrence must match.
-The current 71 decisions expire on **2026-11-10 at 00:00 UTC**, including Low
+The current 120 decisions expire on **2027-02-01 at 00:00 UTC**, including Low
 entries. Expired decisions appear in the audit warnings and remain visible in
 the occurrence table. Expiry does not suppress new or changed findings.
 
