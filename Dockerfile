@@ -11,7 +11,7 @@
 # ---------------------------------------------------------------------------
 # Stage 1 - build the SPA
 # ---------------------------------------------------------------------------
-FROM node:22-trixie-slim@sha256:b26b04c123d9ff8ab646ceb18b9d75a1173acf64b9a401094b906d27b29338d4 AS frontend
+FROM node:22-trixie-slim@sha256:45721e27b64d8e502e2f73c1662ecc4ec1e21da6c750402cbff7b508b4e42298 AS frontend
 
 WORKDIR /build
 
@@ -28,7 +28,7 @@ RUN npx tsc -b && npx vite build --outDir /build/dist --emptyOutDir
 # ---------------------------------------------------------------------------
 # Stage 2 - build the Python wheel
 # ---------------------------------------------------------------------------
-FROM python:3.15.2-slim-trixie@sha256:c4158543ecb725b99e57d129dfd43d761d4c43e4577b5e23326aabb223cf7f4e AS backend
+FROM python:3.15.3-slim-trixie@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS backend
 
 WORKDIR /build
 
@@ -42,7 +42,7 @@ RUN python -m build --wheel --outdir /wheels
 # ---------------------------------------------------------------------------
 # Stage 3 - runtime
 # ---------------------------------------------------------------------------
-FROM python:3.15.2-slim-trixie@sha256:c4158543ecb725b99e57d129dfd43d761d4c43e4577b5e23326aabb223cf7f4e AS runtime
+FROM python:3.15.3-slim-trixie@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f AS runtime
 
 # Apply supported Debian security updates released after the pinned base:
 # PCRE2, the emSign CA removal, and the xz/liblzma correction.

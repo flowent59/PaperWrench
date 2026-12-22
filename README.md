@@ -80,8 +80,8 @@ See [ADR-0014](docs/decisions/0014-durable-jobs-and-write-provenance.md).
 
 ## Status
 
-**Latest published release: 0.6.1.** The reference Compose file pulls
-`ghcr.io/flowent59/paperwrench:0.6.1`. Releases since the 0.1.0 MVP added
+See the [latest GitHub Release](https://github.com/flowent59/PaperWrench/releases/latest)
+for the current version; the reference Compose files pin that version. Releases since the 0.1.0 MVP added
 per-user accounts with optional encrypted saved credentials, English/French UI,
 dynamic collections and saved Explorer views, analytics, selected-document
 rollback, and scheduled reusable rules. See the [changelog](CHANGELOG.md),
@@ -89,11 +89,9 @@ rollback, and scheduled reusable rules. See the [changelog](CHANGELOG.md),
 [release process](docs/releasing.md). The [0.1.0 release overview](docs/releases/0.1.0.md)
 and [M13 verification](docs/m13-verification.md) are historical records.
 
-The published 0.6.1 image has an unresolved security review: the approved image
-decisions expired on 2026-10-18, and a [2026-10-27 scan](docs/security-audits/2026-10-27-published-image-review.md)
-found new advisories with available corrections. Review that report before a new
-deployment. The last full application CI run on main passed on 2026-10-08;
-the daily image audit currently fails.
+Image vulnerability reviews and their current status are recorded in the
+[image security policy](docs/security-image-policy.md) and
+[audit guide](docs/image-security-ci.md). Read them before a new deployment.
 
 The original MVP was verified with Paperless-ngx 3.2.1 in its recorded CI run.
 Explorer uses the Dataset/FilterSet

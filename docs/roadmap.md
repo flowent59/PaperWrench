@@ -306,9 +306,9 @@ a job's target document ids (that belongs with the Job Engine, M8).
 
 M13 evidence, remaining limits and verification classes are recorded in
 [m13-verification.md](m13-verification.md). The resulting **0.1.0** release
-was published; the current published version is **0.6.1**. Subsequent changes
-are recorded in the [changelog](../CHANGELOG.md). The current runtime-image
-review is tracked in the [2026-10-27 audit](security-audits/2026-10-27-published-image-review.md).
+was published. Subsequent versions are recorded in the
+[changelog](../CHANGELOG.md), and runtime-image reviews in the
+[image security policy](security-image-policy.md).
 
 ## Vision beyond M13 (not scheduled)
 
