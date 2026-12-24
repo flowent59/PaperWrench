@@ -1,5 +1,11 @@
 # Runtime image security audits
 
+> **Paused since 2026-12-24.** At the maintainer's request, CI no longer runs the
+> image audit, its policy regressions, or the duplicate multi-user job while
+> PaperWrench is not in production. The multi-user tests still run in the unit and
+> mocked-integration jobs. `Published image security` can still be started by hand.
+> The CI descriptions below record the setup to restore before production.
+
 **Current status (2026-12-22):** the
 [Python 3.15.3 / Debian 13.8 review](security-audits/2026-12-22-python3153/README.md)
 in [PR #138](https://github.com/flowent59/PaperWrench/pull/138) holds 120 decisions
