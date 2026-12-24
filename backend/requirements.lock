@@ -19,6 +19,7 @@ httptools==0.9.0
 httpx==0.28.1
 idna==3.20
 Mako==1.4.3
+google-re2==1.1.20261208
 MarkupSafe==3.0.4
 packaging==26.3
 pydantic==2.14.1
