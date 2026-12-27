@@ -437,7 +437,8 @@ cd frontend && npm test
 
 The existing guarded sandbox fixture supplies a disposable credential; never use
 personal credentials. M5 live tests use disposable scratch documents and remove
-created select definitions/users. `test_inspector_live.py` checks the acceptance
+created select definitions/users. `test_corrections_live.py` checks a CSV
+round trip. `test_inspector_live.py` checks the acceptance
 scenario, deterministic internal/external interleaving and ineffective conditional
 headers. The external-race test deliberately demonstrates loss on scratch data;
 it must never be repurposed for a real library. Operator quiescence is ASSUMED.

@@ -8,8 +8,8 @@ why the boundaries are where they are. Individual decisions are recorded in
 
 PaperWrench is a single container running a FastAPI backend that serves a
 React SPA from the same origin, talks to an existing Paperless-ngx instance
-over its REST API, and uses local SQLite for its own working state. M5 manual edits return a
-receipt without durable history; M8 bulk Jobs have durable history. M9 adds safe rollback of proven Job writes. M10 adds read-only document schemas, and M11 projects their violations into Quality.
+over its REST API, and uses local SQLite for its own working state. Manual edits and bulk
+changes are durable Jobs with history and safe rollback of proven writes. M10 adds read-only document schemas, and M11 projects their violations into Quality.
 
 ## Component map
 
@@ -385,14 +385,17 @@ any cached copy of Paperless data that could drift, and plaintext API tokens.
 PENDING -> RUNNING -> COMPLETED | PARTIAL | FAILED
               |
               +-----> INTERRUPTED  (process died mid-job)
+              +-----> PAUSING  -> PAUSED     (resumable)
+              +-----> STOPPING -> CANCELLED  (final)
 ```
 
-`INTERRUPTED` is not terminal — it is the resumable state. Jobs are never
+`INTERRUPTED` and `PAUSED` are not terminal — they are the resumable states. Jobs are never
 resumed automatically at startup: an unattended automatic resume of a
 destructive write is not a decision software should make. The operator decides.
 `PENDING` on boot also becomes interrupted. Reading without a send marker is
 safe to resume; writing becomes ambiguous. Completed results stay completed.
-`CANCELLED` remains a reserved legacy value, with no cancellation endpoint.
+Pausing and stopping wait for the writes already sent; see
+[ADR-0022](decisions/0022-job-control-and-recorded-edits.md).
 All targets succeeded/unchanged means completed; some good and some negative
 outcomes means partial; none good means failed. Any ambiguous outcome means
 partial with manual review. Progress is always a grouped query of target rows.
@@ -450,11 +453,12 @@ save with that acknowledgement unchecked. Pausing other writers remains ASSUMED.
 A distributed lock would not make the Paperless UI cooperate and is not adopted.
 See [ADR-0012](decisions/0012-inspector-coordinated-writes-and-external-race.md).
 
-Before/intended/actual values are returned immediately, not persisted. The UI
+Before/intended/actual values are returned immediately and kept as a Job of one
+document (ADR-0022). The UI
 shows actual normalization, invalidates document/grid/count caches, and requires
-a fresh read before the next edit. M5 has no durable history, crash recovery,
-exactly-once delivery or rollback. Timeout/disconnect can leave an unknown result;
-never infer that no write happened. Durable bulk Jobs and rollback use the separate M8/M9 workflow.
+a fresh read before the next edit. There is no exactly-once delivery:
+a timeout or disconnect can leave an unknown result; never infer that no write
+happened.
 
 ## M6 Transformation Engine
 

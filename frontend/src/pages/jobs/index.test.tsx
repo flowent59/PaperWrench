@@ -11,9 +11,9 @@ import { HistoryPageView, JobPage } from '.'
 const m = messages.jobs
 const job: JobView = { id: 1, type: 'transform', rollback_of_job_id: null, rollback_job_id: null, title: 'Document transformation', status: 'partial', total: 2, processed: 2,
   counts: { pending: 0, reading: 0, writing: 0, succeeded: 1, unchanged: 0, conflict: 0, permission: 0,
-    missing: 0, failed: 0, ambiguous: 1 }, source_kind: 'ids', dataset_query: null, operations: [],
+    missing: 0, failed: 0, ambiguous: 1, cancelled: 0 }, source_kind: 'ids', dataset_query: null, operations: [],
   preview: null, created_at: '2026-09-24T10:00:00Z', started_at: '2026-09-24T10:00:01Z',
-  finished_at: '2026-09-24T10:00:02Z', resumable: false }
+  finished_at: '2026-09-24T10:00:02Z', resumable: false, pausable: false, stoppable: false, schedule_id: null }
 const target: TargetView = { document_id: 7, position: 0, title: 'Vacations', status: 'ambiguous',
   error: 'PROCESS_INTERRUPTED', http_status: null, attempts: 1, started_at: job.started_at, finished_at: job.finished_at }
 const envelope = <T,>(items: T[], total = items.length) => ({ items, total, page: 1, page_size: 25, page_count: Math.ceil(total / 25) })
@@ -33,6 +33,8 @@ function setup(path = '/jobs/1', value = job) {
       rollback_counts: { selected: 2, restored: 1, skipped: 0, conflicted: 1 },
     }] : [])))
     if (url.endsWith('/resume') && init?.method === 'POST') value = { ...value, status: 'running', resumable: false }
+    if (url.endsWith('/pause') && init?.method === 'POST') value = { ...value, status: 'paused', resumable: true, pausable: false }
+    if (url.endsWith('/stop') && init?.method === 'POST') value = { ...value, status: 'cancelled', pausable: false, stoppable: false }
     return new Response(JSON.stringify(value))
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -83,7 +85,40 @@ describe('durable History', () => {
     const { fetchMock } = setup('/history')
     await screen.findByRole('link', { name: 'Document transformation #1' })
     fireEvent.click(screen.getByRole('button', { name: m.next }))
-    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/jobs?page=2&page_size=25'))).toBe(true))
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/jobs?page=2&page_size=25&scope=bulk'))).toBe(true))
+  })
+
+  it('pauses, resumes and reports each stored state', async () => {
+    const { fetchMock } = setup('/jobs/1', { ...job, status: 'running', processed: 1, pausable: true, stoppable: true })
+    fireEvent.click(await screen.findByRole('button', { name: m.pause }))
+    await screen.findByText(m.states.paused)
+    expect(screen.queryByRole('button', { name: m.pause })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: m.resume }))
+    await screen.findByText(new RegExp(m.statuses.running, 'i'))
+    expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST').map(([url]) => String(url)))
+      .toEqual(['/api/v1/jobs/1/pause', '/api/v1/jobs/1/resume'])
+  })
+
+  it('stops only after a confirmation that keeps restoring and the schedule separate', async () => {
+    const { fetchMock } = setup('/jobs/1', { ...job, status: 'running', processed: 1, stoppable: true, schedule_id: 4 })
+    fireEvent.click(await screen.findByRole('button', { name: m.stop }))
+    const confirmation = screen.getByRole('region', { name: m.stopTitle })
+    expect(confirmation).toHaveTextContent(m.stopHelp)
+    expect(confirmation).toHaveTextContent(m.stopSchedule)
+    fireEvent.click(within(confirmation).getByRole('button', { name: m.keepGoing }))
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: m.stop }))
+    fireEvent.click(screen.getByRole('button', { name: m.stopConfirm }))
+    await screen.findByText(m.states.cancelled)
+    expect(screen.queryByRole('button', { name: m.stop })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Preview rollback' })).toBeInTheDocument()
+  })
+
+  it('lists Inspector edits on request and names Jobs in the active language', async () => {
+    const { fetchMock } = setup('/history', { ...job, type: 'edit', title: 'Inspector edit' })
+    await screen.findByRole('link', { name: `${m.titles.edit} #1` })
+    fireEvent.change(screen.getByLabelText(m.scope), { target: { value: 'edits' } })
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('&scope=edits'))).toBe(true))
   })
 
   it('links original and rollback History and never offers recursive rollback', async () => {

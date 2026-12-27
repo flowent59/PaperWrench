@@ -185,11 +185,12 @@ export interface EditRequest {
 }
 
 export interface EditResponse {
+  job_id: number
   before: DocumentDetail
   intended: Record<string, unknown>
   document: DocumentDetail
   external_atomicity: false
-  durable_history: false
+  durable_history: true
 }
 
 /** The page sizes the Explorer may request. Deliberately finite - no "ALL". */
@@ -811,13 +812,16 @@ export interface PreviewPage {
 }
 
 export type JobStatus = 'pending' | 'running' | 'completed' | 'partial' | 'failed' | 'interrupted' | 'cancelled'
-export type TargetStatus = 'pending' | 'reading' | 'writing' | 'succeeded' | 'unchanged' | 'conflict' | 'permission' | 'missing' | 'failed' | 'ambiguous'
+  | 'pausing' | 'paused' | 'stopping'
+export type TargetStatus = 'pending' | 'reading' | 'writing' | 'succeeded' | 'unchanged' | 'conflict' | 'permission' | 'missing' | 'failed' | 'ambiguous' | 'cancelled'
+export type JobType = 'transform' | 'edit' | 'rollback'
+export type JobScope = 'bulk' | 'edits' | 'all'
 export interface JobView {
   id: number
   rule_id?: number | null
   rule_revision?: number | null
   rule_name?: string | null
-  type: 'transform' | 'rollback'
+  type: JobType
   rollback_of_job_id: number | null
   rollback_job_id: number | null
   rollback_counts?: { selected: number; restored: number; skipped: number; conflicted: number } | null
@@ -826,7 +830,7 @@ export interface JobView {
   total: number
   processed: number
   counts: Record<TargetStatus, number>
-  source_kind: 'ids' | 'dataset' | 'rollback' | null
+  source_kind: 'ids' | 'dataset' | 'rollback' | 'csv' | null
   dataset_query: Extract<Transformation['targets'], { source: 'dataset' }>['query'] | null
   operations: TransformationOperation[]
   preview: PreviewSummary | null
@@ -834,6 +838,57 @@ export interface JobView {
   started_at: string | null
   finished_at: string | null
   resumable: boolean
+  pausable: boolean
+  stoppable: boolean
+  /** Schedule that started this Job. Stopping the Job leaves it enabled. */
+  schedule_id: number | null
+}
+
+/** One change made to a document through PaperWrench, by this account. */
+export interface DocumentHistoryEntry {
+  id: number
+  job_id: number
+  job_type: JobType
+  job_title: string
+  field_key: string
+  status: string
+  before: TransformationValue | null
+  intended: TransformationValue | null
+  written: TransformationValue | null
+  error: string | null
+  http_status: number | null
+  at: string
+  restoration: 'available' | 'restored' | 'in_progress' | 'manual_review' | 'none'
+}
+
+export interface CsvExportRequest {
+  targets: TransformationTarget
+  columns: FieldRef[]
+  delimiter: ',' | ';'
+}
+export interface CsvExportView {
+  id: string
+  created_at: string
+  expires_at: string
+  documents: number
+  columns: { field: FieldRef; data_type: string | null }[]
+}
+export type CsvDateFormat = 'iso' | 'dmy' | 'mdy'
+export interface CsvIssue {
+  code: string
+  row: number | null
+  document_id: number | null
+  column: string | null
+}
+/** Either every row is usable and there is a preview, or nothing is staged. */
+export interface CsvImportReport {
+  rows: number
+  changed: number
+  unchanged: number
+  ignored_columns: string[]
+  issues: CsvIssue[]
+  issue_count: number
+  preview: CreatedPreview | null
 }
 export interface RollbackCandidate {
   document_id: number

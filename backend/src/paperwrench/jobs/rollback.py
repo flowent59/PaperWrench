@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import hmac
 import json
 from typing import Any
 
@@ -17,13 +15,13 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm import aliased
 
 from paperwrench.db.base import utcnow
+from paperwrench.db.models import UNFINISHED_JOBS
 from paperwrench.db.models import Job
 from paperwrench.db.models import JobOperation
 from paperwrench.db.models import JobStatus
 from paperwrench.db.models import JobTarget
 from paperwrench.db.models import JobType
 from paperwrench.db.models import OperationStatus
-from paperwrench.db.models import Preview
 from paperwrench.db.models import PreviewDocument
 from paperwrench.db.models import TargetStatus
 from paperwrench.db.session import session_scope
@@ -34,6 +32,7 @@ from paperwrench.jobs.model import HistoryPage
 from paperwrench.jobs.model import RollbackCandidateView
 from paperwrench.jobs.store import UNSCOPED_OWNER
 from paperwrench.jobs.store import _pagination
+from paperwrench.jobs.store import claim_staged
 from paperwrench.jobs.store import encoded
 from paperwrench.jobs.store import require_job
 from paperwrench.jobs.store import rollback_candidate
@@ -42,7 +41,6 @@ from paperwrench.paperless.errors import PaperlessNotFoundError
 from paperwrench.paperless.models import CustomField
 from paperwrench.previews.model import PAGE_SIZE
 from paperwrench.previews.model import PreviewRow
-from paperwrench.previews.model import PreviewSummary
 from paperwrench.previews.service import _row
 from paperwrench.previews.service import limit
 from paperwrench.previews.service import stale
@@ -57,15 +55,15 @@ def require_original(
     owner_id: int | object | None = UNSCOPED_OWNER,
 ) -> Job:
     job = require_job(session, job_id, owner_id)
-    if job.type != JobType.TRANSFORM or not JobStatus(job.status).is_terminal:
-        raise stale("Rollback requires a terminal transformation Job.")
+    if job.type == JobType.ROLLBACK or not JobStatus(job.status).is_terminal:
+        raise stale("Rollback requires a finished transformation or edit.")
     return job
 
 
 def active_rollback(session: Session, job_id: int) -> bool:
     return session.scalar(select(Job.id).where(
         Job.rollback_of_job_id == job_id,
-        Job.status.in_((JobStatus.PENDING, JobStatus.RUNNING, JobStatus.INTERRUPTED)),
+        Job.status.in_(UNFINISHED_JOBS),
     ).limit(1)) is not None
 
 
@@ -270,27 +268,9 @@ def create_rollback(
         require_original(session, job_id, owner_id)
         if active_rollback(session, job_id):
             raise stale("Finish or resume the previous rollback before starting another.")
-        preview = session.get(Preview, request.preview_id)
-        if (
-            preview is None
-            or preview.owner_id != owner_id
-            or not preview.ready
-            or preview.confirmed
-            or preview.expires_at <= utcnow()
-        ):
-            raise stale()
-        summary = PreviewSummary.model_validate_json(preview.summary_json)
-        if (
-            summary.rollback_of_job_id != job_id
-            or not summary.changed
-            or request.target_fingerprint != summary.target_fingerprint
-            or request.result_fingerprint != summary.result_fingerprint
-            or request.version != summary.version
-            or not hmac.compare_digest(
-                preview.token_hash, hashlib.sha256(request.preview_token.encode()).hexdigest()
-            )
-        ):
-            raise stale("Confirmation does not match a rollback preview with eligible changes.")
+        preview, summary = claim_staged(session, request, owner_id)
+        if summary.rollback_of_job_id != job_id:
+            raise stale("Confirmation does not match a preview of this Job.")
         preview.confirmed = True
         job = Job(
             owner_id=owner_id,

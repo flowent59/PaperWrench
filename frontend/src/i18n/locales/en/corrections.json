@@ -1,0 +1,63 @@
+{
+  "title": "CSV corrections",
+  "subtitle": "Export values, correct them in a spreadsheet, then import the file. Nothing is written before you have reviewed the preview.",
+  "exportTitle": "1. Export",
+  "columns": "Fields to correct",
+  "selectedColumns": "{count} of 50 fields selected",
+  "delimiter": "Separator",
+  "delimiters": {
+    "semicolon": "Semicolon (French Excel)",
+    "comma": "Comma"
+  },
+  "export": "Export as CSV",
+  "exporting": "Preparing the file…",
+  "exported": "File downloaded. Import it here within 7 days.",
+  "noColumn": "Choose at least one field.",
+  "kept": "Exports that can still be imported",
+  "keptHelp": "The server only keeps document IDs and revisions, never the file.",
+  "keptEntry": "Documents: {documents} · Fields: {columns} · Exported {created}, valid until {expires}",
+  "forget": "Delete",
+  "forgetLabel": "Delete the export of {created}",
+  "rulesTitle": "How to fill in the file",
+  "rules": {
+    "fixed": "Keep the first three columns as they are. You may delete rows or field columns, and change their order.",
+    "empty": "An empty cell changes nothing.",
+    "clear": "To clear a custom field, write <null> (keeps it attached) or <absent> (removes it). Use <null> for a correspondent, document type, storage path or archive number, and <empty> for tags or an empty text.",
+    "reference": "Correspondents, types, paths, tags and choices are written Name [#ID]. The name alone is enough when it is unique. Separate tags with a semicolon.",
+    "literal": "A leading apostrophe marks literal text. It keeps spreadsheets from turning text into a formula, a number or a date, and is removed on import.",
+    "save": "Save as CSV UTF-8. Dates are written 2026-12-31 unless you choose another format below."
+  },
+  "importTitle": "2. Import",
+  "file": "Corrected CSV file",
+  "dateFormat": "Dates in the file",
+  "dateFormats": {
+    "iso": "2026-12-31 only",
+    "dmy": "31/12/2026 (day first)",
+    "mdy": "12/31/2026 (month first)"
+  },
+  "import": "Check the file",
+  "importing": "Checking every row against Paperless…",
+  "tooLarge": "The file is larger than 10 MiB.",
+  "refused": "Nothing can be imported until every problem is fixed.",
+  "issueCount": {
+    "_type": "plural",
+    "one": "{count} problem found.",
+    "other": "{count} problems found."
+  },
+  "issuesShown": "Only the first {count} are listed.",
+  "row": "Row",
+  "document": "Document",
+  "column": "Column",
+  "problem": "Problem",
+  "wholeFile": "Whole file",
+  "ignored": "Columns ignored: {columns}.",
+  "nothing": "The file is valid but asks for no change.",
+  "previewTitle": "3. Review and apply",
+  "summary": "Documents to change: {changed}. Unchanged: {unchanged}. Rows read: {rows}.",
+  "acknowledge": "I have reviewed the proposed changes.",
+  "apply": "Apply the corrections",
+  "applying": "Creating the Job…",
+  "applied": "Corrections started.",
+  "follow": "Follow Job #{id}",
+  "discard": "Discard this import"
+}

@@ -15,6 +15,7 @@ from paperwrench.auth.credentials import invalid_credentials
 from paperwrench.auth.credentials import revoke_autonomous_schedules
 from paperwrench.auth.service import SessionStore
 from paperwrench.db.base import utcnow
+from paperwrench.db.models import UNFINISHED_JOBS
 from paperwrench.db.models import Job
 from paperwrench.db.models import JobStatus
 from paperwrench.db.models import LocalCredential
@@ -22,6 +23,7 @@ from paperwrench.db.models import PaperlessIdentity
 from paperwrench.db.models import RuleSchedule
 from paperwrench.db.models import SavedRule
 from paperwrench.db.models import ScheduleRun
+from paperwrench.db.models import TargetStatus
 from paperwrench.db.session import session_scope
 from paperwrench.errors import ErrorCode
 from paperwrench.errors import PaperWrenchError
@@ -36,6 +38,11 @@ from paperwrench.previews.service import stale
 from paperwrench.schedules.recurrence import Recurrence
 
 logger = get_logger(__name__)
+
+UNSAFE_TARGETS = (
+    TargetStatus.CONFLICT, TargetStatus.PERMISSION, TargetStatus.MISSING,
+    TargetStatus.FAILED, TargetStatus.AMBIGUOUS,
+)
 
 
 class ScheduleEngine:
@@ -94,12 +101,24 @@ class ScheduleEngine:
             self.jobs.ensure_owner(db)
             for run in db.scalars(select(ScheduleRun).where(ScheduleRun.status == "running")):
                 job = db.get(Job, run.job_id)
-                if job is None or job.status in (JobStatus.PENDING, JobStatus.RUNNING):
+                # A paused job still owns its occurrence: the next ones are skipped.
+                if job is None or (
+                    job.status in UNFINISHED_JOBS and job.status != JobStatus.INTERRUPTED
+                ):
                     continue
                 run.status = str(job.status)
                 run.finished_at = utcnow()
                 schedule = db.get(RuleSchedule, run.schedule_id)
-                if schedule is not None and job.status != JobStatus.COMPLETED:
+                # Stopping a job is the owner's choice and says nothing about its
+                # schedule, unless a write also failed or has an unknown outcome.
+                stopped_cleanly = job.status == JobStatus.CANCELLED and not any(
+                    store.counts_for(db, job.id)[status] for status in UNSAFE_TARGETS
+                )
+                if (
+                    schedule is not None
+                    and job.status != JobStatus.COMPLETED
+                    and not stopped_cleanly
+                ):
                     schedule.notification = "JOB_REQUIRES_ATTENTION"
                     # Never start another automatic write after uncertain/partial failure.
                     schedule.enabled = False

@@ -1,0 +1,63 @@
+{
+  "title": "Corrections par CSV",
+  "subtitle": "Exportez des valeurs, corrigez-les dans un tableur, puis importez le fichier. Rien n'est écrit avant que vous ayez vérifié l'aperçu.",
+  "exportTitle": "1. Exporter",
+  "columns": "Champs à corriger",
+  "selectedColumns": "{count} champs sélectionnés sur 50",
+  "delimiter": "Séparateur",
+  "delimiters": {
+    "semicolon": "Point-virgule (Excel français)",
+    "comma": "Virgule"
+  },
+  "export": "Exporter en CSV",
+  "exporting": "Préparation du fichier…",
+  "exported": "Fichier téléchargé. Importez-le ici dans les 7 jours.",
+  "noColumn": "Choisissez au moins un champ.",
+  "kept": "Exports encore importables",
+  "keptHelp": "Le serveur ne garde que les identifiants et les révisions des documents, jamais le fichier.",
+  "keptEntry": "Documents : {documents} · Champs : {columns} · Exporté le {created}, valable jusqu'au {expires}",
+  "forget": "Supprimer",
+  "forgetLabel": "Supprimer l'export du {created}",
+  "rulesTitle": "Comment remplir le fichier",
+  "rules": {
+    "fixed": "Gardez les trois premières colonnes telles quelles. Vous pouvez supprimer des lignes ou des colonnes de champs, et changer leur ordre.",
+    "empty": "Une cellule vide ne change rien.",
+    "clear": "Pour effacer un champ personnalisé, écrivez <null> (il reste attaché) ou <absent> (il est retiré). Utilisez <null> pour un correspondant, un type de document, un chemin de stockage ou un numéro d'archive, et <empty> pour les étiquettes ou un texte vide.",
+    "reference": "Les correspondants, types, chemins, étiquettes et choix s'écrivent Nom [#ID]. Le nom seul suffit s'il est unique. Séparez les étiquettes par un point-virgule.",
+    "literal": "Une apostrophe au début indique un texte littéral. Elle évite que le tableur transforme le texte en formule, en nombre ou en date, et elle est retirée à l'import.",
+    "save": "Enregistrez au format CSV UTF-8. Les dates s'écrivent 2026-12-31, sauf si vous choisissez un autre format ci-dessous."
+  },
+  "importTitle": "2. Importer",
+  "file": "Fichier CSV corrigé",
+  "dateFormat": "Dates dans le fichier",
+  "dateFormats": {
+    "iso": "2026-12-31 uniquement",
+    "dmy": "31/12/2026 (jour en premier)",
+    "mdy": "12/31/2026 (mois en premier)"
+  },
+  "import": "Vérifier le fichier",
+  "importing": "Vérification de chaque ligne avec Paperless…",
+  "tooLarge": "Le fichier dépasse 10 Mio.",
+  "refused": "Rien ne peut être importé tant que tous les problèmes ne sont pas corrigés.",
+  "issueCount": {
+    "_type": "plural",
+    "one": "{count} problème trouvé.",
+    "other": "{count} problèmes trouvés."
+  },
+  "issuesShown": "Seuls les {count} premiers sont affichés.",
+  "row": "Ligne",
+  "document": "Document",
+  "column": "Colonne",
+  "problem": "Problème",
+  "wholeFile": "Tout le fichier",
+  "ignored": "Colonnes ignorées : {columns}.",
+  "nothing": "Le fichier est valide mais ne demande aucun changement.",
+  "previewTitle": "3. Vérifier et appliquer",
+  "summary": "Documents à modifier : {changed}. Inchangés : {unchanged}. Lignes lues : {rows}.",
+  "acknowledge": "J'ai vérifié les changements proposés.",
+  "apply": "Appliquer les corrections",
+  "applying": "Création de la tâche…",
+  "applied": "Corrections lancées.",
+  "follow": "Suivre la tâche #{id}",
+  "discard": "Abandonner cet import"
+}

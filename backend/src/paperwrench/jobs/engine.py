@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
@@ -16,6 +17,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from paperwrench.config import Settings
 from paperwrench.db.base import utcnow
 from paperwrench.db.lock import STALE_AFTER
+from paperwrench.db.models import UNFINISHED_JOBS
 from paperwrench.db.models import Job
 from paperwrench.db.models import JobOperation
 from paperwrench.db.models import JobStatus
@@ -31,9 +33,10 @@ from paperwrench.errors import PaperWrenchError
 from paperwrench.filters.model import CustomFieldRef
 from paperwrench.inspector import catalog_revision
 from paperwrench.jobs.store import ACTIVE_TARGETS
+from paperwrench.jobs.store import RESUMABLE_JOBS
 from paperwrench.jobs.store import encoded
-from paperwrench.jobs.store import finalize
 from paperwrench.jobs.store import require_job
+from paperwrench.jobs.store import settle
 from paperwrench.logging import get_logger
 from paperwrench.paperless import MetadataRegistry
 from paperwrench.paperless import PaperlessClient
@@ -42,6 +45,7 @@ from paperwrench.paperless.errors import PaperlessNotFoundError
 from paperwrench.paperless.models import Document
 from paperwrench.paperless.models import MetadataKind
 from paperwrench.paperless.mutations import MutationPlan
+from paperwrench.paperless.mutations import MutationResult
 from paperwrench.paperless.mutations import revision
 from paperwrench.previews.model import PreviewRow
 from paperwrench.transformations import evaluate
@@ -65,6 +69,23 @@ OUTCOMES = {
 
 class OwnershipLost(Exception):
     pass
+
+
+class Held(Exception):
+    """A pause or stop arrived before this target was sent."""
+
+
+@dataclass
+class Outcome:
+    """How one target ended, for a caller waiting on it."""
+
+    status: TargetStatus
+    result: MutationResult | None = None
+    error: Exception | None = None
+
+
+#: Jobs a restart leaves with work to settle.
+RECOVERED_JOBS = (JobStatus.INTERRUPTED, JobStatus.PAUSING, JobStatus.STOPPING)
 
 
 def equal(left: FieldValue | None, right: FieldValue | None) -> bool:
@@ -109,6 +130,13 @@ def recover() -> None:
                 execution_owner=None,
             )
         )
+        # Nobody is waiting for an edit any more: close it instead of offering
+        # to send it later.
+        session.execute(
+            update(Job)
+            .where(Job.type == JobType.EDIT, Job.status.in_(UNFINISHED_JOBS))
+            .values(status=JobStatus.STOPPING)
+        )
         session.execute(
             update(Job)
             .where(Job.status.in_((JobStatus.PENDING, JobStatus.RUNNING)))
@@ -119,7 +147,9 @@ def recover() -> None:
         session.execute(
             update(JobTarget)
             .where(
-                JobTarget.job_id.in_(select(Job.id).where(Job.status == JobStatus.INTERRUPTED)),
+                JobTarget.job_id.in_(
+                    select(Job.id).where(Job.status.in_((*RECOVERED_JOBS, JobStatus.PAUSED)))
+                ),
                 JobTarget.execution_owner.is_not(None),
             )
             .values(execution_owner=None),
@@ -129,14 +159,14 @@ def recover() -> None:
         while True:
             ids = session.scalars(
                 select(Job.id)
-                .where(Job.id > last, Job.status == JobStatus.INTERRUPTED)
+                .where(Job.id > last, Job.status.in_(RECOVERED_JOBS))
                 .order_by(Job.id)
                 .limit(100)
             ).all()
             if not ids:
                 break
             for job_id in ids:
-                finalize(session, job_id)
+                settle(session, job_id)
             last = ids[-1]
 
 
@@ -236,14 +266,16 @@ class JobEngine:
             session.execute(text("BEGIN IMMEDIATE"))
             self.ensure_owner(session)
             job = require_job(session, job_id, owner_id)
+            if job.status in (JobStatus.PENDING, JobStatus.RUNNING):
+                return
             pending = session.scalar(
                 select(JobTarget.document_id)
                 .where(JobTarget.job_id == job_id, JobTarget.status == TargetStatus.PENDING)
                 .limit(1)
             )
-            if job.status != JobStatus.INTERRUPTED or pending is None:
+            if job.status not in RESUMABLE_JOBS or pending is None:
                 raise PaperWrenchError(
-                    "Only interrupted Jobs with unsent targets can resume.",
+                    "Only paused or interrupted Jobs with unsent targets can resume.",
                     status_code=409,
                     code=ErrorCode.JOB_NOT_RESUMABLE,
                 )
@@ -304,7 +336,9 @@ class JobEngine:
         with session_scope() as db:
             active = set(db.scalars(select(Job.id).where(
                 Job.id.in_(self.owned_clients.keys()),
-                Job.status.in_((JobStatus.RUNNING, JobStatus.PENDING)),
+                Job.status.in_((
+                    JobStatus.RUNNING, JobStatus.PENDING, JobStatus.PAUSING, JobStatus.STOPPING,
+                )),
             )))
         for job_id in self.owned_clients.keys() - active:
             client = self.owned_clients.pop(job_id)
@@ -355,7 +389,7 @@ class JobEngine:
                 operation.finished_at = target.finished_at
                 if written is not None:
                     operation.written_value_json = written[operation.field_key].model_dump_json()
-            finalize(session, job_id)
+            settle(session, job_id)
         self.wake.set()
 
     def _before(
@@ -374,10 +408,12 @@ class JobEngine:
             assert target is not None
             if target.execution_owner != self.instance_id or target.status != TargetStatus.READING:
                 raise OwnershipLost
+            job = require_job(session, job_id)
+            if send and job.status in (JobStatus.PAUSING, JobStatus.STOPPING):
+                raise Held
             target.before_custom_fields_json = encoded(
                 [field.model_dump(mode="json") for field in current.custom_fields]
             )
-            job = require_job(session, job_id)
             job.paperless_api_version = self.settings.paperless_api_version
             job.paperless_server_version = client.paperless_version
             if send:
@@ -401,16 +437,40 @@ class JobEngine:
                 elif send:
                     operation.attempts += 1
 
-    def _interrupt_unsent(self, job_id: int, document_id: int) -> None:
+    def _release_unsent(self, job_id: int, document_id: int, *, interrupt: bool) -> None:
+        """Put a claimed target back in the queue: nothing was sent for it."""
         with session_scope() as session:
             session.execute(text("BEGIN IMMEDIATE"))
             target = session.get(JobTarget, (job_id, document_id))
             if target is not None and target.execution_owner == self.instance_id:
                 target.status = TargetStatus.PENDING
                 target.execution_owner = None
-                require_job(session, job_id).status = JobStatus.INTERRUPTED
+                job = require_job(session, job_id)
+                if job.type == JobType.EDIT:
+                    job.status = JobStatus.STOPPING
+                elif interrupt and job.status in (JobStatus.PENDING, JobStatus.RUNNING):
+                    job.status = JobStatus.INTERRUPTED
+                settle(session, job_id)
 
-    async def execute(self, job_id: int, document_id: int) -> None:
+    async def execute_now(
+        self, job_id: int, owner_id: int, document_id: int,
+        client: PaperlessClient, registry: MetadataRegistry,
+    ) -> Outcome:
+        """Run one already claimed target for a caller that waits for its outcome."""
+        self.bind(job_id, owner_id, client, registry)
+        try:
+            return await self.execute(job_id, document_id)
+        except OwnershipLost as exc:
+            self.stop_scheduling()
+            raise PaperWrenchError(
+                "Runtime ownership was lost; restart before writing.",
+                status_code=503,
+                code=ErrorCode.SINGLE_INSTANCE_VIOLATION,
+            ) from exc
+        finally:
+            self._credentials.pop(job_id, None)
+
+    async def execute(self, job_id: int, document_id: int) -> Outcome:
         sent = False
         acknowledged = False
         try:
@@ -430,6 +490,8 @@ class JobEngine:
                 spec = (
                     staged.rollback_spec
                     if rollback
+                    else staged.document_spec
+                    if staged.document_spec is not None
                     else Transformation.model_validate(
                         {
                             "targets": {"source": "ids", "document_ids": [document_id]},
@@ -505,7 +567,7 @@ class JobEngine:
             result = await client.mutate_document_with_plan(document_id, prepare)
             if result is None:
                 self._finish(job_id, document_id, TargetStatus.UNCHANGED)
-                return
+                return Outcome(TargetStatus.UNCHANGED)
             assert result.response is not None
             response_values = evaluate(result.response, spec, definitions).changes
             readback_values = evaluate(result.written, spec, definitions).changes
@@ -520,20 +582,24 @@ class JobEngine:
                 self._finish(
                     job_id, document_id, TargetStatus.AMBIGUOUS, error="READBACK_DISAGREES"
                 )
-                return
+                return Outcome(TargetStatus.AMBIGUOUS, result)
             self._finish(
                 job_id,
                 document_id,
                 TargetStatus.SUCCEEDED,
                 written={c.field.key: c.before for c in readback_values},
             )
+            return Outcome(TargetStatus.SUCCEEDED, result)
+        except Held:
+            self._release_unsent(job_id, document_id, interrupt=False)
+            return Outcome(TargetStatus.PENDING)
         except (asyncio.CancelledError, OwnershipLost):
             if sent:
                 self._finish(
                     job_id, document_id, TargetStatus.AMBIGUOUS, error="PROCESS_INTERRUPTED"
                 )
             else:
-                self._interrupt_unsent(job_id, document_id)
+                self._release_unsent(job_id, document_id, interrupt=True)
             raise
         except Exception as exc:
             code = str(exc.code) if isinstance(exc, PaperWrenchError) else "INTERNAL_FAILURE"
@@ -554,3 +620,4 @@ class JobEngine:
             else:
                 status = TargetStatus.FAILED
             self._finish(job_id, document_id, status, error=code, http_status=upstream)
+            return Outcome(status, error=exc)

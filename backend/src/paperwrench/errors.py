@@ -43,9 +43,16 @@ class ErrorCode(StrEnum):
     PREVIEW_STALE = "PREVIEW_STALE"
     JOB_CONFLICT = "JOB_CONFLICT"
     JOB_NOT_RESUMABLE = "JOB_NOT_RESUMABLE"
+    JOB_NOT_CONTROLLABLE = "JOB_NOT_CONTROLLABLE"
+    EDIT_UNCERTAIN = "EDIT_UNCERTAIN"
 
     # Whole-scope scans
     SCAN_INCOMPLETE = "SCAN_INCOMPLETE"
+
+    # CSV corrections. Problems inside a file are reported row by row instead.
+    CSV_TOO_LARGE = "CSV_TOO_LARGE"
+    CSV_EMPTY_SELECTION = "CSV_EMPTY_SELECTION"
+    CSV_EXPORT_LIMIT = "CSV_EXPORT_LIMIT"
 
     # Generic
     NOT_FOUND = "NOT_FOUND"

@@ -12,7 +12,15 @@
   "weekly": "Weekly",
   "time": "Local time",
   "weekday": "Day",
-  "days": {"0": "Monday", "1": "Tuesday", "2": "Wednesday", "3": "Thursday", "4": "Friday", "5": "Saturday", "6": "Sunday"},
+  "days": {
+    "0": "Monday",
+    "1": "Tuesday",
+    "2": "Wednesday",
+    "3": "Thursday",
+    "4": "Friday",
+    "5": "Saturday",
+    "6": "Sunday"
+  },
   "enable": "Approve and enable schedule",
   "approved": "Schedule approved. The first run will start at its next scheduled time.",
   "disable": "Disable",
@@ -38,6 +46,9 @@
     "partial": "Partially completed",
     "interrupted": "Interrupted",
     "cancelled": "Cancelled",
-    "skipped": "Skipped — previous job unfinished"
+    "skipped": "Skipped — previous job unfinished",
+    "pausing": "Pausing",
+    "paused": "Paused",
+    "stopping": "Stopping"
   }
 }

@@ -25,6 +25,7 @@ import { errorMessage } from '@/i18n/errors'
 import { formatCurrency, formatNumber, intlLocale } from '@/i18n/format'
 import { localizeFilterCapabilities } from '@/i18n/filter-capabilities'
 import { messages } from '@/i18n/messages'
+import { download } from '@/lib/download'
 import { FilterBuilder } from '@/pages/explorer/filter-builder'
 import { emptyFilterSet, isEmpty } from '@/pages/explorer/filter-builder/model'
 import { exactQueryHref } from '@/pages/quality/navigation'
@@ -49,15 +50,6 @@ function groupLabel(group: CustomFieldReport['groups'][number], groupBy: ReportG
   return group.key === 'missing'
     ? messages.analytics.unassigned
     : `${messages.analytics.unknown} (#${group.key})`
-}
-
-function download(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = filename
-  anchor.click()
-  URL.revokeObjectURL(url)
 }
 
 export function AnalyticsPage() {

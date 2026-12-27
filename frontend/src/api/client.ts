@@ -54,6 +54,10 @@ import type {
   CustomFieldReport,
   CustomFieldReportRequest,
   CorrectionPlan,
+  CsvDateFormat,
+  CsvExportRequest,
+  CsvExportView,
+  CsvImportReport,
   CoverageDocuments,
   CoveragePage,
   DuplicateDecision,
@@ -248,6 +252,9 @@ export const documentsApi = {
       method: 'PATCH',
       body: JSON.stringify(request),
     }),
+  history: (id: number, page: number) =>
+    apiFetch<import('./types').HistoryPage<import('./types').DocumentHistoryEntry>>(
+      `/documents/${id}/history?page=${page}&page_size=25`),
   // Server-side pagination only - this is the one and only list entry point the
   // Explorer uses to fetch documents. There is deliberately no "fetch all
   // pages" helper here: loading the whole library into the browser is
@@ -482,7 +489,9 @@ export const jobsApi = {
       target_fingerprint: preview.target_fingerprint, result_fingerprint: preview.result_fingerprint,
       version: preview.version, acknowledge: true, acknowledge_external_race: acknowledgeExternalRace,
     }) }),
-  list: (page: number) => apiFetch<import('./types').HistoryPage<import('./types').JobView>>(`/jobs?page=${page}&page_size=25`),
+  list: (page: number, scope: import('./types').JobScope = 'bulk') =>
+    apiFetch<import('./types').HistoryPage<import('./types').JobView>>(
+      `/jobs?page=${page}&page_size=25&scope=${scope}`),
   detail: (id: number) => apiFetch<import('./types').JobView>(`/jobs/${id}`),
   targets: (id: number, page: number, status: string) =>
     apiFetch<import('./types').HistoryPage<import('./types').TargetView>>(
@@ -491,7 +500,29 @@ export const jobsApi = {
     apiFetch<import('./types').HistoryPage<import('./types').OperationView>>(
       `/jobs/${id}/operations?document_id=${document}&page=${page}&page_size=25`),
   resume: (id: number) => apiFetch<import('./types').JobView>(`/jobs/${id}/resume`, { method: 'POST' }),
+  pause: (id: number) => apiFetch<import('./types').JobView>(`/jobs/${id}/pause`, { method: 'POST' }),
+  stop: (id: number) => apiFetch<import('./types').JobView>(`/jobs/${id}/stop`, { method: 'POST' }),
 }
+
+export const correctionsApi = {
+  exports: () => apiFetch<CsvExportView[]>('/corrections/exports'),
+  export: (request: CsvExportRequest) => apiDownload('/corrections/exports', {
+    method: 'POST', body: JSON.stringify(request),
+  }),
+  forget: (id: string) => apiFetch<void>(`/corrections/exports/${id}`, { method: 'DELETE' }),
+  /** The file is checked in memory by the server and never stored. */
+  import: (file: Blob, dateFormat: CsvDateFormat) => apiFetch<CsvImportReport>(
+    `/corrections/imports?date_format=${dateFormat}`, {
+      method: 'POST', body: file, headers: { 'Content-Type': 'text/csv' },
+    }),
+  apply: (preview: CreatedPreview, acknowledgeExternalRace: boolean) =>
+    apiFetch<import('./types').JobView>('/corrections/apply', { method: 'POST', body: JSON.stringify({
+      preview_id: preview.id, preview_token: preview.preview_token,
+      target_fingerprint: preview.target_fingerprint, result_fingerprint: preview.result_fingerprint,
+      version: preview.version, acknowledge: true, acknowledge_external_race: acknowledgeExternalRace,
+    }) }),
+}
+
 export const schedulesApi = {
   options: () => apiFetch<{ autonomous_available: boolean }>('/schedules/options'),
   list: () => apiFetch<import('./types').RuleSchedule[]>('/schedules'),

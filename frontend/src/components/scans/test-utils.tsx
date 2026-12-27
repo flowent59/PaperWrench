@@ -47,7 +47,7 @@ export function mockApi(routes: Record<string, unknown>): Call[] {
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input).replace(/^.*\/api\/v1/u, '')
     const method = init?.method ?? 'GET'
-    const call = { method, path, body: init?.body ? JSON.parse(String(init.body)) as unknown : null }
+    const call = { method, path, body: typeof init?.body === 'string' ? JSON.parse(init.body) as unknown : init?.body ?? null }
     calls.push(call)
     const all = { ...shared, ...routes }
     const key = [`${method} ${path}`, `${method} ${path.split('?')[0]}`].find(item => item in all)

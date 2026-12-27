@@ -8,18 +8,22 @@ import httpx
 import pytest
 import pytest_asyncio
 from pydantic import SecretStr
+from sqlalchemy.orm import Session
 
 from paperwrench.auth import SessionStore
 from paperwrench.auth.service import SESSION_COOKIE
 from paperwrench.config import Settings
+from paperwrench.db.lock import acquire_lock
 from paperwrench.errors import PaperlessForbiddenError
 from paperwrench.errors import PaperlessUnauthorizedError
+from paperwrench.jobs.engine import JobEngine
 from paperwrench.main import create_app
 from paperwrench.paperless import PaperlessClient
 from paperwrench.paperless.errors import PaperlessConflictError
 from paperwrench.paperless.errors import PaperlessNotFoundError
 from paperwrench.paperless.models import merge_custom_fields
 from paperwrench.paperless.mutations import revision
+from paperwrench.previews.service import PreviewService
 
 pytestmark = pytest.mark.live
 
@@ -88,11 +92,15 @@ async def test_core_allowlist_references_date_asn_and_null_live(
 @pytest_asyncio.fixture
 async def inspector_api(
     live_settings: Settings,
+    session: Session,
 ) -> AsyncIterator[httpx.AsyncClient]:
     app = create_app(live_settings)
     store = SessionStore(live_settings)
     record = await store.create(live_settings.paperless_token.get_secret_value())
     app.state.sessions = store
+    acquire_lock(session, "inspector-live")
+    app.state.jobs = JobEngine(None, None, live_settings, "inspector-live")
+    app.state.previews = PreviewService()
     try:
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app),
@@ -213,6 +221,38 @@ async def test_inspector_acceptance_normalization_and_states(
     finally:
         deleted = await raw_live.delete(f"/api/custom_fields/{select_id}/")
         deleted.raise_for_status()
+
+
+async def test_edit_is_recorded_and_restored_live(
+    inspector_api: httpx.AsyncClient, scratch_document: int, raw_live: httpx.AsyncClient
+) -> None:
+    """An edit normalised by Paperless is restorable, once, from its own evidence."""
+    path = f"/api/v1/documents/{scratch_document}"
+    detail = (await inspector_api.get(path)).json()
+    edited = await inspector_api.patch(path, json={
+        "expected_revision": detail["revision"], "catalog_revision": detail["catalog_revision"],
+        "core": {"title": "  Titre corrigé  "},
+    })
+    assert edited.status_code == 200, edited.text
+    job_id = edited.json()["job_id"]
+    entry = (await inspector_api.get(f"{path}/history")).json()["items"][0]
+    assert entry["written"]["raw"] == "Titre corrigé" and entry["restoration"] == "available"
+    preview = (await inspector_api.post(f"/api/v1/jobs/{job_id}/rollback-preview")).json()
+    response = await inspector_api.post(f"/api/v1/jobs/{job_id}/rollback", json={
+        "preview_id": preview["id"], "preview_token": preview["preview_token"],
+        "target_fingerprint": preview["target_fingerprint"],
+        "result_fingerprint": preview["result_fingerprint"], "version": 1, "acknowledge": True,
+    })
+    assert response.status_code == 201, response.text
+    transport = inspector_api._transport
+    assert isinstance(transport, httpx.ASGITransport)
+    worker: JobEngine = transport.app.state.jobs  # type: ignore[attr-defined]
+    while target := worker._claim():
+        await worker.execute(*target)
+    stored = (await raw_live.get(f"/api/documents/{scratch_document}/")).json()
+    assert stored["title"] == detail["title"]
+    history = (await inspector_api.get(f"{path}/history")).json()["items"]
+    assert [item["restoration"] for item in history] == ["none", "restored"]
 
 
 async def test_cooperating_writers_are_serialized_then_conflicted_live(

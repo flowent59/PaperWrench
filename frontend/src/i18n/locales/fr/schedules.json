@@ -12,7 +12,15 @@
   "weekly": "Toutes les semaines",
   "time": "Heure locale",
   "weekday": "Jour",
-  "days": {"0": "Lundi", "1": "Mardi", "2": "Mercredi", "3": "Jeudi", "4": "Vendredi", "5": "Samedi", "6": "Dimanche"},
+  "days": {
+    "0": "Lundi",
+    "1": "Mardi",
+    "2": "Mercredi",
+    "3": "Jeudi",
+    "4": "Vendredi",
+    "5": "Samedi",
+    "6": "Dimanche"
+  },
   "enable": "Approuver et activer la planification",
   "approved": "Planification approuvée. Le premier passage démarrera à la prochaine échéance.",
   "disable": "Désactiver",
@@ -38,6 +46,9 @@
     "partial": "Partiellement terminée",
     "interrupted": "Interrompue",
     "cancelled": "Annulée",
-    "skipped": "Ignorée — job précédent inachevé"
+    "skipped": "Ignorée — job précédent inachevé",
+    "pausing": "Mise en pause",
+    "paused": "En pause",
+    "stopping": "Arrêt en cours"
   }
 }

@@ -60,6 +60,10 @@ class JobView(BaseModel):
     started_at: datetime | None
     finished_at: datetime | None
     resumable: bool
+    pausable: bool
+    stoppable: bool
+    #: Schedule that started this job. Stopping the job leaves it enabled.
+    schedule_id: int | None = None
 
 
 class TargetView(BaseModel):
@@ -97,6 +101,25 @@ class OperationView(BaseModel):
     attempts: int
     started_at: datetime | None
     finished_at: datetime | None
+
+
+RestorationState = Literal["available", "restored", "in_progress", "manual_review", "none"]
+
+
+class DocumentHistoryEntry(BaseModel):
+    id: int
+    job_id: int
+    job_type: JobType
+    job_title: str
+    field_key: str
+    status: OperationStatus
+    before: Any
+    intended: Any
+    written: Any
+    error: str | None
+    http_status: int | None
+    at: datetime
+    restoration: RestorationState
 
 
 T = TypeVar("T")

@@ -10,7 +10,6 @@
   "unsupported": "Lecture seule dans cette version",
   "risk": "D'autres applications peuvent modifier ce document pendant l'enregistrement. Enregistrer un champ personnalisé remplace la collection complète et peut écraser leurs changements. Suspendez les autres services avant d'enregistrer.",
   "acknowledge": "Je comprends que des modifications externes simultanées peuvent être perdues.",
-  "noRollback": "Les modifications sont immédiates. Il n'existe pas encore d'historique durable ni de restauration.",
   "conflict": "Le document ou ses définitions de champs ont changé. Votre brouillon est conservé. Rechargez et vérifiez avant de le modifier de nouveau.",
   "unauthorized": "Paperless a rejeté le jeton (401).",
   "forbidden": "Paperless n'autorise pas cette action (403).",
@@ -34,5 +33,31 @@
   "owner": "ID du propriétaire",
   "core": "Champs principaux",
   "custom": "Champs personnalisés",
-  "unknown": "Champ inconnu"
+  "unknown": "Champ inconnu",
+  "recorded": "Les modifications sont immédiates et enregistrées dans l'historique de ce document, d'où celles qui sont confirmées peuvent être restaurées.",
+  "openJob": "Ouvrir la modification enregistrée",
+  "history": {
+    "title": "Historique dans PaperWrench",
+    "help": "Uniquement les modifications faites avec votre compte depuis PaperWrench. Celles faites dans Paperless ou par d'autres outils n'y figurent pas.",
+    "empty": "Aucune modification n'a encore été faite depuis PaperWrench.",
+    "loading": "Chargement de l'historique…",
+    "sources": {
+      "transform": "Traitement par lot",
+      "edit": "Modification dans l'Inspecteur",
+      "rollback": "Restauration"
+    },
+    "job": "Tâche #{id}",
+    "before": "Avant",
+    "after": "Après",
+    "asked": "Demandé",
+    "restore": "Restaurer…",
+    "restoreLabel": "Restaurer {field}, tâche #{id}",
+    "close": "Fermer la restauration",
+    "restoreScope": "Restaure tous les champs que cette tâche a modifiés sur ce document.",
+    "restorations": {
+      "restored": "Déjà restaurée",
+      "in_progress": "Restauration en cours",
+      "manual_review": "À vérifier à la main"
+    }
+  }
 }
