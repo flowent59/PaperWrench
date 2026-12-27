@@ -13,6 +13,7 @@ from pydantic import ConfigDict
 from pydantic import Field
 from pydantic import model_validator
 
+from paperwrench.extraction.model import ExtractionPattern
 from paperwrench.filters.model import DatasetQuery
 from paperwrench.filters.model import FieldRef
 from paperwrench.paperless.models import CustomFieldValueKind
@@ -125,9 +126,36 @@ class FillOperation(BaseModel):
     when: list[MissingState] = Field(min_length=1, max_length=4)
 
 
+class TemplateOrigin(BaseModel):
+    """The saved extraction template, at an exact revision, behind an operation."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    template_id: int = Field(gt=0)
+    revision: int = Field(gt=0)
+    name: str = Field(min_length=1, max_length=255)
+
+
+class ExtractOperation(BaseModel):
+    """Read one typed value out of the title or OCR text.
+
+    Without exactly one usable value the document is left unchanged, with an
+    issue saying why. It never fails the rest of the selection.
+    """
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    operation: Literal["extract"]
+    field: FieldRef
+    source: Literal["title", "content"]
+    pattern: ExtractionPattern
+    overwrite: bool = False
+    origin: TemplateOrigin | None = None
+
+
 Operation = Annotated[
     SetOperation | ClearOperation | ReplaceOperation | TemplateOperation
-    | TagOperation | NormalizeOperation | CopyOperation | FillOperation,
+    | TagOperation | NormalizeOperation | CopyOperation | FillOperation | ExtractOperation,
     Field(discriminator="operation"),
 ]
 

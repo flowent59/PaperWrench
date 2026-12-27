@@ -51,6 +51,7 @@ from paperwrench.previews.service import stale
 from paperwrench.transformations import validate
 from paperwrench.transformations.model import DatasetTargets
 from paperwrench.transformations.model import ExplicitTargets
+from paperwrench.transformations.model import ExtractOperation
 from paperwrench.transformations.model import Operation
 from paperwrench.transformations.model import Transformation
 
@@ -73,6 +74,14 @@ class RuleDefinition(BaseModel):
     model_config = ConfigDict(extra="forbid")
     target: Annotated[FilterTarget | CollectionTarget, Field(discriminator="kind")]
     operations: list[Operation] = Field(min_length=1, max_length=100)
+
+    @field_validator("operations")
+    @classmethod
+    def no_extraction(cls, value: list[Operation]) -> list[Operation]:
+        # Rules can run on a schedule, and nobody would review the values read.
+        if any(isinstance(operation, ExtractOperation) for operation in value):
+            raise ValueError("Extraction cannot be saved in a rule; use a template.")
+        return value
 
 
 class RuleInput(BaseModel):

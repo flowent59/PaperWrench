@@ -190,7 +190,7 @@ export function DryRun({ build, onPreviewCreated, ruleId }: DryRunProps) {
                       <dd className="break-words whitespace-pre-wrap">{valueText(change.intended)}</dd></div>
                   </dl>
                   <p className="mt-2 text-xs">{m.statuses[change.status]}</p>
-                  {change.issue && <p role="alert" className="mt-1">{issueMessage(change.issue)}</p>}
+                  {change.issue && <p role={change.status === 'error' ? 'alert' : undefined} className="mt-1">{issueMessage(change.issue)}</p>}
                 </div>)}</div></td>
               <td className="block p-2 sm:table-cell"><span className={`inline-block rounded-md border px-2 py-1 ${statusClass(row.status)}`}>
                 {m.statuses[row.status]}</span></td>

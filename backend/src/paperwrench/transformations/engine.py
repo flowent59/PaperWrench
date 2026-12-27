@@ -6,6 +6,9 @@ import re
 from datetime import date
 from typing import Any
 
+from paperwrench.extraction import check_pattern
+from paperwrench.extraction import extract
+from paperwrench.extraction.model import ExtractionStatus
 from paperwrench.filters.model import CoreFieldRef
 from paperwrench.filters.model import CustomFieldRef
 from paperwrench.filters.model import FieldRef
@@ -22,6 +25,7 @@ from paperwrench.transformations.model import ClearOperation
 from paperwrench.transformations.model import CopyOperation
 from paperwrench.transformations.model import CoreValue
 from paperwrench.transformations.model import EvaluationResult
+from paperwrench.transformations.model import ExtractOperation
 from paperwrench.transformations.model import FieldValue
 from paperwrench.transformations.model import FillOperation
 from paperwrench.transformations.model import MissingState
@@ -52,8 +56,21 @@ _CORE_WRITABLE = frozenset(
 _CORE_TEMPLATE = frozenset({"title", "created", "added", "modified", "archive_serial_number"})
 
 
+# Paperless stores short text fields in 128 characters and refuses longer values.
+_MAX_SHORT_TEXT = 128
+
+
 class _EvaluationError(Exception):
     def __init__(self, code: str, message: str, field_key: str | None = None) -> None:
+        super().__init__(message)
+        self.code = code
+        self.field_key = field_key
+
+
+class _Skipped(Exception):
+    """An extraction that leaves its field alone, with the reason to show."""
+
+    def __init__(self, code: str, message: str, field_key: str) -> None:
         super().__init__(message)
         self.code = code
         self.field_key = field_key
@@ -265,6 +282,13 @@ def _validate_static(
             raise _EvaluationError(
                 "INVALID_OPERATION", "Missing states do not apply to this field", field.key,
             )
+    elif isinstance(operation, ExtractOperation):
+        if problem := check_pattern(operation.pattern):
+            raise _EvaluationError("INVALID_PATTERN", problem, field.key)
+        if _copy_type(field, definition) != operation.pattern.conversion.kind:
+            raise _EvaluationError(
+                "INVALID_OPERATION", "The conversion does not match the field type", field.key
+            )
     elif isinstance(operation, CopyOperation):
         source = operation.source_field
         source_type = _copy_type(source, _definition(source, definitions))
@@ -296,6 +320,43 @@ def validate(
                 code=exc.code, message=str(exc), field_key=exc.field_key or operation.field.key
             ))
     return issues
+
+
+def _extract(
+    operation: ExtractOperation,
+    before: FieldValue,
+    definition: CustomField | None,
+    document: Document,
+) -> FieldValue:
+    """The extracted value, or :class:`_Skipped` when nothing should be written."""
+    field = operation.field
+    if not operation.overwrite and not _is_unfilled(
+        before, list(_missing_states(field, definition))
+    ):
+        raise _Skipped("EXTRACTION_ALREADY_FILLED", "The field already has a value", field.key)
+    text = document.title if operation.source == "title" else document.content
+    if not text or not text.strip():
+        raise _Skipped("EXTRACTION_NO_TEXT", "The document has no text to read", field.key)
+    outcome = extract(text, operation.pattern)
+    if outcome.status is ExtractionStatus.NONE:
+        raise _Skipped("EXTRACTION_NO_MATCH", "The pattern was not found", field.key)
+    if outcome.status is ExtractionStatus.MULTIPLE:
+        raise _Skipped("EXTRACTION_AMBIGUOUS", "Several values were found", field.key)
+    if outcome.status is ExtractionStatus.ERROR:
+        raise _Skipped(f"EXTRACTION_{outcome.error}", "The text found is not usable", field.key)
+    value = outcome.value
+    too_long = (
+        definition is not None
+        and definition.data_type == "string"
+        and len(str(value)) > _MAX_SHORT_TEXT
+    )
+    try:
+        _validate_present(field, value, definition)
+    except _EvaluationError as exc:
+        raise _Skipped("EXTRACTION_INVALID_VALUE", str(exc), field.key) from exc
+    if too_long:
+        raise _Skipped("EXTRACTION_INVALID_VALUE", "The value is too long", field.key)
+    return _state(field, definition, Kind.PRESENT, value)
 
 
 def _intended(
@@ -333,6 +394,9 @@ def _intended(
         if not _is_unfilled(before, operation.when):
             return before
         return _state(field, definition, Kind.PRESENT, operation.value)
+    if isinstance(operation, ExtractOperation):
+        _validate_static(operation, definitions)
+        return _extract(operation, before, definition, document)
     if isinstance(operation, TagOperation):
         _validate_static(operation, definitions)
         current = list(dict.fromkeys(document.tags))
@@ -399,6 +463,19 @@ def evaluate(
                     status=status,
                     before=before,
                     intended=intended,
+                )
+            )
+        except _Skipped as skipped:
+            changes.append(
+                ProposedChange(
+                    field=operation.field,
+                    operation=operation.operation,
+                    status=ResultStatus.UNCHANGED,
+                    before=before,
+                    intended=before,
+                    issue=TransformationIssue(
+                        code=skipped.code, message=str(skipped), field_key=skipped.field_key
+                    ),
                 )
             )
         except _EvaluationError as exc:

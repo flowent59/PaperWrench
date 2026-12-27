@@ -455,3 +455,20 @@ export const filterLibraryApi = {
     }),
   remove: (id: number) => apiFetch<void>(`/filter-library/${id}`, { method: 'DELETE' }),
 }
+
+export const extractionApi = {
+  list: () => apiFetch<import('./types').ExtractionTemplate[]>('/extraction/templates'),
+  create: (data: import('./types').ExtractionTemplateInput) =>
+    apiFetch<import('./types').ExtractionTemplate>('/extraction/templates', {
+      method: 'POST', body: JSON.stringify(data),
+    }),
+  update: (id: number, revision: number, data: import('./types').ExtractionTemplateInput) =>
+    apiFetch<import('./types').ExtractionTemplate>(`/extraction/templates/${id}`, {
+      method: 'PUT', body: JSON.stringify({ ...data, expected_revision: revision }),
+    }),
+  remove: (id: number) => apiFetch<void>(`/extraction/templates/${id}`, { method: 'DELETE' }),
+  test: (targets: Transformation['targets'], operation: import('./types').ExtractOperation) =>
+    apiFetch<import('./types').ExtractionSample>('/extraction/test', {
+      method: 'POST', body: JSON.stringify({ targets, operation }),
+    }),
+}

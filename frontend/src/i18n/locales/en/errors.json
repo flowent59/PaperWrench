@@ -68,6 +68,17 @@
     "AUTH_STORAGE_UNAVAILABLE": "Remembered credentials are unavailable on this server. Use a Paperless token.",
     "AUTH_IDENTITY_UNSUPPORTED": "Paperless could not provide a stable user ID and username. Check UI settings view permission, or uncheck “Remember my Paperless token” to sign in.",
     "AUTH_IDENTITY_CONFLICT": "These credentials belong to a different Paperless identity or instance.",
-    "AUTH_RATE_LIMITED": "Too many sign-in attempts. Try again in a minute."
+    "AUTH_RATE_LIMITED": "Too many sign-in attempts. Try again in a minute.",
+    "INVALID_PATTERN": "This pattern is not valid. Look-around and backreferences are not supported, and the capture group must exist.",
+    "EXTRACTION_ALREADY_FILLED": "Left alone: the field already has a value.",
+    "EXTRACTION_NO_TEXT": "Left alone: this document has no text to read.",
+    "EXTRACTION_NO_MATCH": "Left alone: the pattern was not found.",
+    "EXTRACTION_AMBIGUOUS": "Left alone: several values were found.",
+    "EXTRACTION_CAPTURE_EMPTY": "Left alone: the pattern matched, but captured nothing.",
+    "EXTRACTION_CAPTURE_TOO_LONG": "Left alone: the captured text is too long.",
+    "EXTRACTION_TEXT_TOO_LONG": "Left alone: the document text is too long to read.",
+    "EXTRACTION_CONVERSION_FAILED": "Left alone: the text found does not fit the declared format.",
+    "EXTRACTION_INVALID_VALUE": "Left alone: Paperless-ngx would refuse this value.",
+    "EXTRACTION_INVALID_PATTERN": "Left alone: this pattern is not valid."
   }
 }

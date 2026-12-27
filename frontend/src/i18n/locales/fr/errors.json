@@ -68,6 +68,17 @@
     "AUTH_STORAGE_UNAVAILABLE": "La mémorisation est indisponible sur ce serveur. Utilisez un jeton Paperless.",
     "AUTH_IDENTITY_UNSUPPORTED": "Paperless n’a pas fourni d’identité stable. Vérifiez la permission de consultation des paramètres d’interface, ou décochez « Mémoriser mon jeton Paperless » pour vous connecter.",
     "AUTH_IDENTITY_CONFLICT": "Ces identifiants appartiennent à une autre identité ou instance Paperless.",
-    "AUTH_RATE_LIMITED": "Trop de tentatives de connexion. Réessayez dans une minute."
+    "AUTH_RATE_LIMITED": "Trop de tentatives de connexion. Réessayez dans une minute.",
+    "INVALID_PATTERN": "Ce motif n'est pas valide. Les assertions avant/arrière et les références arrière ne sont pas prises en charge, et le groupe de capture doit exister.",
+    "EXTRACTION_ALREADY_FILLED": "Laissé tel quel : le champ a déjà une valeur.",
+    "EXTRACTION_NO_TEXT": "Laissé tel quel : ce document n'a pas de texte à lire.",
+    "EXTRACTION_NO_MATCH": "Laissé tel quel : le motif n'a pas été trouvé.",
+    "EXTRACTION_AMBIGUOUS": "Laissé tel quel : plusieurs valeurs ont été trouvées.",
+    "EXTRACTION_CAPTURE_EMPTY": "Laissé tel quel : le motif correspond, mais n'a rien capturé.",
+    "EXTRACTION_CAPTURE_TOO_LONG": "Laissé tel quel : le texte capturé est trop long.",
+    "EXTRACTION_TEXT_TOO_LONG": "Laissé tel quel : le texte du document est trop long pour être lu.",
+    "EXTRACTION_CONVERSION_FAILED": "Laissé tel quel : le texte trouvé ne respecte pas le format déclaré.",
+    "EXTRACTION_INVALID_VALUE": "Laissé tel quel : Paperless-ngx refuserait cette valeur.",
+    "EXTRACTION_INVALID_PATTERN": "Laissé tel quel : ce motif n'est pas valide."
   }
 }

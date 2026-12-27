@@ -5,6 +5,7 @@ import enCollections from './locales/en/collections.json'
 import enDashboard from './locales/en/dashboard.json'
 import enErrors from './locales/en/errors.json'
 import enExplorer from './locales/en/explorer.json'
+import enExtraction from './locales/en/extraction.json'
 import enFilters from './locales/en/filters.json'
 import enInspector from './locales/en/inspector.json'
 import enJobs from './locales/en/jobs.json'
@@ -29,6 +30,7 @@ import frCollections from './locales/fr/collections.json'
 import frDashboard from './locales/fr/dashboard.json'
 import frErrors from './locales/fr/errors.json'
 import frExplorer from './locales/fr/explorer.json'
+import frExtraction from './locales/fr/extraction.json'
 import frFilters from './locales/fr/filters.json'
 import frInspector from './locales/fr/inspector.json'
 import frJobs from './locales/fr/jobs.json'
@@ -49,7 +51,7 @@ import frTransformations from './locales/fr/transformations.json'
 
 export const rawCatalogs = {
   en: {
-    schedules: enSchedules,
+    schedules: enSchedules, extraction: enExtraction,
     auth: enAuth, analytics: enAnalytics, collections: enCollections, quality: enQuality, schemas: enSchemas,
     transformations: enTransformations, preview: enPreview, rollback: enRollback, rules: enRules,
     jobs: enJobs, inspector: enInspector, app: enApp, nav: enNav, status: enStatus,
@@ -57,7 +59,7 @@ export const rawCatalogs = {
     explorer: enExplorer, safety: enSafety, locale: enLocale, theme: enTheme, errors: enErrors,
   },
   fr: {
-    schedules: frSchedules,
+    schedules: frSchedules, extraction: frExtraction,
     auth: frAuth, analytics: frAnalytics, collections: frCollections, quality: frQuality, schemas: frSchemas,
     transformations: frTransformations, preview: frPreview, rollback: frRollback, rules: frRules,
     jobs: frJobs, inspector: frInspector, app: frApp, nav: frNav, status: frStatus,

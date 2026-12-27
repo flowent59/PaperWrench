@@ -455,6 +455,9 @@ class Document(BaseModel):
     original_file_name: str | None = None
     owner: int | None = None
     custom_fields: list[CustomFieldValue] = Field(default_factory=list)
+    # Extracted text, held only while a document is evaluated. Excluded from
+    # every dump and repr so it never reaches revisions, staging, APIs or logs.
+    content: str | None = Field(default=None, exclude=True, repr=False)
 
     # VERIFIED_LIVE (3.1.2): present and non-null on a normal document.
     # `user_can_change` is what a pre-flight permission check should read.

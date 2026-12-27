@@ -485,6 +485,21 @@ class SavedFilterSet(Base):
     definition_json: Mapped[str] = mapped_column(Text, nullable=False)
 
 
+class ExtractionTemplate(Base):
+    """A private, reusable extraction. Holds the pattern, never document text."""
+
+    __tablename__ = "extraction_templates"
+    __table_args__ = (UniqueConstraint("owner_id", "name", name="extraction_owner_name"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    owner_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    operation_json: Mapped[str] = mapped_column(Text, nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, nullable=False)
+
+
 class SavedRule(Base):
     """Private reusable transformation definition; documents remain in Paperless."""
 
@@ -524,6 +539,7 @@ __all__ = [
     "CollectionDocument",
     "CollectionKind",
     "DocumentSchema",
+    "ExtractionTemplate",
     "FieldKind",
     "Job",
     "JobOperation",
