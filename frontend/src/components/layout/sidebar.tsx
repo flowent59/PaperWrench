@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  CalendarCheck,
   Copy,
   FileText,
   FolderTree,
@@ -52,7 +53,8 @@ function getNavSections(): NavSection[] { return [
     items: [
       { to: '/transformations', label: messages.nav.transformations, icon: Wand2, available: true },
       { to: '/quality', label: messages.nav.quality, icon: ShieldCheck, available: true },
-      { to: '/duplicates', label: messages.nav.duplicates, icon: Copy, available: false },
+      { to: '/duplicates', label: messages.nav.duplicates, icon: Copy, available: true },
+      { to: '/expectations', label: messages.nav.expectations, icon: CalendarCheck, available: true },
       { to: '/extraction', label: messages.nav.extraction, icon: ScanText, available: true },
       { to: '/schemas', label: messages.nav.schemas, icon: ListChecks, available: true },
       { to: '/analytics', label: messages.nav.analytics, icon: BarChart3, available: true },

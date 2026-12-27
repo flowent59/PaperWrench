@@ -44,3 +44,28 @@ response body. This is an exact bounded selection, separate from
 `DatasetQuery` and `FilterSet`. Explorer URLs carry either the full exact
 dataset query or these explicit IDs so refreshing the page preserves the
 drill-down. All Paperless requests on both paths are GETs.
+
+## Check of all documents
+
+`POST /api/v1/quality/schemas/{schema_id}/scans` starts a
+[scan](scans-api.md) of the whole schema scope, including `unique` rules. Once it
+is complete:
+
+- `GET /api/v1/quality/scans/{id}/findings?rule_index=&page=` returns the
+  violations of one rule, with the documents that share the same values for a
+  `unique` rule, and `outdated` when the schema was edited since;
+- `GET /api/v1/quality/scans/{id}/corrections?rule_index=` returns the operations
+  that bring documents into conformance.
+
+A correction is proposed only when the rule gives the value, and only for
+documents the user may edit:
+
+| Rule | Correction |
+|---|---|
+| `equals`, except amounts, whose rule has no currency | Set the expected value |
+| `compare` with `equals` | Copy the other field |
+| `pattern` | Trim, collapse spaces, upper or lower case, when the result matches |
+
+Other violations stay for manual review. Up to 500 documents are handed to the
+transformation form, where the user can edit the operation, and then has to
+review a preview and confirm it. Neither route writes to Paperless.

@@ -44,6 +44,9 @@ class ErrorCode(StrEnum):
     JOB_CONFLICT = "JOB_CONFLICT"
     JOB_NOT_RESUMABLE = "JOB_NOT_RESUMABLE"
 
+    # Whole-scope scans
+    SCAN_INCOMPLETE = "SCAN_INCOMPLETE"
+
     # Generic
     NOT_FOUND = "NOT_FOUND"
     VALIDATION_ERROR = "VALIDATION_ERROR"

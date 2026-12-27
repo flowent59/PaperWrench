@@ -11,6 +11,7 @@ import { messages } from '@/i18n/messages'
 import { formatNumber } from '@/i18n/format'
 import { errorMessage } from '@/i18n/errors'
 
+import { FullCheck } from './full-check'
 import { exactIdsHref, exactQueryHref } from './navigation'
 import { expected, observed } from './format'
 
@@ -51,6 +52,11 @@ export function QualityPageView() {
         {schemas.data.map(schema => <option key={schema.id} value={schema.id}>{schema.name}</option>)}
       </select>
     </label>}
+    {selected !== null && <FullCheck key={selected} schemaId={selected} />}
+    {selected !== null && <div>
+      <h2 className="text-lg font-semibold">{m.pageCheck}</h2>
+      <p className="text-sm text-muted-foreground">{m.pageCheckHelp}</p>
+    </div>}
     {result.isError && <p role="alert">{errorMessage(result.error, m.evaluationError)}</p>}
     {result.isPending && selected !== null && <p>{m.evaluating}</p>}
     {data && <>
@@ -60,7 +66,7 @@ export function QualityPageView() {
         <Card><CardContent className="p-4"><strong>{formatNumber(data.dataset_total)}</strong><p className="text-sm">{m.datasetTotal}</p></CardContent></Card>
       </div>
       <Card><CardContent className="space-y-3 p-4">
-        <h2 className="font-semibold">{m.rules}</h2>
+        <h3 className="font-semibold">{m.rules}</h3>
         {data.rules.map(rule => <div key={rule.rule_index} className="flex flex-wrap items-center gap-3 text-sm">
           <span>{m.ruleCount(rule.rule_index + 1, rule.violation_count)}</span>
           {rule.exact_query && <Link className="underline" to={exactQueryHref(rule.exact_query)}>{m.exactCondition}</Link>}
@@ -71,7 +77,7 @@ export function QualityPageView() {
         </div>)}
       </CardContent></Card>
       <Card><CardContent className="p-0">
-        <div className="overflow-x-auto"><table className="w-full text-sm">
+        <div className="overflow-x-auto focus-ring" tabIndex={0} role="region" aria-label={m.pageCheck}><table className="w-full text-sm">
           <thead><tr className="border-b text-left"><th className="p-3">{m.document}</th><th className="p-3">{m.field}</th><th className="p-3">{m.observed}</th><th className="p-3">{m.expected}</th><th className="p-3">{m.explorer}</th></tr></thead>
           <tbody>{data.items.map(item => <tr className="border-b last:border-0" key={findingKey(item)}>
             <td className="p-3">{item.title} (#{item.document_id})</td>

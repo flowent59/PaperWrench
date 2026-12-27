@@ -24,6 +24,8 @@ from paperwrench.filters import DatasetPageRequest
 from paperwrench.filters import build_catalog
 from paperwrench.paperless import MetadataRegistry
 from paperwrench.paperless import PaperlessClient
+from paperwrench.scans.model import ScanKind
+from paperwrench.scans.service import forget_target
 from paperwrench.schemas.model import SchemaDefinition
 from paperwrench.schemas.model import SchemaEvaluationPage
 from paperwrench.schemas.model import SchemaView
@@ -89,7 +91,7 @@ def _save(row: DocumentSchema, schema: SchemaDefinition, db: Session) -> None:
     row.name = schema.name.strip()
     row.description = schema.description
     row.applies_when_json = StoredScope(query=schema.applies_when).model_dump_json()
-    row.rules_json = StoredRules(items=schema.rules).model_dump_json()
+    row.rules_json = StoredRules.of(schema.rules).model_dump_json()
     row.updated_at = utcnow()
     db.add(row)
     try:
@@ -157,6 +159,7 @@ def delete_schema(
     owner_id: int = Depends(get_owner_id),
 ) -> Response:
     row = _row(db, schema_id, owner_id)
+    forget_target(db, owner_id, ScanKind.SCHEMA, schema_id)
     db.delete(row)
     db.commit()
     return Response(status_code=204)

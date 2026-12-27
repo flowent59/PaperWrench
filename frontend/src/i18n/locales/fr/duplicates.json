@@ -1,0 +1,81 @@
+{
+  "title": "Doublons probables",
+  "subtitle": "Repérez les documents qui semblent équivalents et enregistrez votre décision. Rien n'est supprimé ni fusionné.",
+  "criteria": "Éléments à comparer",
+  "combinationsHelp": "Deux documents sont rapprochés s'ils partagent toutes les valeurs d'au moins une ligne cochée. Une valeur manquante ne compte jamais.",
+  "combinations": {
+    "correspondent_reference": "Même correspondant et même référence",
+    "reference": "Même référence",
+    "correspondent_amount_date": "Même correspondant, même montant et même date",
+    "date_title": "Même titre et même date",
+    "correspondent_title": "Même correspondant et même titre"
+  },
+  "combinationsLegend": "Rapprocher les documents qui ont",
+  "referenceField": "Champ de la référence",
+  "amountField": "Champ du montant",
+  "dateField": "Champ de la date",
+  "choose": "Choisir…",
+  "chooseCombination": "Cochez au moins une ligne.",
+  "chooseReference": "Choisissez le champ qui contient la référence.",
+  "chooseAmount": "Choisissez le champ qui contient le montant.",
+  "normalization": "La casse, les accents, la ponctuation, les extensions de fichier et les marques de copie comme « (2) » sont ignorés dans les titres et les références. Les montants doivent avoir la même devise.",
+  "groups": "Groupes à vérifier",
+  "show": "Afficher",
+  "states": {
+    "todo": "À vérifier",
+    "duplicates": "Doublons confirmés",
+    "not_duplicates": "Documents différents",
+    "all": "Tous"
+  },
+  "reviewStates": {
+    "open": "À vérifier",
+    "changed": "À revoir : les documents ont changé",
+    "duplicates": "Doublons confirmés",
+    "not_duplicates": "Documents différents"
+  },
+  "noCandidates": "Aucun doublon probable trouvé avec ces critères parmi les documents contrôlés. Les documents auxquels il manque des valeurs ont pu être écartés.",
+  "nothingHere": "Aucun groupe dans cette liste.",
+  "groupSize": {
+    "_type": "plural",
+    "one": "{count} document",
+    "other": "{count} documents"
+  },
+  "compare": "Comparer",
+  "tooLarge": "Plus de 50 documents : les critères sont trop larges pour comparer ce groupe.",
+  "comparison": "Comparaison",
+  "close": "Fermer",
+  "document": "Document",
+  "open": "Ouvrir",
+  "why": "Raisons du rapprochement",
+  "reason": "{criteria} : documents {ids}",
+  "probable": "Ces documents sont des candidats. Seul un fichier signalé comme identique par Paperless est une preuve.",
+  "changedSince": "Au moins un document a changé ou n'est plus disponible depuis le contrôle. Relancez-le pour obtenir un groupe à jour.",
+  "rows": {
+    "title": "Titre",
+    "file": "Fichier d'origine",
+    "correspondent": "Correspondant",
+    "type": "Type de document",
+    "date": "Date comparée",
+    "reference": "Référence",
+    "amount": "Montant",
+    "added": "Ajouté le",
+    "identical": "Même fichier"
+  },
+  "criterion": {
+    "correspondent": "correspondant",
+    "reference": "référence",
+    "date": "date",
+    "amount": "montant",
+    "title": "titre"
+  },
+  "identicalTo": "Même fichier que {ids}",
+  "empty": "Vide",
+  "differs": "Valeur différente",
+  "reference": "Document à garder comme référence",
+  "noReference": "Aucun",
+  "referenceHelp": "La référence est une note dans PaperWrench. Elle ne change rien dans Paperless.",
+  "markDuplicates": "Ce sont des doublons",
+  "markDifferent": "Ce sont des documents différents",
+  "reopen": "Annuler cette décision",
+  "remembered": "La décision est conservée pour les prochains contrôles, tant que les valeurs comparées et les critères ne changent pas."
+}

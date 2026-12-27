@@ -313,7 +313,9 @@ was published. Subsequent versions are recorded in the
 ## Vision beyond M13 (not scheduled)
 
 Pattern [extraction](extraction.md) into fields, once listed here, is implemented
-(issue #91).
+(issue #91). So are richer [schema rules](schema-api.md) with guided corrections,
+[probable duplicates](duplicates.md) and [expected periodic documents](expectations.md)
+(issues #92 to #94).
 
 PaperWrench's longer-term ambition includes library analytics (volume, distribution, monetary
 aggregation), and an explicitly opt-in, suggestions-only AI-assisted review.

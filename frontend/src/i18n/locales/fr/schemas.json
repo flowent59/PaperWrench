@@ -31,5 +31,57 @@
   },
   "ruleField": "Champ de la règle {index}",
   "ruleKind": "Type de la règle {index}",
-  "requestFailed": "La requête a échoué."
+  "requestFailed": "La requête a échoué.",
+  "pattern": "Respecte un format",
+  "range": "Entre deux valeurs",
+  "compare": "Comparé à un autre champ",
+  "required_when": "Obligatoire si…",
+  "unique": "Unique",
+  "kindHelp": "Un format, des bornes ou une comparaison ignorent un champ vide. Ajoutez une règle « Obligatoire » si le champ doit être rempli.",
+  "commonFormat": "Formats courants",
+  "customFormat": "Format personnalisé",
+  "formats": {
+    "digits": "Chiffres uniquement",
+    "code": "Majuscules, chiffres et tirets",
+    "month": "Année et mois (2026-01)",
+    "siret": "14 chiffres (SIRET)"
+  },
+  "patternLabel": "Format (motif RE2 pour toute la valeur)",
+  "ignoreCase": "Ignorer majuscules et minuscules",
+  "minimum": "Minimum",
+  "maximum": "Maximum",
+  "otherField": "Autre champ",
+  "comparison": "Comparaison",
+  "comparisons": {
+    "equals": "égal à",
+    "not_equals": "différent de",
+    "less_than": "inférieur à",
+    "less_or_equal": "inférieur ou égal à",
+    "greater_than": "supérieur à",
+    "greater_or_equal": "supérieur ou égal à"
+  },
+  "conditionField": "Quand ce champ",
+  "conditionOperator": "Condition",
+  "isPresent": "est rempli",
+  "isEqual": "est égal à",
+  "uniqueWith": "Avec (facultatif)",
+  "uniqueHelp": "L'unicité n'est évaluée que par un contrôle de tous les documents, dans Qualité des données.",
+  "statuses": {
+    "pass": "Conforme",
+    "fail": "Violation",
+    "skipped": "Sans objet"
+  },
+  "openQuality": "Contrôler tous les documents dans Qualité des données",
+  "describe": {
+    "required": "« {field} » est obligatoire",
+    "equals": "« {field} » est égal à {value}",
+    "pattern": "« {field} » respecte {value}",
+    "minimum": "« {field} » vaut au moins {minimum}",
+    "maximum": "« {field} » vaut au plus {maximum}",
+    "between": "« {field} » est entre {minimum} et {maximum}",
+    "compare": "« {field} » est {operator} « {other} »",
+    "when_present": "« {field} » est obligatoire quand « {other} » est rempli",
+    "when_equals": "« {field} » est obligatoire quand « {other} » vaut {value}",
+    "unique": "{fields} : combinaison unique"
+  }
 }

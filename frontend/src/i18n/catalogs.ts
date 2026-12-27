@@ -1,3 +1,6 @@
+import enScans from './locales/en/scans.json'
+import enDuplicates from './locales/en/duplicates.json'
+import enExpectations from './locales/en/expectations.json'
 import enApp from './locales/en/app.json'
 import enAnalytics from './locales/en/analytics.json'
 import enAuth from './locales/en/auth.json'
@@ -23,6 +26,9 @@ import enStatus from './locales/en/status.json'
 import enSystem from './locales/en/system.json'
 import enTheme from './locales/en/theme.json'
 import enTransformations from './locales/en/transformations.json'
+import frScans from './locales/fr/scans.json'
+import frDuplicates from './locales/fr/duplicates.json'
+import frExpectations from './locales/fr/expectations.json'
 import frApp from './locales/fr/app.json'
 import frAnalytics from './locales/fr/analytics.json'
 import frAuth from './locales/fr/auth.json'
@@ -51,6 +57,7 @@ import frTransformations from './locales/fr/transformations.json'
 
 export const rawCatalogs = {
   en: {
+    scans: enScans, duplicates: enDuplicates, expectations: enExpectations,
     schedules: enSchedules, extraction: enExtraction,
     auth: enAuth, analytics: enAnalytics, collections: enCollections, quality: enQuality, schemas: enSchemas,
     transformations: enTransformations, preview: enPreview, rollback: enRollback, rules: enRules,
@@ -59,6 +66,7 @@ export const rawCatalogs = {
     explorer: enExplorer, safety: enSafety, locale: enLocale, theme: enTheme, errors: enErrors,
   },
   fr: {
+    scans: frScans, duplicates: frDuplicates, expectations: frExpectations,
     schedules: frSchedules, extraction: frExtraction,
     auth: frAuth, analytics: frAnalytics, collections: frCollections, quality: frQuality, schemas: frSchemas,
     transformations: frTransformations, preview: frPreview, rollback: frRollback, rules: frRules,

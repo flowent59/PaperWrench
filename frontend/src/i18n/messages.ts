@@ -32,8 +32,27 @@ function materialize(catalog: RawCatalog, locale: Locale) {
         page, total: Math.max(1, total),
       }),
     },
+    scans: {
+      ...catalog.scans,
+      complete: (count: number, shown: string, date: string) =>
+        plural(catalog.scans.complete, count, locale, { count: shown, date }),
+    },
+    duplicates: {
+      ...catalog.duplicates,
+      groupSize: (count: number) => plural(catalog.duplicates.groupSize, count, locale, { count }),
+    },
+    expectations: {
+      ...catalog.expectations,
+      count: (count: number) => plural(catalog.expectations.count, count, locale, { count }),
+    },
     quality: {
       ...catalog.quality,
+      withViolations: (count: number) =>
+        plural(catalog.quality.withViolations, count, locale, { count }),
+      sameValues: (count: number) => plural(catalog.quality.sameValues, count, locale, { count }),
+      uncorrected: (count: number) => plural(catalog.quality.uncorrected, count, locale, { count }),
+      correctionCount: (count: number) =>
+        plural(catalog.quality.correctionCount, count, locale, { count }),
       ruleCount: (index: number, count: number) =>
         plural(catalog.quality.ruleCount, count, locale, { index, count }),
       page: (page: number, pages: number) => interpolate(catalog.quality.page, { page, pages }),

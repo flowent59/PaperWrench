@@ -1,6 +1,6 @@
 {
   "title": "Qualité des données",
-  "subtitle": "Violations de schéma en lecture seule. Les totaux décrivent la page évaluée.",
+  "subtitle": "Contrôlez les documents avec vos schémas. Cette page ne modifie aucun document.",
   "schema": "Schéma",
   "schemaError": "Impossible de charger les schémas.",
   "noSchemas": "Aucun schéma.",
@@ -47,5 +47,46 @@
   "exactQuerySelection": "Condition exacte de Qualité dans la requête actuelle.",
   "clearDrilldown": "Quitter l'accès détaillé",
   "invalidDrilldown": "Accès détaillé de Qualité invalide. Aucun document n'a été chargé.",
-  "invalidDrilldownGrid": "Accès détaillé de Qualité invalide ; aucun document chargé."
+  "invalidDrilldownGrid": "Accès détaillé de Qualité invalide ; aucun document chargé.",
+  "fullCheck": "Contrôle de tous les documents",
+  "fullCheckHelp": "Lit tous les documents du schéma, y compris pour les règles d'unicité, et donne des totaux exacts.",
+  "pageCheck": "Page par page",
+  "pageCheckHelp": "Évalue une page à la fois. Ses totaux ne décrivent que cette page.",
+  "conforming": "Aucune violation trouvée.",
+  "withViolations": {
+    "_type": "plural",
+    "one": "{count} document avec au moins une violation.",
+    "other": "{count} documents avec au moins une violation."
+  },
+  "ruleTotal": "{rule} : {count}",
+  "showRule": "Afficher",
+  "violationsOf": "Violations : {rule}",
+  "openIds": "Ouvrir ces documents dans l'Explorateur",
+  "sameValues": {
+    "_type": "plural",
+    "one": "Mêmes valeurs que {count} autre document",
+    "other": "Mêmes valeurs que {count} autres documents"
+  },
+  "openRelated": "Les ouvrir ensemble",
+  "reasonColumn": "Raison",
+  "corrections": "Corrections proposées",
+  "correctionHelp": "La règle donne elle-même la valeur attendue. Vous pouvez modifier la correction, puis vérifier un aperçu avant toute écriture.",
+  "noCorrection": "Aucune correction ne peut être déduite avec certitude pour cette règle.",
+  "uncorrected": {
+    "_type": "plural",
+    "one": "{count} violation n'a pas de correction sûre et reste à vérifier à la main.",
+    "other": "{count} violations n'ont pas de correction sûre et restent à vérifier à la main."
+  },
+  "prepare": "Préparer cette correction",
+  "correctionCount": {
+    "_type": "plural",
+    "one": "{count} document",
+    "other": "{count} documents"
+  },
+  "correctionLimited": "Les {shown} premiers documents sur {count} sont préparés. Relancez ensuite le contrôle pour les autres.",
+  "fixSet": "Mettre {value} dans « {field} »",
+  "fixCopy": "Copier « {source} » dans « {field} »",
+  "fixNormalize": "Nettoyer « {field} » : {mode}",
+  "uniqueExpected": "Valeurs non partagées avec un autre document",
+  "rulesFull": "Résultats par règle"
 }

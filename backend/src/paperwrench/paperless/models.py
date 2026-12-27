@@ -459,10 +459,23 @@ class Document(BaseModel):
     # every dump and repr so it never reaches revisions, staging, APIs or logs.
     content: str | None = Field(default=None, exclude=True, repr=False)
 
+    # Documents Paperless itself holds with the same file. Read from the single
+    # document endpoint only, and never part of a revision or a dump.
+    duplicate_documents: list[Any] | None = Field(default=None, exclude=True, repr=False)
+
     # VERIFIED_LIVE (3.1.2): present and non-null on a normal document.
     # `user_can_change` is what a pre-flight permission check should read.
     user_can_change: bool | None = None
     deleted_at: str | None = None
+
+    @property
+    def identical_document_ids(self) -> set[int]:
+        """IDs Paperless reports as the same file, whether listed as IDs or objects."""
+        found = (
+            item.get("id") if isinstance(item, dict) else item
+            for item in self.duplicate_documents or []
+        )
+        return {item for item in found if type(item) is int}
 
     @property
     def custom_field_map(self) -> dict[int, Any]:

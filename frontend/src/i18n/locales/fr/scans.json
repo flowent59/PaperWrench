@@ -1,0 +1,29 @@
+{
+  "start": "Contrôler tous les documents",
+  "restart": "Relancer le contrôle",
+  "resume": "Reprendre",
+  "pause": "Mettre en pause",
+  "starting": "Démarrage…",
+  "progress": "{evaluated} documents lus sur {matched}",
+  "progressLabel": "Avancement du contrôle",
+  "paused": "En pause. La reprise continue là où le contrôle s'est arrêté.",
+  "keepOpen": "Gardez cette page ouverte. Si vous la quittez, le contrôle est mis en pause et pourra être repris.",
+  "complete": {
+    "_type": "plural",
+    "one": "{count} document contrôlé le {date}.",
+    "other": "{count} documents contrôlés le {date}."
+  },
+  "scope": "Seuls les documents visibles avec votre compte Paperless sont pris en compte.",
+  "replaces": "Un nouveau contrôle remplace les résultats précédents.",
+  "failed": "Le contrôle s'est arrêté. {reason}",
+  "unavailable": "Document indisponible",
+  "outdated": "Les réglages ont changé après ce contrôle. Relancez-le pour les prendre en compte.",
+  "previous": "Précédent",
+  "next": "Suivant",
+  "page": "Page {page} sur {pages}",
+  "loading": "Chargement…",
+  "scopeTitle": "Documents à inclure",
+  "titleSearch": "Le titre contient",
+  "allDocuments": "Sans condition, tous les documents sont inclus.",
+  "invalidScope": "Paperless ne peut pas exécuter cette sélection. Corrigez d'abord ses filtres."
+}

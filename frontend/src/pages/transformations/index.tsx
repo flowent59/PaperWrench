@@ -7,7 +7,7 @@ import {
   useCorrespondents, useCustomFields, useDocumentTypes, useFilterCapabilities,
   useFilterValidation, useStoragePaths, useTags,
 } from '@/api/queries'
-import type { EvaluationResult, FilterSet, SearchSpec, Normalization, TransformationTarget } from '@/api/types'
+import type { EvaluationResult, FilterSet, SearchSpec, Normalization, TransformationOperation, TransformationTarget } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import { messages } from '@/i18n/messages'
 import { errorMessage, issueMessage } from '@/i18n/errors'
@@ -16,7 +16,7 @@ import { FilterBuilder } from '@/pages/explorer/filter-builder'
 import { emptyFilterSet, isEmpty } from '@/pages/explorer/filter-builder/model'
 
 import {
-  copyType, emptyOperation, fillStates, placeholders, serializeTransformation,
+  copyType, draftOf, emptyOperation, fillStates, placeholders, serializeTransformation,
   type OperationDraft, type OperationKind,
 } from './model'
 import { DryRun } from './dry-run'
@@ -40,11 +40,16 @@ const STEPS = ['selection', 'changes', 'review', 'preview'] as const
 
 export function TransformationsRoute() {
   const location = useLocation()
-  const state = location.state as { targets?: TransformationTarget } | null
-  return <TransformationsPage key={location.key} initialTargets={state?.targets} />
+  const state = location.state as
+    { targets?: TransformationTarget; operations?: TransformationOperation[] } | null
+  return <TransformationsPage key={location.key} initialTargets={state?.targets}
+    initialOperations={state?.operations} />
 }
 
-export function TransformationsPage({ initialTargets }: { initialTargets?: TransformationTarget | undefined }) {
+export function TransformationsPage({ initialTargets, initialOperations }: {
+  initialTargets?: TransformationTarget | undefined
+  initialOperations?: TransformationOperation[] | undefined
+}) {
   const m = messages.transformations
   const fieldsQuery = useCustomFields()
   const fields = fieldsQuery.data ?? []
@@ -63,7 +68,8 @@ export function TransformationsPage({ initialTargets }: { initialTargets?: Trans
   const [filters, setFilters] = useState<FilterSet>(initialQuery?.filters ?? emptyFilterSet)
   const [ordering, setOrdering] = useState(initialQuery?.ordering ?? '')
   const validation = useFilterValidation(filters, source === 'dataset' && !isEmpty(filters))
-  const [drafts, setDrafts] = useState<OperationDraft[]>([emptyOperation()])
+  const [drafts, setDrafts] = useState<OperationDraft[]>(
+    () => initialOperations?.map(draftOf) ?? [emptyOperation()])
   const [result, setResult] = useState<EvaluationResult | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)

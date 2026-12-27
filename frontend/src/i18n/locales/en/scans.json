@@ -1,0 +1,29 @@
+{
+  "start": "Check all documents",
+  "restart": "Check again",
+  "resume": "Resume",
+  "pause": "Pause",
+  "starting": "Starting…",
+  "progress": "{evaluated} of {matched} documents read",
+  "progressLabel": "Check progress",
+  "paused": "Paused. Resuming continues where it stopped.",
+  "keepOpen": "Keep this page open. If you leave, the check is paused and can be resumed.",
+  "complete": {
+    "_type": "plural",
+    "one": "{count} document checked on {date}.",
+    "other": "{count} documents checked on {date}."
+  },
+  "scope": "Only documents your Paperless account can see are included.",
+  "replaces": "A new check replaces the previous results.",
+  "failed": "The check stopped. {reason}",
+  "unavailable": "Document unavailable",
+  "outdated": "The settings changed after this check. Check again to use them.",
+  "previous": "Previous",
+  "next": "Next",
+  "page": "Page {page} of {pages}",
+  "loading": "Loading…",
+  "scopeTitle": "Documents to include",
+  "titleSearch": "Title contains",
+  "allDocuments": "Without a condition, every document is included.",
+  "invalidScope": "Paperless cannot run this selection. Fix its filters first."
+}

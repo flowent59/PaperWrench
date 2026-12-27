@@ -51,6 +51,7 @@ from paperwrench.logging import get_logger
 from paperwrench.logging import register_secret
 from paperwrench.previews.service import PreviewService
 from paperwrench.previews.service import cleanup as cleanup_previews
+from paperwrench.scans.service import cleanup as cleanup_scans
 from paperwrench.schedules.engine import ScheduleEngine
 
 logger = get_logger(__name__)
@@ -73,6 +74,7 @@ async def _heartbeat_loop(instance_id: str, jobs: JobEngine, sessions: SessionSt
         try:
             await sessions.cleanup_expired()
             cleanup_previews()
+            cleanup_scans()
             with session_scope() as session:
                 if not refresh_lock(session, instance_id):
                     logger.error("runtime_lock_lost", instance_id=instance_id)

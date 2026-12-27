@@ -79,6 +79,20 @@
     "EXTRACTION_TEXT_TOO_LONG": "Left alone: the document text is too long to read.",
     "EXTRACTION_CONVERSION_FAILED": "Left alone: the text found does not fit the declared format.",
     "EXTRACTION_INVALID_VALUE": "Left alone: Paperless-ngx would refuse this value.",
-    "EXTRACTION_INVALID_PATTERN": "Left alone: this pattern is not valid."
+    "EXTRACTION_INVALID_PATTERN": "Left alone: this pattern is not valid.",
+    "SCAN_INCOMPLETE": "This check is not finished yet.",
+    "SCAN_CHANGED": "Documents were added, removed or changed during the check. Start it again.",
+    "SCAN_TOO_LARGE": "More than 100,000 documents match. Narrow the selection.",
+    "SCAN_TOO_MANY_RESULTS": "There are too many results. Narrow the selection or the rules.",
+    "REQUIRED": "The field is empty.",
+    "REQUIRED_WHEN": "The field is empty although the condition is met.",
+    "NOT_EQUAL": "The value is not the expected one.",
+    "PATTERN_MISMATCH": "The value does not match the format.",
+    "OUT_OF_RANGE": "The value is outside the bounds.",
+    "COMPARISON_FAILED": "The comparison with the other field fails.",
+    "CURRENCY_MISMATCH": "The two amounts have different currencies.",
+    "MALFORMED_VALUE": "Paperless holds a value that cannot be read.",
+    "NOT_UNIQUE": "Other documents have the same values.",
+    "NEEDS_FULL_SCAN": "Only evaluated by a check of all documents."
   }
 }

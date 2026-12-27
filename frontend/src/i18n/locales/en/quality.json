@@ -1,6 +1,6 @@
 {
   "title": "Data Quality",
-  "subtitle": "Read-only schema violations. Counts describe this evaluated page.",
+  "subtitle": "Check documents against your schemas. This page never modifies a document.",
   "schema": "Schema",
   "schemaError": "Could not load schemas.",
   "noSchemas": "No schemas yet.",
@@ -47,5 +47,46 @@
   "exactQuerySelection": "Exact Quality condition in the existing dataset query.",
   "clearDrilldown": "Clear drill-down",
   "invalidDrilldown": "Invalid Quality drill-down. No documents were loaded.",
-  "invalidDrilldownGrid": "Invalid Quality drill-down; no documents loaded."
+  "invalidDrilldownGrid": "Invalid Quality drill-down; no documents loaded.",
+  "fullCheck": "Check of all documents",
+  "fullCheckHelp": "Reads every document of the schema, including uniqueness rules, and gives exact totals.",
+  "pageCheck": "Page by page",
+  "pageCheckHelp": "Evaluates one page at a time. Its totals describe that page only.",
+  "conforming": "No violation was found.",
+  "withViolations": {
+    "_type": "plural",
+    "one": "{count} document with at least one violation.",
+    "other": "{count} documents with at least one violation."
+  },
+  "ruleTotal": "{rule}: {count}",
+  "showRule": "Show",
+  "violationsOf": "Violations: {rule}",
+  "openIds": "Open these documents in Explorer",
+  "sameValues": {
+    "_type": "plural",
+    "one": "Same values as {count} other document",
+    "other": "Same values as {count} other documents"
+  },
+  "openRelated": "Open them together",
+  "reasonColumn": "Reason",
+  "corrections": "Suggested corrections",
+  "correctionHelp": "The rule itself gives the expected value. You can edit the correction, then review a preview before anything is written.",
+  "noCorrection": "No correction can be deduced safely for this rule.",
+  "uncorrected": {
+    "_type": "plural",
+    "one": "{count} violation has no safe correction and stays for manual review.",
+    "other": "{count} violations have no safe correction and stay for manual review."
+  },
+  "prepare": "Prepare this correction",
+  "correctionCount": {
+    "_type": "plural",
+    "one": "{count} document",
+    "other": "{count} documents"
+  },
+  "correctionLimited": "The first {shown} of {count} documents are prepared. Check again afterwards for the rest.",
+  "fixSet": "Set “{field}” to {value}",
+  "fixCopy": "Copy “{source}” into “{field}”",
+  "fixNormalize": "Clean up “{field}”: {mode}",
+  "uniqueExpected": "Values not shared with another document",
+  "rulesFull": "Results by rule"
 }
