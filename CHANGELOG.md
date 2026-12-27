@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/flowent59/PaperWrench/compare/v0.8.0...v0.9.0) (2026-12-27)
+
+
+### Features
+
+* **quality:** check whole selections, find duplicates and missing documents ([#146](https://github.com/flowent59/PaperWrench/issues/146)) ([0c57387](https://github.com/flowent59/PaperWrench/commit/0c57387ba10e7fdbbcaaaf79187f7abec3b112b2)), closes [#92](https://github.com/flowent59/PaperWrench/issues/92) [#93](https://github.com/flowent59/PaperWrench/issues/93) [#94](https://github.com/flowent59/PaperWrench/issues/94)
+
 ## [0.8.0](https://github.com/flowent59/PaperWrench/compare/v0.7.0...v0.8.0) (2026-12-27)
 
 
