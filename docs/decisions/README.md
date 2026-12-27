@@ -27,6 +27,7 @@ edited: a new record supersedes it, and the old one is marked accordingly.
 | [0015](0015-safe-rollback-jobs.md) | Safe linked rollback Jobs, review and grouped conflicts | Accepted (M9) |
 | [0018](0018-per-user-interface-locale.md) | Interface locale is a per-user presentation preference | Accepted |
 | [0019](0019-remembered-credentials.md) | Optional local accounts and encrypted remembered credentials | Accepted; qualifies 0016 |
+| [0020](0020-re2-deterministic-extraction.md) | Extraction uses RE2 and never guesses | Accepted |
 
 ## Format
 

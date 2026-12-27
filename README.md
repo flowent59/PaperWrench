@@ -104,6 +104,9 @@ to 4 (maximum 16); losing the runtime lock stops new Job sends. History offers
 rollback preview and confirmation: changed values conflict, uncertain writes are
 never automatically restored. One linked rollback Job is allowed per original.
 The external GET/PATCH race remains; pause other writers. No user cancellation yet. Single-document Inspector edits remain available.
+**Extraction** reads a reference, date, amount or period from titles or existing
+OCR text and fills empty fields through the same preview and Jobs. See
+[Extraction](docs/extraction.md).
 See [docs/roadmap.md](docs/roadmap.md), [preview API](docs/preview-api.md) and
 [Job API](docs/job-api.md) and [rollback API](docs/rollback-api.md).
 

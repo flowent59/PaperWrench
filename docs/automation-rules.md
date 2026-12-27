@@ -9,6 +9,9 @@ name, description, ordered transformation operations and one target:
   resolved from its filter at preview time; static membership is snapshotted
   from stored IDs. An empty or oversized static collection is rejected.
 
+Rules refuse [extraction](extraction.md) operations, whose values must be reviewed
+in a preview each time.
+
 `POST /api/v1/rules` creates revision 1. `GET /api/v1/rules` lists only the
 current user's rules; `GET /{id}` reads one. `PUT /{id}` requires
 `expected_revision`, validates the new definition and appends an immutable

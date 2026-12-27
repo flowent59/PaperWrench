@@ -312,8 +312,10 @@ was published. Subsequent versions are recorded in the
 
 ## Vision beyond M13 (not scheduled)
 
-PaperWrench's longer-term ambition includes regex/pattern extraction into
-custom fields, library analytics (volume, distribution, monetary
+Pattern [extraction](extraction.md) into fields, once listed here, is implemented
+(issue #91).
+
+PaperWrench's longer-term ambition includes library analytics (volume, distribution, monetary
 aggregation), and an explicitly opt-in, suggestions-only AI-assisted review.
 These stay part of the project's stated scope but are deliberately left
 unscheduled — they are not assigned a milestone number until M0–M13 above are
