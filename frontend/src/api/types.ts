@@ -667,6 +667,47 @@ export type TransformationOperation =
   | { operation: 'normalize'; field: FieldRef; mode: Normalization }
   | { operation: 'copy'; field: FieldRef; source_field: FieldRef }
   | { operation: 'tags_delta'; field: FieldRef; add: number[]; remove: number[] }
+  | ExtractOperation
+
+export type ThousandsSeparator = 'none' | 'space' | 'dot' | 'comma' | 'apostrophe'
+export type ExtractionConversion =
+  | { kind: 'text' }
+  | { kind: 'integer'; thousands: ThousandsSeparator }
+  | { kind: 'monetary'; currency: string; decimal: 'comma' | 'dot'; thousands: ThousandsSeparator }
+  | { kind: 'date'; order: 'dmy' | 'mdy' | 'ymd' | 'my' | 'ym'; month_names: 'fr' | 'en' | null }
+
+export interface ExtractOperation {
+  operation: 'extract'
+  field: FieldRef
+  source: 'title' | 'content'
+  pattern: { pattern: string; group: number; ignore_case: boolean; accept_identical: boolean
+    conversion: ExtractionConversion }
+  overwrite: boolean
+  origin?: { template_id: number; revision: number; name: string } | null
+}
+
+export interface ExtractionTemplateInput {
+  name: string
+  description: string
+  operation: ExtractOperation
+}
+export interface ExtractionTemplate extends ExtractionTemplateInput {
+  id: number
+  revision: number
+  updated_at: string
+}
+
+export interface ExtractionSampleDocument {
+  document_id: number
+  title: string | null
+  status: 'none' | 'unique' | 'multiple' | 'error' | 'no_text' | 'unavailable'
+  error: string | null
+  matches: { before: string; text: string; after: string; value: string | number | null
+    error: string | null }[]
+  truncated: boolean
+  change: ProposedChange | null
+}
+export interface ExtractionSample { total: number; items: ExtractionSampleDocument[] }
 
 export interface Transformation {
   targets: TransformationTarget

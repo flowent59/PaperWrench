@@ -4,7 +4,8 @@ import type {
 } from '@/api/types'
 import { messages } from '@/i18n/messages'
 
-export type OperationKind = TransformationOperation['operation']
+// Extraction has its own page.
+export type OperationKind = Exclude<TransformationOperation['operation'], 'extract'>
 
 export interface OperationDraft {
   operation: OperationKind
