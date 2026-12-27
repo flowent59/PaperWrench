@@ -25,6 +25,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from paperwrench.db.base import utcnow
+from paperwrench.db.models import ExtractionTemplate
 from paperwrench.db.models import JobTarget
 from paperwrench.db.models import Preview
 from paperwrench.db.models import PreviewDocument
@@ -56,6 +57,7 @@ from paperwrench.previews.model import PreviewRow
 from paperwrench.previews.model import PreviewSummary
 from paperwrench.transformations import evaluate
 from paperwrench.transformations.model import DatasetTargets
+from paperwrench.transformations.model import ExtractOperation
 from paperwrench.transformations.model import ResultStatus
 from paperwrench.transformations.model import Transformation
 from paperwrench.transformations.model import TransformationIssue
@@ -94,6 +96,23 @@ def stale(
     message: str = "Preview is unavailable, expired or already confirmed.",
 ) -> PaperWrenchError:
     return PaperWrenchError(message, status_code=409, code=ErrorCode.PREVIEW_STALE)
+
+
+def verify_origins(session: Session, spec: Transformation, owner_id: int | None) -> None:
+    """Refuse an operation whose saved template was edited, deleted or misquoted."""
+    for operation in spec.operations:
+        if not isinstance(operation, ExtractOperation) or operation.origin is None:
+            continue
+        row = session.get(ExtractionTemplate, operation.origin.template_id)
+        if (
+            row is None
+            or row.owner_id != owner_id
+            or row.revision != operation.origin.revision
+            or row.name != operation.origin.name
+            or ExtractOperation.model_validate_json(row.operation_json)
+            != operation.model_copy(update={"origin": None})
+        ):
+            raise stale("Extraction template changed; review a new preview.")
 
 
 def limit(message: str) -> PaperWrenchError:
@@ -154,6 +173,9 @@ class PreviewService:
         rollback_document_ids: list[int] | None = None,
         owner_id: int | None = None,
     ) -> CreatedPreview:
+        if spec is not None:
+            with session_scope() as session:
+                verify_origins(session, spec, owner_id)
         if self._building:
             raise PaperWrenchError(
                 "A preview is already building; try again later.",
@@ -502,6 +524,7 @@ class PreviewService:
             or request.version != summary.version
         ):
             raise stale("Confirmation does not match an error-free, changed preview.")
+        verify_origins(session, request.transformation, owner_id)
         token_hash = hashlib.sha256(request.preview_token.encode()).hexdigest()
         if not hmac.compare_digest(preview.token_hash, token_hash):
             raise stale("Invalid preview token.")
