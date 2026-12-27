@@ -15,5 +15,6 @@
   "sectionWorkspace": "Workspace",
   "sectionTools": "Tools",
   "sectionOperations": "Operations",
-  "sectionSystem": "System"
+  "sectionSystem": "System",
+  "expectations": "Expected documents"
 }

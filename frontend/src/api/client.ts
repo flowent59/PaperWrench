@@ -53,6 +53,20 @@ import type {
   DashboardSnapshot,
   CustomFieldReport,
   CustomFieldReportRequest,
+  CorrectionPlan,
+  CoverageDocuments,
+  CoveragePage,
+  DuplicateDecision,
+  DuplicateGroupDetail,
+  DuplicateGroupPage,
+  DuplicateReview,
+  DuplicateSearch,
+  Expectation,
+  ExpectationInput,
+  GroupValue,
+  Scan,
+  ScanFindingPage,
+  ScanKind,
 } from './types'
 
 export const API_PREFIX = '/api/v1'
@@ -253,6 +267,60 @@ export const documentsApi = {
 export const qualityApi = {
   page: (schemaId: number, page: number) =>
     apiFetch<QualityPage>(`/quality/schemas/${schemaId}?page=${page}&page_size=25`),
+  startScan: (schemaId: number) =>
+    apiFetch<Scan>(`/quality/schemas/${schemaId}/scans`, { method: 'POST' }),
+  findings: (scanId: string, ruleIndex: number, page: number) => apiFetch<ScanFindingPage>(
+    `/quality/scans/${scanId}/findings?rule_index=${ruleIndex}&page=${page}`),
+  corrections: (scanId: string, ruleIndex: number) => apiFetch<CorrectionPlan>(
+    `/quality/scans/${scanId}/corrections?rule_index=${ruleIndex}`),
+}
+
+export const scansApi = {
+  latest: (kind: ScanKind, targetId: number) =>
+    apiFetch<Scan | null>(`/scans/latest?kind=${kind}&target_id=${targetId}`),
+  /** Reads a few seconds of pages, then returns the progress. */
+  advance: (id: string) => apiFetch<Scan>(`/scans/${id}/advance`, { method: 'POST' }),
+}
+
+export const duplicatesApi = {
+  start: (search: DuplicateSearch) => apiFetch<Scan>('/duplicates/scans', {
+    method: 'POST', body: JSON.stringify(search),
+  }),
+  search: (scanId: string) => apiFetch<DuplicateSearch>(`/duplicates/scans/${scanId}/search`),
+  groups: (scanId: string, state: string, page: number) =>
+    apiFetch<DuplicateGroupPage>(`/duplicates/scans/${scanId}/groups?state=${state}&page=${page}`),
+  group: (scanId: string, key: string) =>
+    apiFetch<DuplicateGroupDetail>(`/duplicates/scans/${scanId}/groups/${key}`),
+  review: (scanId: string, key: string, decision: DuplicateDecision, reference: number | null) =>
+    apiFetch<DuplicateReview>(`/duplicates/scans/${scanId}/groups/${key}/review`, {
+      method: 'PUT', body: JSON.stringify({ decision, reference_document_id: reference }),
+    }),
+  reopen: (scanId: string, key: string) =>
+    apiFetch<void>(`/duplicates/scans/${scanId}/groups/${key}/review`, { method: 'DELETE' }),
+}
+
+export const expectationsApi = {
+  list: () => apiFetch<Expectation[]>('/expectations'),
+  create: (data: ExpectationInput) => apiFetch<Expectation>('/expectations', {
+    method: 'POST', body: JSON.stringify(data),
+  }),
+  update: (id: number, data: ExpectationInput) => apiFetch<Expectation>(`/expectations/${id}`, {
+    method: 'PUT', body: JSON.stringify(data),
+  }),
+  remove: (id: number) => apiFetch<void>(`/expectations/${id}`, { method: 'DELETE' }),
+  startScan: (id: number) => apiFetch<Scan>(`/expectations/${id}/scans`, { method: 'POST' }),
+  coverage: (id: number, page: number) =>
+    apiFetch<CoveragePage>(`/expectations/${id}/coverage?page=${page}`),
+  documents: (id: number, group: number | null, period: string) => apiFetch<CoverageDocuments>(
+    `/expectations/${id}/documents?period=${encodeURIComponent(period)}${group === null ? '' : `&group=${group}`}`),
+  excuse: (id: number, group: GroupValue | null, period: string, reason: string) =>
+    apiFetch<void>(`/expectations/${id}/exceptions`, {
+      method: 'PUT', body: JSON.stringify({ group, period, reason }),
+    }),
+  cancelExcuse: (id: number, group: GroupValue | null, period: string) =>
+    apiFetch<void>(`/expectations/${id}/exceptions/cancel`, {
+      method: 'POST', body: JSON.stringify({ group, period }),
+    }),
 }
 
 /**

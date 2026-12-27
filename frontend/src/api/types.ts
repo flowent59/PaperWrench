@@ -345,6 +345,22 @@ export interface CustomFieldReport {
 export type SchemaRule =
   | { kind: 'required'; field: FieldRef; field_type: FieldType }
   | { kind: 'equals'; field: FieldRef; field_type: FieldType; value: unknown }
+  | { kind: 'pattern'; field: FieldRef; field_type: FieldType; pattern: string; ignore_case: boolean }
+  | { kind: 'range'; field: FieldRef; field_type: FieldType; minimum: unknown; maximum: unknown }
+  | { kind: 'compare'; field: FieldRef; field_type: FieldType; operator: CompareOperator
+      other_field: FieldRef; other_type: FieldType }
+  | { kind: 'required_when'; field: FieldRef; field_type: FieldType; condition: RuleCondition }
+  | { kind: 'unique'; field: FieldRef; field_type: FieldType; with_fields: KeyField[] }
+
+export type CompareOperator =
+  'equals' | 'not_equals' | 'less_than' | 'less_or_equal' | 'greater_than' | 'greater_or_equal'
+
+export interface KeyField { field: FieldRef; field_type: FieldType }
+
+export interface RuleCondition extends KeyField {
+  operator: 'present' | 'equals'
+  value?: unknown
+}
 
 export interface SchemaDefinition {
   name: string
@@ -362,8 +378,8 @@ export interface DocumentSchema extends SchemaDefinition {
 export interface SchemaRuleResult {
   rule_index: number
   field: FieldRef
-  kind: 'required' | 'equals'
-  status: 'pass' | 'fail'
+  kind: SchemaRule['kind']
+  status: 'pass' | 'fail' | 'skipped'
   value_kind: CustomFieldValueKind
   actual: unknown
   expected: unknown
@@ -894,4 +910,146 @@ export interface FilterLibraryInput {
 
 export interface FilterLibraryEntry extends FilterLibraryInput {
   id: number
+}
+
+export type ScanKind = 'schema' | 'duplicates' | 'expectation'
+
+/** Progress of a whole-scope read. `running` also means "paused, can be resumed". */
+export interface Scan {
+  id: string
+  kind: ScanKind
+  target_id: number
+  status: 'running' | 'complete' | 'failed'
+  matched: number | null
+  evaluated: number
+  error_code: string | null
+  summary: { violations?: number[]; documents?: number; groups?: number }
+  created_at: string
+  updated_at: string
+  expires_at: string
+}
+
+export interface ScanFinding {
+  document_id: number
+  title: string | null
+  available: boolean
+  rule: SchemaRuleResult
+  related_document_ids: number[]
+  related_count: number
+}
+
+export interface ScanFindingPage {
+  rules: SchemaRule[]
+  outdated: boolean
+  items: ScanFinding[]
+  page: number
+  page_size: number
+  total: number
+  page_count: number
+}
+
+export interface CorrectionPlan {
+  violations: number
+  proposals: { operation: TransformationOperation; total: number; document_ids: number[] }[]
+}
+
+export type DuplicateCriterion = 'correspondent' | 'reference' | 'date' | 'amount' | 'title'
+export type DuplicateDecision = 'duplicates' | 'not_duplicates'
+
+export interface DuplicateSearch {
+  query: DatasetQuery
+  criteria: {
+    combinations: DuplicateCriterion[][]
+    reference_field: FieldRef | null
+    amount_field: FieldRef | null
+    date_field: FieldRef
+  }
+}
+
+export interface DuplicateReview {
+  state: 'open' | 'changed' | DuplicateDecision
+  decision: DuplicateDecision | null
+  reference_document_id: number | null
+}
+
+export interface DuplicateGroupPage {
+  items: { key: string; size: number; oversized: boolean; titles: (string | null)[]
+    review: DuplicateReview }[]
+  page: number
+  page_size: number
+  total: number
+  page_count: number
+  counts: Partial<Record<DuplicateReview['state'], number>>
+}
+
+export interface DuplicateMember {
+  document_id: number
+  available: boolean
+  title: string | null
+  original_file_name: string | null
+  correspondent: { id: number; name: string | null } | null
+  document_type: { id: number; name: string | null } | null
+  added: string | null
+  values: Partial<Record<DuplicateCriterion, unknown>>
+  identical_to: number[]
+}
+
+export interface DuplicateGroupDetail {
+  key: string
+  size: number
+  members: DuplicateMember[]
+  reasons: { combination: DuplicateCriterion[]; document_ids: number[] }[]
+  review: DuplicateReview
+  outdated: boolean
+}
+
+export type Frequency = 'monthly' | 'quarterly' | 'yearly'
+export type GroupValue = string | number
+
+export interface ExpectationInput {
+  name: string
+  definition: {
+    applies_when: DatasetQuery
+    frequency: Frequency
+    start: string
+    end: string | null
+    period_field: FieldRef
+    grace_days: number
+    timezone: string
+    group_by: FieldRef | null
+    expected_groups: GroupValue[]
+  }
+}
+
+export interface Expectation extends ExpectationInput { id: number }
+
+export type CoverageState = 'covered' | 'missing' | 'upcoming' | 'excused' | 'undetermined'
+
+export interface CoverageCell {
+  period: string
+  state: CoverageState
+  count: number
+  reason: string | null
+}
+
+export interface CoveragePage {
+  scan: Scan
+  outdated: boolean
+  today: string
+  periods: { key: string; start: string; end: string; due: string }[]
+  rows: { index: number; value: GroupValue | null; label: string | null; undated: number
+    cells: CoverageCell[] }[]
+  totals: Record<CoverageState, number>
+  ungrouped: number
+  undated: number
+  out_of_range: number
+  other_groups: { value: GroupValue; label: string | null; count: number }[]
+  page: number
+  page_size: number
+  page_count: number
+}
+
+export interface CoverageDocuments {
+  items: { document_id: number; available: boolean; title: string | null; period_value: unknown }[]
+  total: number
 }

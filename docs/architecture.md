@@ -90,6 +90,12 @@ and the exact Paperless scope count separately. It constructs a violation
 otherwise Explorer uses bounded explicit IDs from that page. See
 [quality-api.md](quality-api.md).
 
+**`scans/`** — resumable reads of a whole selection, shared by full schema
+checks, `duplicates/` and `expectations/`. The browser drives them and each
+feature only supplies what to keep per document and how to conclude. See
+[scans-api.md](scans-api.md), [duplicates.md](duplicates.md) and
+[expectations.md](expectations.md).
+
 **`previews/`** — the M7 read-only orchestration layer. Compiles DatasetQuery
 through the existing query adapter or reads explicit IDs, calls M6 for each
 document, and stages bounded batches of typed results in expiring SQLite rows.

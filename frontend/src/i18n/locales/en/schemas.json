@@ -31,5 +31,57 @@
   },
   "ruleField": "Rule {index} field",
   "ruleKind": "Rule {index} kind",
-  "requestFailed": "Request failed."
+  "requestFailed": "Request failed.",
+  "pattern": "Matches a format",
+  "range": "Between two values",
+  "compare": "Compared with another field",
+  "required_when": "Required when…",
+  "unique": "Unique",
+  "kindHelp": "A format, bounds or a comparison ignore an empty field. Add a required rule if the field must be filled.",
+  "commonFormat": "Common formats",
+  "customFormat": "Custom format",
+  "formats": {
+    "digits": "Digits only",
+    "code": "Capital letters, digits and dashes",
+    "month": "Year and month (2026-01)",
+    "siret": "14 digits (SIRET)"
+  },
+  "patternLabel": "Format (RE2 pattern for the whole value)",
+  "ignoreCase": "Ignore upper and lower case",
+  "minimum": "Minimum",
+  "maximum": "Maximum",
+  "otherField": "Other field",
+  "comparison": "Comparison",
+  "comparisons": {
+    "equals": "equal to",
+    "not_equals": "different from",
+    "less_than": "less than",
+    "less_or_equal": "less than or equal to",
+    "greater_than": "greater than",
+    "greater_or_equal": "greater than or equal to"
+  },
+  "conditionField": "When this field",
+  "conditionOperator": "Condition",
+  "isPresent": "is filled in",
+  "isEqual": "is equal to",
+  "uniqueWith": "Together with (optional)",
+  "uniqueHelp": "Uniqueness is only evaluated by a check of all documents, in Data quality.",
+  "statuses": {
+    "pass": "Conforming",
+    "fail": "Violation",
+    "skipped": "Not applicable"
+  },
+  "openQuality": "Check all documents in Data quality",
+  "describe": {
+    "required": "“{field}” is required",
+    "equals": "“{field}” is equal to {value}",
+    "pattern": "“{field}” matches {value}",
+    "minimum": "“{field}” is at least {minimum}",
+    "maximum": "“{field}” is at most {maximum}",
+    "between": "“{field}” is between {minimum} and {maximum}",
+    "compare": "“{field}” is {operator} “{other}”",
+    "when_present": "“{field}” is required when “{other}” is filled in",
+    "when_equals": "“{field}” is required when “{other}” is {value}",
+    "unique": "{fields} must be unique"
+  }
 }

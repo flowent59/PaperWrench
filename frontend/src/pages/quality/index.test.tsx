@@ -30,12 +30,19 @@ const page: QualityPage = {
     page_document_ids: [7] }],
 }
 
+/** Everything the page reads around the quality page itself. */
+function around(path: string): unknown {
+  if (path.includes('/scans/latest')) return null
+  if (path.includes('/filters/capabilities')) return { fields: [], search_modes: [] }
+  return path.includes('/metadata/') ? [] : [schema]
+}
+
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Quality', () => {
   it('shows separate counters, details and stable exact Explorer links', async () => {
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => new Response(
-      JSON.stringify(String(input).includes('/quality/') ? page : [schema]),
+      JSON.stringify(String(input).includes('/quality/') ? page : around(String(input))),
       { status: 200, headers: { 'Content-Type': 'application/json' } },
     )))
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -56,7 +63,7 @@ describe('Quality', () => {
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => new Response(
       JSON.stringify(String(input).includes('/quality/') ? { ...page, rules: [{
         ...page.rules[0]!, exact_query: null,
-      }] } : [schema]), { status: 200, headers: { 'Content-Type': 'application/json' } },
+      }] } : around(String(input))), { status: 200, headers: { 'Content-Type': 'application/json' } },
     )))
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(<QueryClientProvider client={queryClient}><MemoryRouter><QualityPageView /></MemoryRouter></QueryClientProvider>)

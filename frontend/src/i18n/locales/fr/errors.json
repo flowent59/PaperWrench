@@ -79,6 +79,20 @@
     "EXTRACTION_TEXT_TOO_LONG": "Laissé tel quel : le texte du document est trop long pour être lu.",
     "EXTRACTION_CONVERSION_FAILED": "Laissé tel quel : le texte trouvé ne respecte pas le format déclaré.",
     "EXTRACTION_INVALID_VALUE": "Laissé tel quel : Paperless-ngx refuserait cette valeur.",
-    "EXTRACTION_INVALID_PATTERN": "Laissé tel quel : ce motif n'est pas valide."
+    "EXTRACTION_INVALID_PATTERN": "Laissé tel quel : ce motif n'est pas valide.",
+    "SCAN_INCOMPLETE": "Ce contrôle n'est pas encore terminé.",
+    "SCAN_CHANGED": "Des documents ont été ajoutés, retirés ou modifiés pendant le contrôle. Relancez-le.",
+    "SCAN_TOO_LARGE": "Plus de 100 000 documents correspondent. Restreignez la sélection.",
+    "SCAN_TOO_MANY_RESULTS": "Il y a trop de résultats. Restreignez la sélection ou les règles.",
+    "REQUIRED": "Le champ est vide.",
+    "REQUIRED_WHEN": "Le champ est vide alors que la condition est remplie.",
+    "NOT_EQUAL": "La valeur n'est pas celle attendue.",
+    "PATTERN_MISMATCH": "La valeur ne respecte pas le format.",
+    "OUT_OF_RANGE": "La valeur est hors des bornes.",
+    "COMPARISON_FAILED": "La comparaison avec l'autre champ échoue.",
+    "CURRENCY_MISMATCH": "Les deux montants n'ont pas la même devise.",
+    "MALFORMED_VALUE": "Paperless contient une valeur illisible.",
+    "NOT_UNIQUE": "D'autres documents ont les mêmes valeurs.",
+    "NEEDS_FULL_SCAN": "Évalué uniquement par un contrôle de tous les documents."
   }
 }

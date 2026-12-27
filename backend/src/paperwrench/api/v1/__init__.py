@@ -14,6 +14,8 @@ from paperwrench.api.v1 import analytics
 from paperwrench.api.v1 import auth
 from paperwrench.api.v1 import collections
 from paperwrench.api.v1 import documents
+from paperwrench.api.v1 import duplicates
+from paperwrench.api.v1 import expectations
 from paperwrench.api.v1 import extraction
 from paperwrench.api.v1 import filter_library
 from paperwrench.api.v1 import filters
@@ -23,6 +25,7 @@ from paperwrench.api.v1 import metadata
 from paperwrench.api.v1 import previews
 from paperwrench.api.v1 import quality
 from paperwrench.api.v1 import rules
+from paperwrench.api.v1 import scans
 from paperwrench.api.v1 import schedules
 from paperwrench.api.v1 import schemas
 from paperwrench.api.v1 import system
@@ -46,6 +49,9 @@ protected.include_router(previews.router)
 protected.include_router(jobs.router)
 protected.include_router(schemas.router)
 protected.include_router(quality.router)
+protected.include_router(scans.router)
+protected.include_router(duplicates.router)
+protected.include_router(expectations.router)
 protected.include_router(views.router)
 protected.include_router(rules.router)
 protected.include_router(schedules.router)

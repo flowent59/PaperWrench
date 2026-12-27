@@ -43,3 +43,9 @@ export function formatCurrency(
     return `${currency} ${amount}`
   }
 }
+
+/** Fill the named placeholders of a translated sentence. */
+export function fillIn(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{([A-Za-z]+)\}/gu, (placeholder, name: string) =>
+    Object.hasOwn(values, name) ? String(values[name]) : placeholder)
+}

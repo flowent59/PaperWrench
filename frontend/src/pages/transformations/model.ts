@@ -29,6 +29,21 @@ export function emptyOperation(fieldKey = 'core:title'): OperationDraft {
     when: [], addTags: [], removeTags: [] }
 }
 
+/** Reopen an operation prepared elsewhere as an editable draft. */
+export function draftOf(operation: TransformationOperation): OperationDraft {
+  const base = emptyOperation(refKey(operation.field))
+  switch (operation.operation) {
+    case 'set': return { ...base, value: String(operation.value) }
+    case 'copy': return { ...base, operation: 'copy', copySource: refKey(operation.source_field) }
+    case 'normalize': return { ...base, operation: 'normalize', normalize: operation.mode }
+    default: return base
+  }
+}
+
+export function refKey(field: FieldRef): string {
+  return field.source === 'core' ? `core:${field.name}` : `custom_field:${field.field_id}`
+}
+
 export function fieldRef(key: string, fields: CustomFieldDefinition[]): FieldRef {
   if (key.startsWith('core:')) return { source: 'core', name: key.slice(5) }
   const fieldId = Number(key.slice('custom_field:'.length))

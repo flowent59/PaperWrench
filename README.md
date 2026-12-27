@@ -26,7 +26,8 @@ Paperless-ngx instance. It is the toolbox for everything that happens *after*
 your documents are in Paperless: renaming three hundred documents from a
 template, fixing a custom field across a whole document type, finding the
 records that are missing a date, and reviewing safe rollback of proven bulk
-writes. Duplicate detection remains outside the MVP.
+writes. It also points out probable duplicates and missing periodic documents,
+without ever deleting or merging anything.
 
 It talks to Paperless exclusively through the public REST API, the same one
 your browser uses.

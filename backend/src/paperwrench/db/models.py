@@ -532,13 +532,121 @@ class SavedRuleRevision(Base):
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, nullable=False)
 
 
+class QualityScan(Base):
+    """One resumable, read-only walk over a dataset. Expiring, never a document cache."""
+
+    __tablename__ = "quality_scans"
+    __table_args__ = (
+        UniqueConstraint("owner_id", "kind", "target_id", name="scan_owner_target"),
+    )
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    owner_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    #: Schema or expectation ID. Zero for the owner's single duplicate search.
+    target_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    #: Snapshot of what is evaluated: a later edit never changes a running scan.
+    definition_json: Mapped[str] = mapped_column(Text, nullable=False)
+    fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    next_page: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    matched: Mapped[int | None] = mapped_column(Integer)
+    evaluated: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    entry_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    error_code: Mapped[str | None] = mapped_column(String(80))
+    summary_json: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, index=True)
+
+
+class QualityScanEntry(Base):
+    """One fact about one document. ``bucket`` and ``key`` belong to the scan kind."""
+
+    __tablename__ = "quality_scan_entries"
+    __table_args__ = (Index("ix_scan_entries_key", "scan_id", "bucket", "key"),)
+
+    scan_id: Mapped[str] = mapped_column(
+        ForeignKey("quality_scans.id", ondelete="CASCADE"), primary_key=True
+    )
+    bucket: Mapped[str] = mapped_column(String(32), primary_key=True)
+    document_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    key: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+    tag: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+    payload_json: Mapped[str | None] = mapped_column(Text)
+
+
+class DuplicateGroup(Base):
+    """Documents one search brought together. Members are scan entries."""
+
+    __tablename__ = "duplicate_groups"
+
+    scan_id: Mapped[str] = mapped_column(
+        ForeignKey("quality_scans.id", ondelete="CASCADE"), primary_key=True
+    )
+    group_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    size: Mapped[int] = mapped_column(Integer, nullable=False)
+    values_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class DuplicateReview(Base):
+    """A person's decision. It outlives scans and applies to unchanged groups only."""
+
+    __tablename__ = "duplicate_reviews"
+    __table_args__ = (
+        UniqueConstraint(
+            "owner_id", "criteria_fingerprint", "group_key", name="duplicate_review_identity"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    owner_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    criteria_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    group_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    values_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    decision: Mapped[str] = mapped_column(String(16), nullable=False)
+    reference_document_id: Mapped[int | None] = mapped_column(Integer)
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, nullable=False)
+
+
+class DocumentExpectation(Base):
+    """Private statement that a document should exist for each period."""
+
+    __tablename__ = "document_expectations"
+    __table_args__ = (UniqueConstraint("owner_id", "name", name="expectation_owner_name"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    owner_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    definition_json: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, nullable=False)
+
+
+class ExpectationException(Base):
+    """One period a person declared as not needing a document."""
+
+    __tablename__ = "expectation_exceptions"
+
+    expectation_id: Mapped[int] = mapped_column(
+        ForeignKey("document_expectations.id", ondelete="CASCADE"), primary_key=True
+    )
+    group_key: Mapped[str] = mapped_column(String(255), primary_key=True)
+    period: Mapped[str] = mapped_column(String(10), primary_key=True)
+    reason: Mapped[str] = mapped_column(Text, default="", nullable=False)
+
+
 __all__ = [
     "AppSettings",
     "Base",
     "Collection",
     "CollectionDocument",
     "CollectionKind",
+    "DocumentExpectation",
     "DocumentSchema",
+    "DuplicateGroup",
+    "DuplicateReview",
+    "ExpectationException",
     "ExtractionTemplate",
     "FieldKind",
     "Job",
@@ -546,6 +654,8 @@ __all__ = [
     "JobStatus",
     "JobType",
     "OperationStatus",
+    "QualityScan",
+    "QualityScanEntry",
     "RuntimeLock",
     "SavedExplorerView",
     "SavedFilterSet",
