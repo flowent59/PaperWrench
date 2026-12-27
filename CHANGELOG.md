@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/flowent59/PaperWrench/compare/v0.7.0...v0.8.0) (2026-12-27)
+
+
+### Features
+
+* **extraction:** fill fields from titles and OCR text ([#144](https://github.com/flowent59/PaperWrench/issues/144)) ([77ec2d5](https://github.com/flowent59/PaperWrench/commit/77ec2d524b0c711c4de89d8e565deecb960bf482))
+
 ## [0.7.0](https://github.com/flowent59/PaperWrench/compare/v0.6.4...v0.7.0) (2026-12-23)
 
 
