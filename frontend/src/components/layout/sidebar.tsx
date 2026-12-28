@@ -12,6 +12,7 @@ import {
   ScanText,
   Settings,
   ShieldCheck,
+  Sparkles,
   Wand2,
   Wrench,
 } from 'lucide-react'
@@ -58,6 +59,7 @@ function getNavSections(): NavSection[] { return [
       { to: '/duplicates', label: messages.nav.duplicates, icon: Copy, available: true },
       { to: '/expectations', label: messages.nav.expectations, icon: CalendarCheck, available: true },
       { to: '/extraction', label: messages.nav.extraction, icon: ScanText, available: true },
+      { to: '/suggestions', label: messages.nav.suggestions, icon: Sparkles, available: true },
       { to: '/schemas', label: messages.nav.schemas, icon: ListChecks, available: true },
       { to: '/analytics', label: messages.nav.analytics, icon: BarChart3, available: true },
     ],

@@ -1,29 +1,33 @@
-/** The preview of an import, and the only place that turns it into a Job. */
+/** A staged preview whose rows carry their own values, and the only place that turns it into a Job. */
 
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
-import { ApiError, correctionsApi, previewsApi } from '@/api/client'
+import { ApiError, previewsApi, type suggestionsApi } from '@/api/client'
 import { useCustomFields } from '@/api/queries'
-import type { CreatedPreview, CsvImportReport } from '@/api/types'
-import { refKey, useFieldOptions } from '@/components/scans/fields'
-import { Pager } from '@/components/scans/pager'
-import { keyLabel, storedValueText } from '@/components/scans/values'
+import type { CreatedPreview } from '@/api/types'
+import { refKey, useFieldOptions } from './fields'
+import { Pager } from './pager'
+import { keyLabel, storedValueText } from './values'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { errorMessage } from '@/i18n/errors'
-import { fillIn, formatDateTime, formatNumber } from '@/i18n/format'
+import { fillIn, formatDateTime } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
 
-export function Review({ report, preview, onApplied, onDiscard }: {
-  report: CsvImportReport
+type Copy = Pick<typeof messages.corrections,
+  'previewTitle' | 'acknowledge' | 'apply' | 'applying' | 'applied' | 'follow' | 'discard'>
+
+export function StagedReview({ copy: m, summary, preview, onApply, onApplied, onDiscard }: {
+  copy: Copy
+  summary: string
   preview: CreatedPreview
+  onApply: typeof suggestionsApi.apply
   /** The server used the preview: it no longer has to be discarded. */
   onApplied: () => void
   onDiscard: () => void
 }) {
-  const m = messages.corrections
   const p = messages.preview
   const options = useFieldOptions()
   const fields = useCustomFields().data ?? []
@@ -49,7 +53,7 @@ export function Review({ report, preview, onApplied, onDiscard }: {
   async function apply() {
     setBusy(true); setError('')
     try {
-      const job = await correctionsApi.apply(preview, race)
+      const job = await onApply(preview, race)
       onApplied()
       setJobId(job.id)
     } catch (cause) {
@@ -66,8 +70,7 @@ export function Review({ report, preview, onApplied, onDiscard }: {
   }
   return <Card><CardContent className="space-y-4 pt-6">
     <h2 className="text-lg font-semibold">{m.previewTitle}</h2>
-    <p role="status">{fillIn(m.summary, { changed: formatNumber(report.changed),
-      unchanged: formatNumber(report.unchanged), rows: formatNumber(report.rows) })}</p>
+    <p role="status">{summary}</p>
     <p className="text-sm text-muted-foreground">{p.expiresAt} {formatDateTime(preview.expires_at)}</p>
     {expired && <p role="alert">{p.expired}</p>}
     {rows.error && !expired && <p role="alert">{errorMessage(rows.error)}</p>}

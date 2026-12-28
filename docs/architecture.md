@@ -558,7 +558,8 @@ The properties it does guarantee:
   `Referrer-Policy`) on every response.
 - The container runs as a non-root user with a read-only root filesystem and
   `/data` as the only writable volume.
-- No telemetry, no third-party calls.
+- No telemetry. No third-party calls, except to an AI provider the operator
+  configures (off by default, [ADR-0024](decisions/0024-optional-ai-suggestions.md)).
 
 ## Technology choices
 

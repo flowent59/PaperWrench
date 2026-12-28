@@ -69,6 +69,7 @@ class Rejection(StrEnum):
     NOT_FOUND = "not_found"
     NO_EVIDENCE = "no_evidence"
     INVALID_VALUE = "invalid_value"
+    MISMATCH = "mismatch"
 
 
 class Suggestion(BaseModel):

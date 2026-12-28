@@ -112,6 +112,9 @@ OCR text and fills empty fields through the same preview and Jobs. See
 [Extraction](docs/extraction.md).
 **CSV corrections** exports values to correct in a spreadsheet and imports them
 through the same preview and Jobs. See [CSV corrections](docs/csv-corrections.md).
+**AI suggestions**, off by default, proposes values for empty custom fields with a
+local Ollama or another provider you configure. See
+[AI suggestions](docs/ai-suggestions.md).
 See [docs/roadmap.md](docs/roadmap.md), [preview API](docs/preview-api.md) and
 [Job API](docs/job-api.md) and [rollback API](docs/rollback-api.md).
 
@@ -185,7 +188,8 @@ What this means concretely:
 What PaperWrench does *not* do: after login it never sends your token back to the
 browser, never writes it unencrypted to its database, never includes it in logs (log output is scrubbed at
 the logging layer, not at each call site), and never contacts any third-party
-service. There is no telemetry.
+service unless the operator configures [AI suggestions](docs/ai-suggestions.md).
+There is no telemetry.
 
 ## Documentation
 

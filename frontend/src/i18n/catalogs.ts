@@ -2,6 +2,7 @@ import enScans from './locales/en/scans.json'
 import enDuplicates from './locales/en/duplicates.json'
 import enExpectations from './locales/en/expectations.json'
 import enCorrections from './locales/en/corrections.json'
+import enSuggestions from './locales/en/suggestions.json'
 import enApp from './locales/en/app.json'
 import enAnalytics from './locales/en/analytics.json'
 import enAuth from './locales/en/auth.json'
@@ -31,6 +32,7 @@ import frScans from './locales/fr/scans.json'
 import frDuplicates from './locales/fr/duplicates.json'
 import frExpectations from './locales/fr/expectations.json'
 import frCorrections from './locales/fr/corrections.json'
+import frSuggestions from './locales/fr/suggestions.json'
 import frApp from './locales/fr/app.json'
 import frAnalytics from './locales/fr/analytics.json'
 import frAuth from './locales/fr/auth.json'
@@ -60,7 +62,7 @@ import frTransformations from './locales/fr/transformations.json'
 export const rawCatalogs = {
   en: {
     scans: enScans, duplicates: enDuplicates, expectations: enExpectations,
-    corrections: enCorrections, schedules: enSchedules, extraction: enExtraction,
+    corrections: enCorrections, suggestions: enSuggestions, schedules: enSchedules, extraction: enExtraction,
     auth: enAuth, analytics: enAnalytics, collections: enCollections, quality: enQuality, schemas: enSchemas,
     transformations: enTransformations, preview: enPreview, rollback: enRollback, rules: enRules,
     jobs: enJobs, inspector: enInspector, app: enApp, nav: enNav, status: enStatus,
@@ -69,7 +71,7 @@ export const rawCatalogs = {
   },
   fr: {
     scans: frScans, duplicates: frDuplicates, expectations: frExpectations,
-    corrections: frCorrections, schedules: frSchedules, extraction: frExtraction,
+    corrections: frCorrections, suggestions: frSuggestions, schedules: frSchedules, extraction: frExtraction,
     auth: frAuth, analytics: frAnalytics, collections: frCollections, quality: frQuality, schemas: frSchemas,
     transformations: frTransformations, preview: frPreview, rollback: frRollback, rules: frRules,
     jobs: frJobs, inspector: frInspector, app: frApp, nav: frNav, status: frStatus,

@@ -72,7 +72,8 @@
   "titles": {
     "edit": "Modification dans l'Inspecteur",
     "csv": "Corrections par CSV",
-    "transform": "Transformation de documents"
+    "transform": "Transformation de documents",
+    "ai": "Suggestions par IA"
   },
   "scope": "Afficher",
   "scopes": {
@@ -96,5 +97,6 @@
     "cancelled": "Arrêtée. Les documents non envoyés sont restés inchangés. Les modifications déjà faites sont toujours dans Paperless."
   },
   "csvSource": "Les valeurs viennent d'un fichier CSV importé. Le fichier n'est pas conservé ; ses valeurs figurent avec chaque document.",
-  "editSource": "Un document modifié dans l'Inspecteur."
+  "editSource": "Un document modifié dans l'Inspecteur.",
+  "aiSource": "Les valeurs ont été proposées par un modèle d'IA et acceptées à la main, document par document."
 }

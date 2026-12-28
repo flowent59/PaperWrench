@@ -31,6 +31,7 @@ edited: a new record supersedes it, and the old one is marked accordingly.
 | [0021](0021-browser-driven-resumable-scans.md) | Whole-scope scans are driven by the browser | Accepted |
 | [0022](0022-job-control-and-recorded-edits.md) | Jobs can be paused or stopped, and an edit is a Job | Accepted; extends 0006, 0014 and 0015 |
 | [0023](0023-csv-corrections.md) | A CSV file proposes corrections, it never writes | Accepted |
+| [0024](0024-optional-ai-suggestions.md) | AI proposes empty custom fields, a person decides | Accepted (proof of concept) |
 
 ## Format
 

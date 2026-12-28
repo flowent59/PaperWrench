@@ -266,6 +266,9 @@ against Paperless, and normal session expiry, CSRF and periodic revalidation sti
 apply. Login attempts are limited to ten per minute per direct client address;
 behind a proxy, clients may share this limit.
 
+Optional AI suggestions use the `PAPERWRENCH_AI_*` variables described in
+[AI suggestions](ai-suggestions.md). They are off when left empty.
+
 ## Advanced: reverse proxy and HTTPS (optional)
 
 For remote access, put an authenticated TLS reverse proxy in front of **all**

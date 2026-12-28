@@ -72,7 +72,8 @@
   "titles": {
     "edit": "Inspector edit",
     "csv": "CSV corrections",
-    "transform": "Document transformation"
+    "transform": "Document transformation",
+    "ai": "AI suggestions"
   },
   "scope": "Show",
   "scopes": {
@@ -96,5 +97,6 @@
     "cancelled": "Stopped. Documents not sent were left unchanged. Changes already made are still in Paperless."
   },
   "csvSource": "Values come from an imported CSV file. The file itself is not kept; its values are listed with each document.",
-  "editSource": "One document edited in the Inspector."
+  "editSource": "One document edited in the Inspector.",
+  "aiSource": "The values were proposed by an AI model and accepted by hand, document by document."
 }

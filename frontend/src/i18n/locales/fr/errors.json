@@ -117,6 +117,16 @@
     "CSV_INVALID_DATE": "La date ne respecte pas le format choisi.",
     "CSV_UNKNOWN_REFERENCE": "Aucun élément ne porte ce nom ou cet identifiant.",
     "CSV_AMBIGUOUS_REFERENCE": "Plusieurs éléments portent ce nom. Ajoutez l'identifiant, par exemple : Nom [#12].",
-    "CSV_REFERENCE_MISMATCH": "Le nom et l'identifiant désignent des éléments différents."
+    "CSV_REFERENCE_MISMATCH": "Le nom et l'identifiant désignent des éléments différents.",
+    "AI_DISABLED": "Aucun fournisseur d'IA n'est configuré.",
+    "AI_PROVIDER_CHANGED": "Le fournisseur ou le modèle d'IA a changé. Rechargez la page et donnez de nouveau votre accord.",
+    "AI_BUSY": "Une autre demande d'IA est en cours sur ce serveur. Réessayez dans un instant.",
+    "AI_DAILY_LIMIT": "La limite quotidienne de documents envoyés à l'IA est atteinte.",
+    "AI_UNREACHABLE": "Le fournisseur d'IA n'a pas répondu à temps.",
+    "AI_REFUSED": "Le fournisseur d'IA a refusé la clé configurée.",
+    "AI_RATE_LIMITED": "Le fournisseur d'IA limite les demandes ou le quota est épuisé. Réessayez plus tard.",
+    "AI_ERROR": "Le fournisseur d'IA a renvoyé une erreur. Vérifiez le nom du modèle et qu'il accepte les réponses structurées.",
+    "AI_INVALID_ANSWER": "Le modèle n'a pas donné de réponse utilisable pour ce document.",
+    "AI_SUGGESTION_OUTDATED": "Un document a changé depuis sa suggestion, ou une valeur ne lui convient plus. Relancez la recherche de documents."
   }
 }

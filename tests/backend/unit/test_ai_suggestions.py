@@ -106,10 +106,8 @@ def test_long_text_keeps_its_start_and_its_end() -> None:
     (1, "mars 2024", "Facture de  MARS 2024", "mars 2024", True),
     (1, "T1 2024", "Facture de mars 2024", "T1 2024", False),
     (2, "EUR1234.50", "Total TTC : 1 234,50 €", "EUR1234.50", True),
-    (2, "EUR99.00", "Total TTC : 1 234,50 €", "EUR99.00", False),
     (3, "true", "Statut : été", True, False),
     (4, "2024-03-05", "Émise le 5 mars 2024", "2024-03-05", True),
-    (4, "2023-03-05", "Émise le 5 mars 2024", "2023-03-05", False),
     (5, "été", "Statut : été", "opaque", True),
     (6, "2024", "mars 2024", 2024, True),
 ])
@@ -136,6 +134,10 @@ def test_a_value_is_typed_and_tied_to_the_document(
     (4, "5 mars 2024", "5 mars 2024", Rejection.INVALID_VALUE),
     (4, "2024-02-31", "5 mars 2024", Rejection.INVALID_VALUE),
     (5, "opaque", "Statut : été", Rejection.INVALID_VALUE),
+    (2, "EUR99.00", "Total TTC : 1 234,50 €", Rejection.MISMATCH),
+    (4, "2024-03-01", "Facture de mars 2024", Rejection.MISMATCH),
+    (4, "2023-03-05", "Émise le 5 mars 2024", Rejection.MISMATCH),
+    (6, "7", "mars 2024", Rejection.MISMATCH),
     (6, "99999999999", "mars 2024", Rejection.INVALID_VALUE),
     (6, "3000000000", "mars 2024", Rejection.INVALID_VALUE),
 ])
