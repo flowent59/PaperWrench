@@ -163,8 +163,14 @@ def _error_row(document_id: int, code: str, message: str) -> PreviewRow:
 class RowSource(Protocol):
     """Rows that carry their own operations instead of sharing one transformation."""
 
-    export_id: str
-    fingerprint: str
+    @property
+    def export_id(self) -> str | None: ...
+
+    @property
+    def ai_model(self) -> str | None: ...
+
+    @property
+    def fingerprint(self) -> str: ...
 
     def preview_rows(
         self, fields: dict[int, CustomField]
@@ -447,6 +453,7 @@ class PreviewService:
                 result_fingerprint=results_hash.hexdigest(),
                 rollback_of_job_id=rollback_of_job_id,
                 csv_export_id=source.export_id if source is not None else None,
+                ai_model=source.ai_model if source is not None else None,
                 requires_external_race_ack=requires_race_ack,
             )
             session.execute(
@@ -541,6 +548,7 @@ class PreviewService:
             summary.confirmed
             or summary.rollback_of_job_id is not None
             or summary.csv_export_id is not None
+            or summary.ai_model is not None
             or summary.errors
             or (not summary.changed and not allow_unchanged)
             or selection != summary.selection_fingerprint

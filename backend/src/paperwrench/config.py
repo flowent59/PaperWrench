@@ -16,6 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
 from typing import Literal
+from urllib.parse import urlsplit
 
 from cryptography.fernet import Fernet
 from pydantic import Field
@@ -147,6 +148,30 @@ class Settings(BaseSettings):
         default=None, validation_alias="PAPERWRENCH_CREDENTIAL_KEY_FILE"
     )
 
+    # -- Optional AI suggestions (ADR-0024) ----------------------------------
+    ai_url: str = Field(
+        default="",
+        validation_alias="PAPERWRENCH_AI_URL",
+        description="Base URL of an OpenAI-compatible API. Empty: no AI, no request.",
+    )
+    ai_model: str = Field(default="", validation_alias="PAPERWRENCH_AI_MODEL", max_length=200)
+    ai_api_key: SecretStr = Field(
+        default=SecretStr(""), validation_alias="PAPERWRENCH_AI_API_KEY"
+    )
+    ai_api_key_file: Path | None = Field(
+        default=None, validation_alias="PAPERWRENCH_AI_API_KEY_FILE"
+    )
+    ai_mask: bool = Field(default=True, validation_alias="PAPERWRENCH_AI_MASK")
+    ai_max_characters: Annotated[int, Field(ge=500, le=50_000)] = Field(
+        default=8000, validation_alias="PAPERWRENCH_AI_MAX_CHARACTERS"
+    )
+    ai_daily_documents: Annotated[int, Field(ge=1, le=10_000)] = Field(
+        default=100, validation_alias="PAPERWRENCH_AI_DAILY_DOCUMENTS"
+    )
+    ai_timeout: Annotated[float, Field(gt=0, le=900)] = Field(
+        default=120.0, validation_alias="PAPERWRENCH_AI_TIMEOUT"
+    )
+
     # Directory containing the built SPA. Defaults to the packaged
     # `paperwrench/static` produced by `vite build`, which is what the
     # single-container image ships (ADR-0001). Absent in local dev, where the
@@ -192,6 +217,41 @@ class Settings(BaseSettings):
                 raise ValueError("PAPERWRENCH_CREDENTIAL_KEY must be a Fernet key") from None
         object.__setattr__(self, "credential_key", SecretStr(key))
         return self
+
+    @model_validator(mode="after")
+    def _check_ai(self) -> Settings:
+        """A half-configured provider stops the start instead of failing on first use."""
+        url, model = self.ai_url.strip().rstrip("/"), self.ai_model.strip()
+        if bool(url) != bool(model):
+            raise ValueError("PAPERWRENCH_AI_URL and PAPERWRENCH_AI_MODEL go together")
+        if url:
+            parts = urlsplit(url)
+            if (
+                parts.scheme not in {"http", "https"} or not parts.hostname
+                or parts.username or parts.password or parts.query or parts.fragment
+            ):
+                raise ValueError("PAPERWRENCH_AI_URL must be a plain http(s) URL")
+        key = self.ai_api_key.get_secret_value().strip()
+        if self.ai_api_key_file is not None:
+            try:
+                key = self.ai_api_key_file.read_text(encoding="utf-8").strip()
+            except OSError:
+                raise ValueError("Cannot read PAPERWRENCH_AI_API_KEY_FILE") from None
+        if key and not (key.isascii() and key.isprintable()):
+            raise ValueError("The AI key contains characters an HTTP header cannot carry")
+        object.__setattr__(self, "ai_url", url)
+        object.__setattr__(self, "ai_model", model)
+        object.__setattr__(self, "ai_api_key", SecretStr(key))
+        return self
+
+    @property
+    def ai_enabled(self) -> bool:
+        return bool(self.ai_url)
+
+    @property
+    def ai_host(self) -> str:
+        """Where documents go, as shown to users before they agree."""
+        return urlsplit(self.ai_url).netloc
 
     @property
     def credential_storage_available(self) -> bool:

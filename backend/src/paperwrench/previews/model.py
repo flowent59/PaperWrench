@@ -29,7 +29,7 @@ class PreviewRow(EvaluationResult):
     catalog_revision: str | None = None
     rollback_spec: Transformation | None = None
     #: Operations of this document alone, when a preview is not one shared
-    #: transformation (CSV corrections).
+    #: transformation (CSV corrections, AI suggestions).
     document_spec: Transformation | None = None
     rollback_operation_ids: list[int] = Field(default_factory=list)
     excluded_operations: dict[str, str] = Field(default_factory=dict)
@@ -52,6 +52,8 @@ class PreviewSummary(BaseModel):
     confirmed: bool = False
     rollback_of_job_id: int | None = None
     csv_export_id: str | None = None
+    #: Model that proposed the values, when they come from AI suggestions.
+    ai_model: str | None = None
     requires_external_race_ack: bool = False
 
 
