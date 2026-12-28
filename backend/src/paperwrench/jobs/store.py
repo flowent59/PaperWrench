@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 from typing import Any
+from typing import Literal
 
 from pydantic import TypeAdapter
 from pydantic import ValidationError
@@ -11,9 +14,11 @@ from sqlalchemy import func
 from sqlalchemy import select
 from sqlalchemy import text
 from sqlalchemy import true
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from paperwrench.db.base import utcnow
+from paperwrench.db.models import UNFINISHED_JOBS
 from paperwrench.db.models import FieldKind
 from paperwrench.db.models import Job
 from paperwrench.db.models import JobOperation
@@ -31,7 +36,9 @@ from paperwrench.db.session import session_scope
 from paperwrench.errors import ErrorCode
 from paperwrench.errors import NotFoundError
 from paperwrench.errors import PaperWrenchError
+from paperwrench.filters.model import CustomFieldRef
 from paperwrench.jobs.model import CreateJob
+from paperwrench.jobs.model import CreateRollback
 from paperwrench.jobs.model import HistoryPage
 from paperwrench.jobs.model import JobView
 from paperwrench.jobs.model import OperationView
@@ -39,18 +46,28 @@ from paperwrench.jobs.model import RollbackCounts
 from paperwrench.jobs.model import TargetView
 from paperwrench.previews.model import PAGE_SIZE
 from paperwrench.previews.model import PreviewRow
+from paperwrench.previews.model import PreviewSummary
 from paperwrench.previews.service import PreviewService
 from paperwrench.previews.service import canonical
 from paperwrench.previews.service import limit
 from paperwrench.previews.service import stale
 from paperwrench.transformations.model import FieldValue
 
-ACTIVE_TARGETS = (TargetStatus.PENDING, TargetStatus.READING, TargetStatus.WRITING)
+IN_FLIGHT_TARGETS = (TargetStatus.READING, TargetStatus.WRITING)
+ACTIVE_TARGETS = (TargetStatus.PENDING, *IN_FLIGHT_TARGETS)
+RESUMABLE_JOBS = (JobStatus.INTERRUPTED, JobStatus.PAUSED, JobStatus.PAUSING)
+PAUSABLE_JOBS = (JobStatus.PENDING, JobStatus.RUNNING)
+STOPPABLE_JOBS = (*PAUSABLE_JOBS, JobStatus.PAUSING, JobStatus.PAUSED, JobStatus.INTERRUPTED)
 UNSCOPED_OWNER = object()
+JobScope = Literal["all", "bulk", "edits"]
 
 
 def encoded(value: Any) -> str:
     return canonical(value).decode("utf-8")
+
+
+def field_value(payload: str | None) -> Any:
+    return json.loads(payload) if payload else None
 
 
 def rollback_candidate(operation: JobOperation) -> bool:
@@ -78,8 +95,6 @@ def create_job(
     *, schedule_run_id: int | None = None,
 ) -> int:
     spec = request.transformation
-    from paperwrench.filters.model import CustomFieldRef
-
     if (
         any(isinstance(o.field, CustomFieldRef) for o in spec.operations)
         and not request.acknowledge_external_race
@@ -128,24 +143,7 @@ def create_job(
                     raise stale("Collection changed during scheduled preparation.")
         # BEGIN IMMEDIATE serializes all local apply requests. A target still
         # present in any unfinished job cannot be claimed by another job.
-        overlap_query = (
-            select(JobTarget.document_id)
-            .join(Job, Job.id == JobTarget.job_id)
-            .join(PreviewDocument, PreviewDocument.document_id == JobTarget.document_id)
-            .where(
-                PreviewDocument.preview_id == request.preview_id,
-                Job.status.in_((JobStatus.PENDING, JobStatus.RUNNING, JobStatus.INTERRUPTED)),
-            )
-            .limit(1)
-        )
-        if rule_id is None:
-            overlap_query = overlap_query.where(Job.rule_id.is_not(None))
-        overlap = session.scalar(overlap_query)
-        if overlap is not None:
-            raise PaperWrenchError(
-                "Documents overlap an unfinished job; finish it before applying.",
-                status_code=409, code=ErrorCode.CONFLICT,
-            )
+        refuse_overlap(session, request.preview_id, only_rules=rule_id is None)
         summary = PreviewService().claim(session, request.preview_id, request, owner_id)
         job = Job(
             owner_id=owner_id,
@@ -169,55 +167,109 @@ def create_job(
         if occurrence is not None:
             occurrence.job_id = job.id
             occurrence.status = "running"
-        position = -1
-        copied = 0
-        while True:
-            batch = session.scalars(
-                select(PreviewDocument)
-                .where(
-                    PreviewDocument.preview_id == request.preview_id,
-                    PreviewDocument.position > position,
-                )
-                .order_by(PreviewDocument.position)
-                .limit(PAGE_SIZE)
-            ).all()
-            if not batch:
-                break
-            for staged in batch:
-                row = PreviewRow.model_validate_json(staged.result_json)
-                if not row.observed_revision or not row.catalog_revision:
-                    raise stale("This preview predates execution preconditions; preview again.")
-                session.add(
-                    JobTarget(
-                        job_id=job.id,
-                        document_id=staged.document_id,
-                        position=staged.position,
-                        preview_json=staged.result_json,
-                    )
-                )
-                for change in row.changes:
-                    custom = isinstance(change.field, CustomFieldRef)
-                    session.add(
-                        JobOperation(
-                            job_id=job.id,
-                            document_id=row.document_id,
-                            document_title=row.title,
-                            field_kind=FieldKind.CUSTOM_FIELD if custom else FieldKind.CORE,
-                            field_key=change.field.key,
-                            intended_value_json=(
-                                change.intended.model_dump_json()
-                                if change.intended is not None
-                                else None
-                            ),
-                        )
-                    )
-                copied += 1
-            position = batch[-1].position
-            session.flush()
-            # SQLAlchemy's identity map holds weak references, not all batches.
-        if copied != summary.evaluated:
-            raise stale("Preview target snapshot is incomplete.")
+        adopt_targets(session, job, request.preview_id, summary.evaluated)
         return job.id
+
+
+def refuse_overlap(session: Session, preview_id: str, *, only_rules: bool) -> None:
+    """Rules never share a document with an unfinished job, in either direction."""
+    query = (
+        select(JobTarget.document_id)
+        .join(Job, Job.id == JobTarget.job_id)
+        .join(PreviewDocument, PreviewDocument.document_id == JobTarget.document_id)
+        .where(PreviewDocument.preview_id == preview_id, Job.status.in_(UNFINISHED_JOBS))
+        .limit(1)
+    )
+    if only_rules:
+        query = query.where(Job.rule_id.is_not(None))
+    if session.scalar(query) is not None:
+        raise PaperWrenchError(
+            "Documents overlap an unfinished job; finish it before applying.",
+            status_code=409, code=ErrorCode.CONFLICT,
+        )
+
+
+def claim_staged(
+    session: Session, request: CreateRollback, owner_id: int | None
+) -> tuple[Preview, PreviewSummary]:
+    """Match a confirmation with a preview whose rows carry their own operations.
+
+    The caller checks what the preview is for, then marks it confirmed in the
+    same transaction.
+    """
+    preview = session.get(Preview, request.preview_id)
+    if (
+        preview is None
+        or preview.owner_id != owner_id
+        or not preview.ready
+        or preview.confirmed
+        or preview.expires_at <= utcnow()
+    ):
+        raise stale()
+    summary = PreviewSummary.model_validate_json(preview.summary_json)
+    if (
+        not summary.changed
+        or request.target_fingerprint != summary.target_fingerprint
+        or request.result_fingerprint != summary.result_fingerprint
+        or request.version != summary.version
+        or not hmac.compare_digest(
+            preview.token_hash, hashlib.sha256(request.preview_token.encode()).hexdigest()
+        )
+    ):
+        raise stale("Confirmation does not match a preview with eligible changes.")
+    return preview, summary
+
+
+def adopt_targets(session: Session, job: Job, preview_id: str, expected: int) -> None:
+    """Copy the exact reviewed rows into a job, page by page."""
+    position = -1
+    copied = 0
+    while True:
+        batch = session.scalars(
+            select(PreviewDocument)
+            .where(
+                PreviewDocument.preview_id == preview_id,
+                PreviewDocument.position > position,
+            )
+            .order_by(PreviewDocument.position)
+            .limit(PAGE_SIZE)
+        ).all()
+        if not batch:
+            break
+        for staged in batch:
+            row = PreviewRow.model_validate_json(staged.result_json)
+            if not row.observed_revision or not row.catalog_revision:
+                raise stale("This preview predates execution preconditions; preview again.")
+            session.add(
+                JobTarget(
+                    job_id=job.id,
+                    document_id=staged.document_id,
+                    position=staged.position,
+                    preview_json=staged.result_json,
+                )
+            )
+            for change in row.changes:
+                custom = isinstance(change.field, CustomFieldRef)
+                session.add(
+                    JobOperation(
+                        job_id=job.id,
+                        document_id=row.document_id,
+                        document_title=row.title,
+                        field_kind=FieldKind.CUSTOM_FIELD if custom else FieldKind.CORE,
+                        field_key=change.field.key,
+                        intended_value_json=(
+                            change.intended.model_dump_json()
+                            if change.intended is not None
+                            else None
+                        ),
+                    )
+                )
+            copied += 1
+        position = batch[-1].position
+        session.flush()
+        # SQLAlchemy's identity map holds weak references, not all batches.
+    if copied != expected:
+        raise stale("Preview target snapshot is incomplete.")
 
 
 def require_job(
@@ -240,21 +292,56 @@ def counts_for(session: Session, job_id: int) -> dict[str, int]:
     return counts
 
 
-def finalize(session: Session, job_id: int) -> None:
-    job = require_job(session, job_id)
-    if (
-        session.scalar(
-            select(JobTarget.document_id)
-            .where(JobTarget.job_id == job_id, JobTarget.status.in_(ACTIVE_TARGETS))
-            .limit(1)
+def _cancel_unsent(session: Session, job_id: int) -> None:
+    """Close the targets no request was ever sent for. Finished ones are untouched."""
+    now = utcnow()
+    unsent = select(JobTarget.document_id).where(
+        JobTarget.job_id == job_id, JobTarget.status == TargetStatus.PENDING
+    )
+    session.execute(
+        update(JobOperation)
+        .where(
+            JobOperation.job_id == job_id,
+            JobOperation.status == OperationStatus.PENDING,
+            JobOperation.document_id.in_(unsent),
         )
-        is not None
-    ):
+        .values(status=OperationStatus.CANCELLED, finished_at=now),
+        execution_options={"synchronize_session": False},
+    )
+    session.execute(
+        update(JobTarget)
+        .where(JobTarget.job_id == job_id, JobTarget.status == TargetStatus.PENDING)
+        .values(status=TargetStatus.CANCELLED, finished_at=now, execution_owner=None),
+        execution_options={"synchronize_session": False},
+    )
+
+
+def settle(session: Session, job_id: int) -> None:
+    """Move a job to the state its targets allow, honouring a pause or stop request."""
+    session.flush()
+    job = require_job(session, job_id)
+    if job.status == JobStatus.STOPPING:
+        _cancel_unsent(session, job_id)
+
+    def any_in(statuses: tuple[TargetStatus, ...]) -> bool:
+        return session.scalar(
+            select(JobTarget.document_id)
+            .where(JobTarget.job_id == job_id, JobTarget.status.in_(statuses))
+            .limit(1)
+        ) is not None
+
+    if any_in(IN_FLIGHT_TARGETS):
+        return
+    if any_in((TargetStatus.PENDING,)):
+        if job.status == JobStatus.PAUSING:
+            job.status = JobStatus.PAUSED
         return
     counts = counts_for(session, job_id)
     good = counts[TargetStatus.SUCCEEDED] + counts[TargetStatus.UNCHANGED]
     job.status = (
-        JobStatus.COMPLETED
+        JobStatus.CANCELLED
+        if counts[TargetStatus.CANCELLED]
+        else JobStatus.COMPLETED
         if good == job.total_count
         else JobStatus.PARTIAL
         if good or counts[TargetStatus.AMBIGUOUS]
@@ -274,8 +361,43 @@ def finalize(session: Session, job_id: int) -> None:
     job.finished_at = utcnow()
 
 
+def pause(job_id: int, owner_id: int | object | None = UNSCOPED_OWNER) -> None:
+    """Take no new target. Repeating the request changes nothing."""
+    with session_scope() as session:
+        session.execute(text("BEGIN IMMEDIATE"))
+        job = require_job(session, job_id, owner_id)
+        if job.status in (JobStatus.PAUSING, JobStatus.PAUSED):
+            return
+        if job.type == JobType.EDIT or job.status not in PAUSABLE_JOBS:
+            raise _not_controllable()
+        job.status = JobStatus.PAUSING
+        settle(session, job_id)
+
+
+def stop(job_id: int, owner_id: int | object | None = UNSCOPED_OWNER) -> None:
+    """Cancel every unsent target for good. Finished writes stay in Paperless."""
+    with session_scope() as session:
+        session.execute(text("BEGIN IMMEDIATE"))
+        job = require_job(session, job_id, owner_id)
+        if job.status in (JobStatus.STOPPING, JobStatus.CANCELLED):
+            return
+        if job.type == JobType.EDIT or job.status not in STOPPABLE_JOBS:
+            raise _not_controllable()
+        job.status = JobStatus.STOPPING
+        settle(session, job_id)
+
+
+def _not_controllable() -> PaperWrenchError:
+    return PaperWrenchError(
+        "This Job is already finished, stopping or interrupted.",
+        status_code=409,
+        code=ErrorCode.JOB_NOT_CONTROLLABLE,
+    )
+
+
 def _view(session: Session, job: Job) -> JobView:
     counts = counts_for(session, job.id)
+    remaining = sum(counts[s] for s in (*ACTIVE_TARGETS, TargetStatus.CANCELLED))
     return JobView(
         id=job.id,
         rule_id=job.rule_id,
@@ -290,13 +412,13 @@ def _view(session: Session, job: Job) -> JobView:
             selected=job.total_count,
             restored=counts[TargetStatus.SUCCEEDED],
             conflicted=counts[TargetStatus.CONFLICT],
-            skipped=job.total_count - sum(counts[s] for s in ACTIVE_TARGETS)
+            skipped=job.total_count - remaining
             - counts[TargetStatus.SUCCEEDED] - counts[TargetStatus.CONFLICT],
         ) if job.type == JobType.ROLLBACK else None,
         title=job.title,
         status=job.status,
         total=job.total_count,
-        processed=job.total_count - sum(counts[s] for s in ACTIVE_TARGETS),
+        processed=job.total_count - remaining,
         counts=counts,
         source_kind=job.source_kind,
         dataset_query=json.loads(job.filterset_json) if job.filterset_json else None,
@@ -305,7 +427,15 @@ def _view(session: Session, job: Job) -> JobView:
         created_at=job.created_at,
         started_at=job.started_at,
         finished_at=job.finished_at,
-        resumable=job.status == JobStatus.INTERRUPTED and counts[TargetStatus.PENDING] > 0,
+        resumable=job.status in RESUMABLE_JOBS and counts[TargetStatus.PENDING] > 0,
+        # An edit is one request, over before anyone could interrupt it.
+        pausable=job.type != JobType.EDIT and job.status in PAUSABLE_JOBS,
+        stoppable=job.type != JobType.EDIT and job.status in STOPPABLE_JOBS,
+        schedule_id=session.scalar(
+            select(RuleSchedule.id)
+            .join(ScheduleRun, ScheduleRun.schedule_id == RuleSchedule.id)
+            .where(ScheduleRun.job_id == job.id)
+        ) if job.rule_id is not None else None,
     )
 
 
@@ -344,10 +474,18 @@ def _pagination(page: int, page_size: int, total: int) -> dict[str, int]:
 
 
 def job_page(
-    page: int, page_size: int, owner_id: int | object | None = UNSCOPED_OWNER
+    page: int, page_size: int, owner_id: int | object | None = UNSCOPED_OWNER,
+    scope: JobScope = "all",
 ) -> HistoryPage[JobView]:
     with session_scope() as session:
         condition = true() if owner_id is UNSCOPED_OWNER else Job.owner_id == owner_id
+        if scope != "all":
+            edits = select(Job.id).where(Job.type == JobType.EDIT)
+            # Restoring an edit belongs with edits.
+            is_edit = (Job.type == JobType.EDIT) | func.coalesce(
+                Job.rollback_of_job_id.in_(edits), False
+            )
+            condition = condition & (is_edit if scope == "edits" else ~is_edit)
         total = session.scalar(select(func.count()).select_from(Job).where(condition)) or 0
         pagination = _pagination(page, page_size, total)
         jobs = session.scalars(
@@ -434,9 +572,9 @@ def operation_page(
                     field_kind=o.field_kind,
                     field_key=o.field_key,
                     status=o.status,
-                    before=json.loads(o.before_value_json) if o.before_value_json else None,
-                    intended=json.loads(o.intended_value_json) if o.intended_value_json else None,
-                    written=json.loads(o.written_value_json) if o.written_value_json else None,
+                    before=field_value(o.before_value_json),
+                    intended=field_value(o.intended_value_json),
+                    written=field_value(o.written_value_json),
                     rollback_candidate=rollback_candidate(o),
                     error=o.error,
                     http_status=o.http_status,

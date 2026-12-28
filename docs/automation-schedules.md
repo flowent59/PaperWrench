@@ -50,6 +50,8 @@ usual approval and a remembered credential. Existing schedules use session mode.
   retry loop; after failure, the next calendar occurrence is the next attempt.
   Failed or uncertain writes are never automatically retried.
   A failed, partial or interrupted job pauses the schedule for review and reapproval.
+  A job paused by its user keeps its occurrence open until it is resumed or stopped.
+  Stopping a job leaves the schedule enabled, unless a document failed or is uncertain.
   Existing job recovery and rollback retain before/written values and verification.
 - Disabling prevents future dispatch and blocks any preparation that has not yet
   committed a job. A job already committed continues under its existing authorization.

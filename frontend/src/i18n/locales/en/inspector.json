@@ -10,7 +10,6 @@
   "unsupported": "Read-only in this version",
   "risk": "Other applications can change this document while you save. A custom-field save replaces the complete collection and can overwrite their changes. Pause other writers before saving.",
   "acknowledge": "I understand that concurrent external edits can be lost.",
-  "noRollback": "Edits are immediate. There is no durable edit history or rollback yet.",
   "conflict": "The document or its field definitions changed. Your draft is kept. Reload and review before editing again.",
   "unauthorized": "Paperless rejected the configured credential (401).",
   "forbidden": "Paperless does not permit this action (403).",
@@ -34,5 +33,31 @@
   "owner": "Owner ID",
   "core": "Core fields",
   "custom": "Custom fields",
-  "unknown": "Unknown field"
+  "unknown": "Unknown field",
+  "recorded": "Edits are immediate and recorded in this document's history, from which confirmed ones can be restored.",
+  "openJob": "Open the recorded edit",
+  "history": {
+    "title": "History in PaperWrench",
+    "help": "Only changes made with your account through PaperWrench. Changes made in Paperless or by other tools are not listed.",
+    "empty": "No change has been made through PaperWrench yet.",
+    "loading": "Loading history…",
+    "sources": {
+      "transform": "Bulk Job",
+      "edit": "Inspector edit",
+      "rollback": "Restore"
+    },
+    "job": "Job #{id}",
+    "before": "Before",
+    "after": "After",
+    "asked": "Requested",
+    "restore": "Restore…",
+    "restoreLabel": "Restore {field}, Job #{id}",
+    "close": "Close the restore",
+    "restoreScope": "Restores every field this Job changed on this document.",
+    "restorations": {
+      "restored": "Already restored",
+      "in_progress": "Restore in progress",
+      "manual_review": "To be checked by hand"
+    }
+  }
 }

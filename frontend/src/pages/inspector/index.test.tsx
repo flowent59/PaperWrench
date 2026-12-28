@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { DocumentDetail, EditRequest } from '@/api/types'
+import type { DocumentDetail, DocumentHistoryEntry, EditRequest, TransformationValue } from '@/api/types'
 import { messages } from '@/i18n/messages'
 
 import { InspectorPage } from './index'
@@ -93,16 +93,22 @@ function json(body: unknown, status = 200) {
 }
 function setup(
   doc = detail(),
-  error?: { code: string; status: number },
+  error?: { code: string; status: number; params?: object },
   readError = false,
 ) {
   const requests: EditRequest[] = []
+  const history: DocumentHistoryEntry[] = []
   const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const path = String(input)
     if (path.includes('/metadata/')) return json([])
+    if (path.endsWith('/filters/capabilities')) return json({ fields: [] })
+    if (path.endsWith('/rollback-preview'))
+      return json({ error: { code: 'JOB_CONFLICT', message: 'upstream' } }, 409)
+    if (path.includes('/history?'))
+      return json({ items: history, total: history.length, page: 1, page_size: 25, page_count: 1 })
     if (error && (readError || init?.method === 'PATCH'))
       return json(
-        { error: { code: error.code, message: 'upstream', details: null } },
+        { error: { code: error.code, message: 'upstream', details: null, params: error.params } },
         error.status,
       )
     if (init?.method === 'PATCH') {
@@ -115,12 +121,19 @@ function setup(
         value.kind = change.kind
         value.raw = change.value ?? null
       }
+      history.push({ id: 1, job_id: 12, job_type: 'edit', job_title: 'Inspector edit',
+        field_key: 'core:title', status: 'succeeded',
+        before: { kind: 'present', raw: doc.title } as TransformationValue,
+        intended: { kind: 'present', raw: next.title } as TransformationValue,
+        written: { kind: 'present', raw: next.title } as TransformationValue,
+        error: null, http_status: null, at: '2026-12-27T10:00:00Z', restoration: 'available' })
       return json({
         before: doc,
         intended: request.core,
         document: next,
         external_atomicity: false,
-        durable_history: false,
+        durable_history: true,
+        job_id: 12,
       })
     }
     return json(doc)
@@ -229,6 +242,31 @@ describe('Inspector', () => {
     expect(requests[0]?.custom_changes[0]?.kind).toBe(kind)
     expect(requests[0]?.custom_changes[0]?.value).toBe(expected)
     expect(requests[0]?.acknowledge_external_race).toBe(true)
+  })
+
+  it('records the edit in the history and offers to restore it on this document only', async () => {
+    const { fetchMock } = setup()
+    const user = userEvent.setup()
+    const timeline = await screen.findByRole('region', { name: m.history.title })
+    await within(timeline).findByText(m.history.empty)
+    await user.click(screen.getByRole('button', { name: 'Edit Title' }))
+    await user.type(screen.getByRole('textbox', { name: 'Title' }), ' new')
+    await user.click(screen.getByRole('button', { name: m.save }))
+    await user.click(await within(timeline).findByRole('button', { name: 'Restore Title, Job #12' }))
+    expect(within(timeline).getByText(m.history.restoreScope)).toBeInTheDocument()
+    // Nothing to choose, and nothing sent before the preview is asked for.
+    expect(within(timeline).queryByRole('radio')).not.toBeInTheDocument()
+    await user.click(within(timeline).getByRole('button', { name: messages.rollback.preview }))
+    const call = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/jobs/12/rollback-preview'))
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ document_ids: [1] })
+  })
+
+  it('links an uncertain edit to its record', async () => {
+    setup(detail(), { code: 'EDIT_UNCERTAIN', status: 502, params: { job_id: 12 } })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Edit Title' }))
+    await user.click(screen.getByRole('button', { name: m.save }))
+    expect(await screen.findByRole('link', { name: m.openJob })).toHaveAttribute('href', '/jobs/12')
   })
 
   it.each([false, null])(

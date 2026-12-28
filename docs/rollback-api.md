@@ -29,7 +29,7 @@ Returns 201 with the new durable Job; at least one eligible changed document is
 required. Custom restoration requires explicit race acknowledgement. No caller
 supplied IDs, specs or values are accepted by confirmation. Invalid, expired,
 consumed, cross-Job or concurrently active rollback confirmation returns 409; missing
-acknowledgement/body returns 422. An original must be a terminal transformation.
+acknowledgement/body returns 422. An original must be a finished transformation or Inspector edit.
 
 `JobView` adds `type`, `rollback_of_job_id` and `rollback_job_id` (nullable links).
 `OperationView` adds `rollback_of_operation_id`. Original History is immutable;
@@ -48,7 +48,7 @@ selected, restored, skipped and conflicted documents; the original's
 After a terminal partial rollback, a new preview may include remaining proven
 writes. Confirmed successful and ambiguous linked operations are excluded from
 all later previews and rechecked at confirmation. Already restored documents
-appear unchanged in a later full-job preview. An in-progress or interrupted
+appear unchanged in a later full-job preview. An in-progress, paused or interrupted
 rollback must finish or resume before another can be confirmed. Each attempt
 retains its own target/field audit and rollback provenance.
 

@@ -21,6 +21,8 @@ import { Button } from '@/components/ui/button'
 import { messages } from '@/i18n/messages'
 import { errorMessage } from '@/i18n/errors'
 
+import { DocumentHistory } from './history'
+
 const m = messages.inspector
 const inputClass =
   'rounded-md border border-input bg-background px-3 py-2 text-sm focus-ring'
@@ -42,7 +44,7 @@ function inspectorError(error: unknown): string {
     if (error.code === 'PAPERLESS_UNAUTHORIZED') return m.unauthorized
     if (error.code === 'PAPERLESS_FORBIDDEN') return m.forbidden
     if (error.code === 'NOT_FOUND') return m.notFound
-    if (error.code === 'VALIDATION_ERROR') return errorMessage(error)
+    if (['VALIDATION_ERROR', 'SINGLE_INSTANCE_VIOLATION'].includes(error.code)) return errorMessage(error)
   }
   return m.uncertain
 }
@@ -66,6 +68,10 @@ export function InspectorPage() {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   })
+  const reload = async () => {
+    const result = await query.refetch()
+    if (result.isSuccess) setGeneration((g) => g + 1)
+  }
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
       <Link className="underline focus-ring" to="/documents">
@@ -82,13 +88,14 @@ export function InspectorPage() {
         <Inspector
           key={`${id}:${query.data.revision}:${generation}`}
           document={query.data}
-          reload={async () => {
-            const result = await query.refetch()
-            if (result.isSuccess) setGeneration((g) => g + 1)
-          }}
+          reload={reload}
         />
       ) : (
         <p>{m.loading}</p>
+      )}
+      {/* Outside the editor, so that a restore in progress survives its reload. */}
+      {query.data && !query.isError && (
+        <DocumentHistory key={id} document={query.data} reload={reload} />
       )}
     </div>
   )
@@ -118,6 +125,10 @@ function Inspector({
     mutationFn: (request: EditRequest) => documentsApi.edit(document.id, request),
     retry: false,
   })
+  const recorded =
+    mutation.error instanceof ApiError && typeof mutation.error.params?.job_id === 'number'
+      ? mutation.error.params.job_id
+      : null
   // After an ambiguous outcome/conflict, a new decision requires an explicit reload.
   const blocked =
     mutation.isError &&
@@ -275,6 +286,8 @@ function Inspector({
     } catch {
       // Preserve the draft; the common error envelope is rendered below.
     } finally {
+      // Even an edit that failed or is uncertain was recorded.
+      void queryClient.invalidateQueries({ queryKey: ['document-history', document.id] })
       submitting.current = false
     }
   }
@@ -290,12 +303,19 @@ function Inspector({
       <h2 className="text-lg font-medium">
         {receipt?.response.document.title ?? document.title}
       </h2>
-      <p className="text-sm text-muted-foreground">{m.noRollback}</p>
+      <p className="text-sm text-muted-foreground">{m.recorded}</p>
       <p className="rounded border border-amber-500/40 p-3 text-sm">{m.risk}</p>
       {document.user_can_change !== true && <p role="status">{m.readOnly}</p>}
       {mutation.isError && (
         <div role="alert">
           <p>{inspectorError(mutation.error)}</p>
+          {recorded !== null && (
+            <p>
+              <Link className="underline focus-ring" to={`/jobs/${recorded}`}>
+                {m.openJob}
+              </Link>
+            </p>
+          )}
           <Button onClick={() => reload()}>{m.reload}</Button>
         </div>
       )}

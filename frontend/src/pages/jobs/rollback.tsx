@@ -4,18 +4,30 @@ import { Link } from 'react-router'
 
 import { ApiError, jobsApi, previewsApi } from '@/api/client'
 import type { CreatedPreview } from '@/api/types'
+import { refKey } from '@/components/scans/fields'
+import { keyLabel } from '@/components/scans/values'
 import { Button } from '@/components/ui/button'
 import { messages } from '@/i18n/messages'
 import { formatDateTime, formatNumber } from '@/i18n/format'
 import { errorMessage, issueMessage } from '@/i18n/errors'
 import { valueText } from '@/pages/transformations/value'
 
+import { isFinished } from './status'
+
 const m = messages.rollback
 const p = messages.preview
 
-export function RollbackReview({ jobId, blocked = false }: { jobId: number; blocked?: boolean }) {
-  const [scope, setScope] = useState<'full' | 'selected'>('full')
-  const [selection, setSelection] = useState<Set<number>>(() => new Set())
+export function RollbackReview({ jobId, blocked = false, documentId, onFinished }: {
+  jobId: number
+  blocked?: boolean
+  /** Only this document can be restored: there is nothing to choose. */
+  documentId?: number
+  /** The restore Job reached its final state. */
+  onFinished?: () => void
+}) {
+  const [scope, setScope] = useState<'full' | 'selected'>(documentId === undefined ? 'full' : 'selected')
+  const [selection, setSelection] = useState<Set<number>>(
+    () => new Set(documentId === undefined ? [] : [documentId]))
   const [candidatePage, setCandidatePage] = useState(1)
   const [search, setSearch] = useState('')
   const [candidateState, setCandidateState] = useState('all')
@@ -36,18 +48,20 @@ export function RollbackReview({ jobId, blocked = false }: { jobId: number; bloc
   const candidates = useQuery({
     queryKey: ['rollback-candidates', jobId, candidatePage, search, candidateState, created],
     queryFn: () => jobsApi.rollbackCandidates(jobId, candidatePage, search, candidateState),
-    enabled: scope === 'selected', retry: false, refetchInterval: 3000,
+    enabled: scope === 'selected' && documentId === undefined, retry: false, refetchInterval: 3000,
   })
   const createdJob = useQuery({
     queryKey: ['job', created], queryFn: () => jobsApi.detail(created!),
     enabled: created !== null, retry: false,
-    refetchInterval: (query) => ['completed', 'partial', 'failed', 'cancelled'].includes(
-      query.state.data?.status ?? 'pending',
-    ) ? false : 2000,
+    refetchInterval: (query) => isFinished(query.state.data?.status ?? 'pending') ? false : 2000,
   })
-  const createdRunning = created !== null && !['completed', 'partial', 'failed', 'cancelled'].includes(
-    createdJob.data?.status ?? 'pending',
-  )
+  const createdFinished = created !== null && isFinished(createdJob.data?.status ?? 'pending')
+  const createdRunning = created !== null && !createdFinished
+  /** This document has nothing left to restore. */
+  const restored = documentId !== undefined && createdJob.data?.status === 'completed'
+  const notify = useRef(onFinished)
+  useEffect(() => { notify.current = onFinished })
+  useEffect(() => { if (createdFinished) notify.current?.() }, [createdFinished, created])
 
   function invalidatePreview() {
     if (retained.current) void previewsApi.discard(retained.current).catch(() => {})
@@ -109,14 +123,14 @@ export function RollbackReview({ jobId, blocked = false }: { jobId: number; bloc
   }
   return <section className="space-y-3 rounded border p-4" aria-label={m.title}>
     <h2 className="font-semibold">{m.title}</h2><p>{m.description}</p>
-    <fieldset className="space-y-2" disabled={busy}>
+    {documentId === undefined && <fieldset className="space-y-2" disabled={busy}>
       <legend className="font-medium">{m.scope}</legend>
       <label className="mr-4 inline-flex gap-2"><input type="radio" name={`rollback-scope-${jobId}`}
         checked={scope === 'full'} onChange={() => { invalidatePreview(); setScope('full') }} />{m.full}</label>
       <label className="inline-flex gap-2"><input type="radio" name={`rollback-scope-${jobId}`}
         checked={scope === 'selected'} onChange={() => { invalidatePreview(); setScope('selected') }} />{m.selected}</label>
-    </fieldset>
-    {scope === 'selected' && <div className="space-y-2 rounded border p-3">
+    </fieldset>}
+    {scope === 'selected' && documentId === undefined && <div className="space-y-2 rounded border p-3">
       <p className="text-sm">{m.selectiveHelp}</p>
       <div className="flex flex-wrap gap-3">
         <label>{m.search}<input className="ml-2 rounded border p-1" value={search}
@@ -157,14 +171,15 @@ export function RollbackReview({ jobId, blocked = false }: { jobId: number; bloc
       </div>
     </div>}
     {(blocked || createdRunning) && <p role="status">{m.waitForPrevious}</p>}
-    <Button disabled={busy || uncertain || blocked || createdRunning ||
+    {!restored && <Button disabled={busy || uncertain || blocked || createdRunning ||
       (scope === 'selected' && selection.size === 0)}
-      onClick={build}>{created !== null ? m.new : m.preview}</Button>
+      onClick={build}>{created !== null ? m.new : m.preview}</Button>}
     {error && <p role="alert">{error}</p>}
     {rows.error && <p role="alert">{errorMessage(rows.error)}</p>}
     {uncertain && <p role="alert">{m.uncertain} <Link to="/history">{messages.jobs.open}</Link></p>}
-    {created !== null && <Link className="text-primary underline" to={`/jobs/${created}`}>{m.linked} #{created}</Link>}
-    {preview && <>
+    {created !== null && <p role="status"><Link className="text-primary underline" to={`/jobs/${created}`}>{m.linked} #{created}</Link>
+      {createdJob.data && <> · {messages.jobs.statuses[createdJob.data.status]}</>}</p>}
+    {preview && !restored && <>
       <p>{p.changed}: {formatNumber(preview.changed)} · {p.unchanged}: {formatNumber(preview.unchanged)} · {p.errors}: {formatNumber(preview.errors)}</p>
       <p>{p.expiresAt} {formatDateTime(preview.expires_at)}</p>
       {!preview.changed && <p role="status">{m.none}</p>}
@@ -173,7 +188,7 @@ export function RollbackReview({ jobId, blocked = false }: { jobId: number; bloc
         <h3>{row.title} (#{row.document_id}) · {p.statuses[row.status]}</h3>
         {row.issue && <p>{issueMessage(row.issue)}</p>}
         {row.changes.map((change, index) => <div key={index} className="rounded border p-2">
-          <p>{change.field.source === 'core' ? change.field.name : `#${change.field.field_id}`}: {' '}
+          <p>{change.field.source === 'core' ? keyLabel(refKey(change.field), []) : `#${change.field.field_id}`}: {' '}
             {valueText(change.before)} → {valueText(change.intended)}</p>
           <dl className="grid gap-2 sm:grid-cols-3">
             <div><dt>{m.before}</dt><dd>{valueText(change.intended)}</dd></div>

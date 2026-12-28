@@ -43,7 +43,8 @@
     "permission": "Permission denied",
     "missing": "Missing or invisible",
     "failed": "Errors",
-    "ambiguous": "Ambiguous"
+    "ambiguous": "Ambiguous",
+    "cancelled": "Not sent"
   },
   "statuses": {
     "pending": "Pending",
@@ -52,7 +53,10 @@
     "partial": "Partial",
     "failed": "Failed",
     "interrupted": "Interrupted",
-    "cancelled": "Cancelled"
+    "cancelled": "Stopped",
+    "pausing": "Pausing",
+    "paused": "Paused",
+    "stopping": "Stopping"
   },
   "operationStatuses": {
     "pending": "Pending",
@@ -62,6 +66,35 @@
     "skipped_unchanged": "Unchanged",
     "skipped_conflict": "Conflict",
     "skipped_permission": "Permission denied",
-    "skipped_missing": "Missing or invisible"
-  }
+    "skipped_missing": "Missing or invisible",
+    "cancelled": "Not sent"
+  },
+  "titles": {
+    "edit": "Inspector edit",
+    "csv": "CSV corrections",
+    "transform": "Document transformation"
+  },
+  "scope": "Show",
+  "scopes": {
+    "bulk": "Bulk Jobs",
+    "edits": "Inspector edits",
+    "all": "Everything"
+  },
+  "pause": "Pause",
+  "stop": "Stop",
+  "controls": "Job controls",
+  "stopTitle": "Stop this Job for good?",
+  "stopHelp": "Documents already changed keep their new values. Documents not sent yet will not be changed. A stopped Job cannot be resumed. You can restore its confirmed changes separately afterwards.",
+  "stopSchedule": "The schedule that started this Job stays enabled. Disable it separately to prevent its next runs.",
+  "stopConfirm": "Stop this Job",
+  "keepGoing": "Do not stop",
+  "openSchedules": "Open schedules",
+  "states": {
+    "pausing": "Pausing. The document being written is finished first; no other document is sent.",
+    "paused": "Paused. Nothing is sent to Paperless until you resume. Remaining documents are checked again before each write.",
+    "stopping": "Stopping. The document being written is finished first; no other document is sent.",
+    "cancelled": "Stopped. Documents not sent were left unchanged. Changes already made are still in Paperless."
+  },
+  "csvSource": "Values come from an imported CSV file. The file itself is not kept; its values are listed with each document.",
+  "editSource": "One document edited in the Inspector."
 }

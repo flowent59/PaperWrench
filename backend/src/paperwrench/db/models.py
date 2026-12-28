@@ -65,6 +65,8 @@ class LocalCredential(Base):
 class JobType(StrEnum):
     TRANSFORM = "transform"
     ROLLBACK = "rollback"
+    #: One document edited by hand in the Inspector.
+    EDIT = "edit"
 
 
 class JobStatus(StrEnum):
@@ -83,6 +85,12 @@ class JobStatus(StrEnum):
     #: Process died mid-run. Honest, and resumable - better than a job stuck
     #: at RUNNING forever.
     INTERRUPTED = "interrupted"
+    #: The owner asked for a pause while requests were in flight. No new target
+    #: is taken; the job becomes PAUSED once those requests are settled.
+    PAUSING = "pausing"
+    PAUSED = "paused"
+    #: Unsent targets are already cancelled; requests in flight are finishing.
+    STOPPING = "stopping"
 
     @property
     def is_terminal(self) -> bool:
@@ -92,6 +100,10 @@ class JobStatus(StrEnum):
             JobStatus.FAILED,
             JobStatus.CANCELLED,
         }
+
+
+#: A document in one of these jobs may still be written by it.
+UNFINISHED_JOBS = tuple(status for status in JobStatus if not status.is_terminal)
 
 
 class OperationStatus(StrEnum):
@@ -108,6 +120,8 @@ class OperationStatus(StrEnum):
     SKIPPED_PERMISSION = "skipped_permission"
     #: Document deleted or moved to trash between preview and apply.
     SKIPPED_MISSING = "skipped_missing"
+    #: Never sent: the owner stopped the job first.
+    CANCELLED = "cancelled"
 
     @property
     def is_terminal(self) -> bool:
@@ -130,6 +144,7 @@ class TargetStatus(StrEnum):
     MISSING = "missing"
     FAILED = "failed"
     AMBIGUOUS = "ambiguous"
+    CANCELLED = "cancelled"
 
 
 class CollectionKind(StrEnum):
@@ -636,12 +651,39 @@ class ExpectationException(Base):
     reason: Mapped[str] = mapped_column(Text, default="", nullable=False)
 
 
+class CsvExport(Base):
+    """What a CSV file sent to a spreadsheet contained. Expiring, no document value."""
+
+    __tablename__ = "csv_exports"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    owner_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, index=True)
+    columns_json: Mapped[str] = mapped_column(Text, nullable=False)
+    document_count: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class CsvExportDocument(Base):
+    """The trusted revision of one exported document. The file only quotes it."""
+
+    __tablename__ = "csv_export_documents"
+
+    export_id: Mapped[str] = mapped_column(
+        ForeignKey("csv_exports.id", ondelete="CASCADE"), primary_key=True
+    )
+    document_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    revision: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
 __all__ = [
     "AppSettings",
     "Base",
     "Collection",
     "CollectionDocument",
     "CollectionKind",
+    "CsvExport",
+    "CsvExportDocument",
     "DocumentExpectation",
     "DocumentSchema",
     "DuplicateGroup",

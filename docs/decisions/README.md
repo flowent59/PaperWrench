@@ -29,6 +29,8 @@ edited: a new record supersedes it, and the old one is marked accordingly.
 | [0019](0019-remembered-credentials.md) | Optional local accounts and encrypted remembered credentials | Accepted; qualifies 0016 |
 | [0020](0020-re2-deterministic-extraction.md) | Extraction uses RE2 and never guesses | Accepted |
 | [0021](0021-browser-driven-resumable-scans.md) | Whole-scope scans are driven by the browser | Accepted |
+| [0022](0022-job-control-and-recorded-edits.md) | Jobs can be paused or stopped, and an edit is a Job | Accepted; extends 0006, 0014 and 0015 |
+| [0023](0023-csv-corrections.md) | A CSV file proposes corrections, it never writes | Accepted |
 
 ## Format
 

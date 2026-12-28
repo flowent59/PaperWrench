@@ -37,6 +37,11 @@ function materialize(catalog: RawCatalog, locale: Locale) {
       complete: (count: number, shown: string, date: string) =>
         plural(catalog.scans.complete, count, locale, { count: shown, date }),
     },
+    corrections: {
+      ...catalog.corrections,
+      issueCount: (count: number) =>
+        plural(catalog.corrections.issueCount, count, locale, { count }),
+    },
     duplicates: {
       ...catalog.duplicates,
       groupSize: (count: number) => plural(catalog.duplicates.groupSize, count, locale, { count }),

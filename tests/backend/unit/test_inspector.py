@@ -97,7 +97,8 @@ def test_read_and_combined_write_normalize_preserve_and_capture(client: TestClie
     assert body["document"]["revision"] != detail["revision"]
     assert state["custom_fields"][1:] == before["custom_fields"][1:]
     assert body["external_atomicity"] is False
-    assert body["durable_history"] is False
+    assert body["durable_history"] is True
+    assert body["job_id"] > 0
 
 
 @pytest.mark.parametrize(

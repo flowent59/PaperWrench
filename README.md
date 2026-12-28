@@ -62,9 +62,9 @@ M5 exposes immediate, explicit single-document edits in the Inspector.
   Pause other writers. Custom-field saves require explicit acknowledgement of
   this residual risk; it is not a guarantee that other writers are paused.
 - **Actual values are shown.** Each save returns before, intended and actual
-  stored values, including Paperless normalization. There is **no durable edit
-  history or rollback for Inspector edits**. M8 bulk Jobs have durable History;
-  M9 adds safe, explicitly confirmed rollback of proven Job writes.
+  stored values, including Paperless normalization. Edits and bulk Jobs are
+  recorded before they are sent. Confirmed writes can be restored after a preview;
+  a document's history lists only changes made through PaperWrench.
 - **No automatic write retries.** After an uncertain outcome, reload and inspect
   before deciding whether to make another edit.
 - **The token stays in the backend.** Optional local accounts store it encrypted
@@ -103,11 +103,15 @@ durable Job from the reviewed targets. History shows progress, conflicts, errors
 ambiguous outcomes and before/intended/verified written values. Concurrency defaults
 to 4 (maximum 16); losing the runtime lock stops new Job sends. History offers
 rollback preview and confirmation: changed values conflict, uncertain writes are
-never automatically restored. One linked rollback Job is allowed per original.
-The external GET/PATCH race remains; pause other writers. No user cancellation yet. Single-document Inspector edits remain available.
+never automatically restored. A Job can be paused,
+resumed or stopped; stopping keeps what was already written.
+The external GET/PATCH race remains; pause other writers. Inspector edits are
+recorded in the document's history and can be restored.
 **Extraction** reads a reference, date, amount or period from titles or existing
 OCR text and fills empty fields through the same preview and Jobs. See
 [Extraction](docs/extraction.md).
+**CSV corrections** exports values to correct in a spreadsheet and imports them
+through the same preview and Jobs. See [CSV corrections](docs/csv-corrections.md).
 See [docs/roadmap.md](docs/roadmap.md), [preview API](docs/preview-api.md) and
 [Job API](docs/job-api.md) and [rollback API](docs/rollback-api.md).
 

@@ -2,6 +2,7 @@ import {
   BarChart3,
   CalendarCheck,
   Copy,
+  FileSpreadsheet,
   FileText,
   FolderTree,
   Filter,
@@ -52,6 +53,7 @@ function getNavSections(): NavSection[] { return [
     title: messages.nav.sectionTools,
     items: [
       { to: '/transformations', label: messages.nav.transformations, icon: Wand2, available: true },
+      { to: '/corrections', label: messages.nav.corrections, icon: FileSpreadsheet, available: true },
       { to: '/quality', label: messages.nav.quality, icon: ShieldCheck, available: true },
       { to: '/duplicates', label: messages.nav.duplicates, icon: Copy, available: true },
       { to: '/expectations', label: messages.nav.expectations, icon: CalendarCheck, available: true },

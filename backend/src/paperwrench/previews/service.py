@@ -11,8 +11,10 @@ import hashlib
 import hmac
 import json
 import secrets
+from collections.abc import AsyncIterator
 from datetime import timedelta
 from typing import Any
+from typing import Protocol
 from uuid import uuid4
 
 from pydantic import ValidationError
@@ -158,6 +160,17 @@ def _error_row(document_id: int, code: str, message: str) -> PreviewRow:
     )
 
 
+class RowSource(Protocol):
+    """Rows that carry their own operations instead of sharing one transformation."""
+
+    export_id: str
+    fingerprint: str
+
+    def preview_rows(
+        self, fields: dict[int, CustomField]
+    ) -> AsyncIterator[list[PreviewRow]]: ...
+
+
 class PreviewService:
     """One active builder; four staged previews maximum in the single instance."""
 
@@ -172,6 +185,7 @@ class PreviewService:
         *, rollback_of_job_id: int | None = None,
         rollback_document_ids: list[int] | None = None,
         owner_id: int | None = None,
+        source: RowSource | None = None,
     ) -> CreatedPreview:
         if spec is not None:
             with session_scope() as session:
@@ -188,7 +202,7 @@ class PreviewService:
             async with asyncio.timeout(TIMEOUT_SECONDS):
                 return await self._build(
                     preview_id, spec, client, registry, rollback_of_job_id, owner_id,
-                    rollback_document_ids,
+                    rollback_document_ids, source,
                 )
         except BaseException as exc:
             with session_scope() as session:
@@ -210,6 +224,7 @@ class PreviewService:
         rollback_of_job_id: int | None = None,
         owner_id: int | None = None,
         rollback_document_ids: list[int] | None = None,
+        source: RowSource | None = None,
     ) -> CreatedPreview:
         # The existing query adapter is re-used verbatim. Import after router
         # assembly to avoid the api.v1 package's eager router imports.
@@ -244,6 +259,7 @@ class PreviewService:
                     )))
                     if found != set(rollback_document_ids):
                         raise stale("Selected documents do not all belong to this Job.")
+        if rollback_of_job_id is not None or source is not None:
             await registry.refresh(MetadataKind.CUSTOM_FIELD)
         fields = {field.id: field for field in await registry.all_custom_fields()}
         params: dict[str, Any] = {}
@@ -258,6 +274,9 @@ class PreviewService:
                 "document_ids": rollback_document_ids,
             })
             spec_hash = fingerprint({"rollback": selection, "version": PREVIEW_VERSION})
+        elif source is not None:
+            selection = source.fingerprint
+            spec_hash = fingerprint({"csv": selection, "version": PREVIEW_VERSION})
         else:
             assert spec is not None
             selection, spec_hash = identities(spec)
@@ -284,8 +303,9 @@ class PreviewService:
             nonlocal evaluated, byte_count, requires_race_ack
             with session_scope() as session:
                 for row in rows:
-                    if row.rollback_spec and any(
-                        isinstance(o.field, CustomFieldRef) for o in row.rollback_spec.operations
+                    own_spec = row.rollback_spec or row.document_spec
+                    if own_spec and any(
+                        isinstance(o.field, CustomFieldRef) for o in own_spec.operations
                     ):
                         requires_race_ack = True
                     payload = canonical(row.model_dump(mode="json"))
@@ -338,6 +358,10 @@ class PreviewService:
                     for target in batch_targets
                 ])
                 position = batch_targets[-1].position
+            matched = evaluated
+        elif source is not None:
+            async for rows in source.preview_rows(fields):
+                stage(rows)
             matched = evaluated
         elif spec is not None and spec.targets.source == "ids":
             matched = len(spec.targets.document_ids)
@@ -422,6 +446,7 @@ class PreviewService:
                 target_fingerprint=targets_hash.hexdigest(),
                 result_fingerprint=results_hash.hexdigest(),
                 rollback_of_job_id=rollback_of_job_id,
+                csv_export_id=source.export_id if source is not None else None,
                 requires_external_race_ack=requires_race_ack,
             )
             session.execute(
@@ -515,6 +540,7 @@ class PreviewService:
         if (
             summary.confirmed
             or summary.rollback_of_job_id is not None
+            or summary.csv_export_id is not None
             or summary.errors
             or (not summary.changed and not allow_unchanged)
             or selection != summary.selection_fingerprint

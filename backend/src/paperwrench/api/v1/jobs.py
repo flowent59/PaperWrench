@@ -79,9 +79,10 @@ async def apply_preview(
 def jobs(
     page: int = Query(1, ge=1),
     page_size: int = 25,
+    scope: store.JobScope = "all",
     owner_id: int = Depends(get_owner_id),
 ) -> HistoryPage[JobView]:
-    return store.job_page(page, page_size, owner_id)
+    return store.job_page(page, page_size, owner_id, scope)
 
 
 @router.get("/{job_id}", response_model=JobView)
@@ -121,6 +122,20 @@ async def resume(
 ) -> JobView:
     worker.bind(job_id, owner_id, client, registry)
     worker.resume(job_id, owner_id)
+    return store.job_view(job_id, owner_id)
+
+
+@router.post("/{job_id}/pause", response_model=JobView)
+def pause(job_id: int, owner_id: int = Depends(get_owner_id)) -> JobView:
+    """Finish what was sent, take nothing new. Safe to repeat."""
+    store.pause(job_id, owner_id)
+    return store.job_view(job_id, owner_id)
+
+
+@router.post("/{job_id}/stop", response_model=JobView)
+def stop(job_id: int, owner_id: int = Depends(get_owner_id)) -> JobView:
+    """Cancel unsent targets for good. Undoes nothing. Safe to repeat."""
+    store.stop(job_id, owner_id)
     return store.job_view(job_id, owner_id)
 
 

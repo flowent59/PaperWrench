@@ -13,6 +13,7 @@ from paperwrench.api.deps import require_session
 from paperwrench.api.v1 import analytics
 from paperwrench.api.v1 import auth
 from paperwrench.api.v1 import collections
+from paperwrench.api.v1 import corrections
 from paperwrench.api.v1 import documents
 from paperwrench.api.v1 import duplicates
 from paperwrench.api.v1 import expectations
@@ -47,6 +48,7 @@ protected.include_router(inspector.router)
 protected.include_router(transformations.router)
 protected.include_router(previews.router)
 protected.include_router(jobs.router)
+protected.include_router(corrections.router)
 protected.include_router(schemas.router)
 protected.include_router(quality.router)
 protected.include_router(scans.router)

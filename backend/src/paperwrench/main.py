@@ -31,6 +31,7 @@ from paperwrench.auth import SessionStore
 from paperwrench.auth.credentials import CredentialVault
 from paperwrench.config import Settings
 from paperwrench.config import get_settings
+from paperwrench.corrections.service import cleanup as cleanup_csv_exports
 from paperwrench.db.engine import dispose_engine
 from paperwrench.db.engine import init_engine
 from paperwrench.db.lock import HEARTBEAT_INTERVAL_SECONDS
@@ -75,6 +76,7 @@ async def _heartbeat_loop(instance_id: str, jobs: JobEngine, sessions: SessionSt
             await sessions.cleanup_expired()
             cleanup_previews()
             cleanup_scans()
+            cleanup_csv_exports()
             with session_scope() as session:
                 if not refresh_lock(session, instance_id):
                     logger.error("runtime_lock_lost", instance_id=instance_id)

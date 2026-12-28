@@ -1,4 +1,4 @@
-"""Inspector validation and mutation service, reusing the M2 boundary."""
+"""Validation of Inspector edits. Execution belongs to the Job engine."""
 
 from __future__ import annotations
 
@@ -11,18 +11,24 @@ from pydantic import BaseModel
 from pydantic import ConfigDict
 from pydantic import Field
 
+from paperwrench.filters.model import CoreField
+from paperwrench.filters.model import CoreFieldRef
+from paperwrench.filters.model import CustomFieldRef
 from paperwrench.paperless.client import PaperlessClient
 from paperwrench.paperless.errors import PaperlessConflictError
 from paperwrench.paperless.errors import PaperlessValidationError
 from paperwrench.paperless.models import CustomField
 from paperwrench.paperless.models import MetadataKind
 from paperwrench.paperless.mutations import CorePatch
-from paperwrench.paperless.mutations import MutationResult
 from paperwrench.paperless.mutations import core_payload
 from paperwrench.paperless.registry import MetadataNotFoundError
 from paperwrench.paperless.registry import MetadataRegistry
 from paperwrench.paperless.value_validation import EDITABLE_CUSTOM_TYPES
 from paperwrench.paperless.value_validation import validate_custom_present
+from paperwrench.transformations.model import ClearOperation
+from paperwrench.transformations.model import ExplicitTargets
+from paperwrench.transformations.model import SetOperation
+from paperwrench.transformations.model import Transformation
 
 
 class CustomChange(BaseModel):
@@ -66,20 +72,36 @@ def validate_custom_change(change: CustomChange, definition: CustomField) -> Non
     validate_custom_present(value, definition)
 
 
-async def edit_document(
+def _core_operation(name: str, value: Any) -> SetOperation | ClearOperation:
+    field = CoreFieldRef(name=CoreField(name))
+    return ClearOperation(field=field) if value is None else SetOperation(field=field, value=value)
+
+
+def _custom_operation(change: CustomChange) -> SetOperation | ClearOperation:
+    field = CustomFieldRef(field_id=change.field_id)
+    if change.kind == "present":
+        return SetOperation(field=field, value=change.value)
+    return ClearOperation(field=field, state=change.kind)
+
+
+async def edit_specification(
     document_id: int,
     request: EditRequest,
     client: PaperlessClient,
     registry: MetadataRegistry,
-) -> MutationResult:
+) -> Transformation:
+    """Validate an edit and express it as the operations of a one-document Job."""
     core = core_payload(request.core.model_dump(exclude_unset=True))
     if len({change.field_id for change in request.custom_changes}) != len(request.custom_changes):
         raise PaperlessValidationError("A custom field may appear only once per mutation.")
-    updates: list[dict[str, Any]] = []
-    removals: list[int] = []
+    if not core and not request.custom_changes:
+        raise PaperlessValidationError("An empty mutation is not allowed.")
+    if len(core) + len(request.custom_changes) > 100:
+        raise PaperlessValidationError("An edit can change at most 100 fields.")
     if request.custom_changes:
         client._require_race_ack(request.acknowledge_external_race)
-        await registry.refresh(MetadataKind.CUSTOM_FIELD)
+    await registry.refresh(MetadataKind.CUSTOM_FIELD)
+    if request.custom_changes:
         definitions = await registry.all_custom_fields()
         if catalog_revision(definitions) != request.catalog_revision:
             raise PaperlessConflictError("Custom-field definitions changed; reload before saving.")
@@ -89,10 +111,6 @@ async def edit_document(
             except MetadataNotFoundError as exc:
                 raise PaperlessValidationError("Custom field is unavailable.") from exc
             validate_custom_change(change, definition)
-            if change.kind == "absent":
-                removals.append(change.field_id)
-            else:
-                updates.append({"field": change.field_id, "value": change.value})
     for key, kind, lookup in [
         ("correspondent", MetadataKind.CORRESPONDENT, registry.correspondent_by_id),
         ("document_type", MetadataKind.DOCUMENT_TYPE, registry.document_type_by_id),
@@ -113,11 +131,10 @@ async def edit_document(
                 await registry.tag_by_id(tag_id)
             except MetadataNotFoundError as exc:
                 raise PaperlessValidationError("Referenced tag is unavailable.") from exc
-    return await client.mutate_document(
-        document_id,
-        expected_revision=request.expected_revision,
-        core=core,
-        custom_updates=updates,
-        remove_custom_fields=removals,
-        acknowledge_external_race=request.acknowledge_external_race,
+    return Transformation(
+        targets=ExplicitTargets(document_ids=[document_id]),
+        operations=[
+            *(_core_operation(name, value) for name, value in core.items()),
+            *(_custom_operation(change) for change in request.custom_changes),
+        ],
     )
