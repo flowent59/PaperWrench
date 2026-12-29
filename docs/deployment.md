@@ -8,10 +8,10 @@ current stable Paperless-ngx `latest` image and records its digest and reported
 version for each run. PaperWrench uses only the Paperless REST API; it never reads the
 Paperless database or document files.
 
-PaperWrench has no bootstrap administrator. Every person initially signs in
-with their own Paperless API token; optional local accounts can remember an
-individually encrypted token. A fresh deployment needs
-`PAPERLESS_URL`, but must not configure `PAPERLESS_TOKEN` or
+PaperWrench has no bootstrap administrator. Every person creates a local account
+with their own Paperless API token, then signs in with a password. A fresh
+deployment needs `PAPERLESS_URL` and `PAPERWRENCH_CREDENTIAL_KEY`, which
+[protects the accounts](#local-accounts), but must not configure `PAPERLESS_TOKEN` or
 `PAPERLESS_TOKEN_FILE`.
 
 ## LAN installation alongside an existing Paperless stack
@@ -24,8 +24,9 @@ individually encrypted token. A fresh deployment needs
 2. Ensure every intended user can create an API token in Paperless and has only
    the global/object permissions they need. No shared token is configured in
    PaperWrench.
-3. Start the supplied Compose example, substituting your network, service name
-   and preferred host port:
+3. Generate the [accounts key](#accounts-key) once and put it in `.env`. Without it
+   nobody can sign in. Then start the supplied Compose example, substituting your
+   network, service name and preferred host port:
 
    ```sh
    export PAPERLESS_DOCKER_NETWORK=paperless_default PAPERLESS_SERVICE=paperless PAPERWRENCH_HTTP_PORT=8000
@@ -34,8 +35,8 @@ individually encrypted token. A fresh deployment needs
    ```
 
 4. Check `docker compose -f docker-compose.paperless.yml ps`, open
-   `http://IP_DU_SERVEUR:PORT`, sign in with your own Paperless token, then
-   verify the connection status in the UI or at `/api/v1/system/paperless`.
+   `http://IP_DU_SERVEUR:PORT`, create your account with your own Paperless
+   token, then verify the connection status in the UI or at `/api/v1/system/paperless`.
    The SPA and API use the same HTTP origin, so no CORS allowlist is needed. A
    healthy `/api/v1/system/health` proves the local database, the job engine and
    the scheduler work, not that Paperless answers.
@@ -71,8 +72,7 @@ drops capabilities and uses `/tmp` as tmpfs. Keep `/data` on reliable local disk
 SQLite WAL and the runtime lock are not a distributed deployment protocol.
 
 The token must never be in a Vite variable or browser configuration. It is sent
-only during login or explicit credential replacement. Optional memorization
-stores it encrypted; otherwise it stays in server memory. The Docker
+only to create an account or replace its credentials, and stored encrypted. The Docker
 build context excludes local secrets, databases, caches and dependencies.
 
 ## First sign-in and Paperless permissions
@@ -84,9 +84,10 @@ Repeat these steps for every user; there is no shared or first-user credential:
    use the circular-arrow action to create or regenerate the token. This is the
    token-authentication flow documented in the
    [Paperless REST API guide](https://docs.paperless-ngx.com/api/#authorization).
-3. Copy the token directly into the PaperWrench sign-in form and submit it. Do
-   not put it in `.env`, Compose, a URL, browser storage or a password manager
-   shared with other PaperWrench users.
+3. In PaperWrench, choose **Create my account**, paste the token and choose a
+   password of at least 12 characters. Do not put the token in `.env`, Compose, a
+   URL, browser storage or a password manager shared with other PaperWrench users.
+   Later sign-ins use your Paperless username and this password.
 4. Confirm that the displayed Paperless identity is the intended account, then
    start with a read-only view or a small preview before applying a mutation.
 
@@ -120,14 +121,17 @@ Each document then has a link to its Paperless page. `PAPERLESS_URL` stays the
 address the server uses. Without this setting, thumbnails and files still open in
 PaperWrench, only the links are missing.
 
-## Remembered credentials
+## Local accounts
 
-### Enable saved-token sign-in
+Signing in always uses a local account: the Paperless username and a PaperWrench
+password. The account is created with a valid Paperless API token, which the server
+stores encrypted and uses for every request to Paperless. See
+[ADR-0033](decisions/0033-local-accounts-only.md).
 
-Saved-token sign-in is available when a master key is configured and
-`PAPERWRENCH_REMEMBER_TOKENS` is `true` (the default). Without a key, users can
-still sign in with a Paperless token, but the remember option is unavailable.
-On Docker Compose, the shortest setup is:
+### Accounts key
+
+`PAPERWRENCH_CREDENTIAL_KEY` is required. Without it, the sign-in page says so and
+nobody can sign in. On Docker Compose, the shortest setup is:
 
 1. Generate a Fernet key once. Docker can run the generator from the same
    PaperWrench release image:
@@ -136,19 +140,17 @@ On Docker Compose, the shortest setup is:
    docker run --rm --entrypoint python ghcr.io/flowent59/paperwrench:latest -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'
    ```
 
-2. In the Compose project's ignored `.env` file, enable the option and set the
-   generated value, replacing the placeholder (including its angle brackets).
-   Restrict access to this file; do not commit or share it.
+2. In the Compose project's ignored `.env` file, set the generated value, replacing
+   the placeholder (including its angle brackets). Restrict access to this file; do
+   not commit or share it.
 
    ```sh
-   PAPERWRENCH_REMEMBER_TOKENS=true
    PAPERWRENCH_CREDENTIAL_KEY=<paste-the-generated-key-here>
    ```
 
-   The supplied Compose files pass both settings into PaperWrench. On Linux,
-   restrict the file with `chmod 600 .env`. The key is read at startup; keep
-   the same value across restarts and back it up separately from the PaperWrench
-   database.
+   The supplied Compose files pass it into PaperWrench. On Linux, restrict the file
+   with `chmod 600 .env`. The key is read at startup; keep the same value across
+   restarts and back it up separately from the PaperWrench database.
 
 3. Recreate the service with the same Compose file(s) you already use. For
    example, with an existing Paperless network:
@@ -157,27 +159,37 @@ On Docker Compose, the shortest setup is:
    docker compose -f docker-compose.paperless.yml up -d --force-recreate paperwrench
    ```
 
-4. Check that storage is available. Adjust the host and port for your install:
+4. Check that accounts are available. Adjust the host and port for your install:
 
    ```sh
    curl --fail http://localhost:8000/api/v1/auth/options
    ```
 
-   The response should contain `"remember_available":true`. The sign-in screen
-   now checks **Remember my Paperless token** by default. Each user enters their
-   own valid Paperless token and chooses a separate PaperWrench password. After
-   signing out or restarting PaperWrench, they can reconnect from **Local
-   account** with their Paperless username and PaperWrench password.
+   The response should contain `"accounts_available":true`.
 
-   Existing token-only sessions are not saved automatically. To enable saved
-   sign-in for an existing user, sign out, sign in again with that user's valid
-   Paperless token, leave **Remember my Paperless token** checked and choose a
-   PaperWrench password.
+### Closing account creation
 
-On Paperless 3.2.1, each user also needs the **UI settings: view** permission for
-PaperWrench to obtain their identity. It does not require administrator
-privileges or permission to list users. Without the permission, token-only
-sign-in remains available, but saving that token is refused.
+By default, anyone with a valid token of your Paperless can create an account. Create
+yours first, then set this in `.env` and recreate the container:
+
+```sh
+PAPERWRENCH_ALLOW_REGISTRATION=false
+```
+
+Existing accounts still sign in and recover their password. A new person gets a clear
+refusal. This includes someone who deleted their account: set the value back to `true`
+to let them in again.
+
+### Upgrading from 0.11 or earlier
+
+- Accounts that remembered a token keep their username and password.
+- People who signed in with a token only create an account with it once. They find
+  their PaperWrench data again if they use the same token, or if PaperWrench could
+  already identify their Paperless account.
+- `PAPERWRENCH_REMEMBER_TOKENS` no longer exists and is ignored. A server without
+  `PAPERWRENCH_CREDENTIAL_KEY` needs one before anybody can sign in.
+
+### Identity and key storage
 
 For a stronger deployment, keep the key in a separate file and mount it as a
 Docker secret instead of putting it in the container environment. Create
@@ -219,51 +231,41 @@ docker compose -f docker-compose.paperless.yml -f compose.credentials.yml up -d 
 The file setting takes precedence over `PAPERWRENCH_CREDENTIAL_KEY`; unreadable,
 empty or malformed explicit key files prevent startup.
 
-With a master key configured, **Remember my Paperless token** is checked by
-default. The user supplies their own valid Paperless token and chooses a local
-PaperWrench password (12–1024 characters). PaperWrench obtains the username from
-Paperless; enrollment never accepts a user-chosen username or needs administrator
-approval. Subsequent sign-in uses **Local account**, that username and the local
-password. This password is independent of the Paperless password.
+PaperWrench obtains the username from Paperless; it cannot be chosen. The password
+(12-1024 characters) is independent of the Paperless password.
 
 Compatibility: PaperWrench first validates the token with `/api/profile/`.
 When that response lacks a stable numeric `id` and `username` (including
 Paperless 3.2.1), it reads the current user from `/api/ui_settings/`. This requires
 Paperless's **UI settings: view** permission, without administrator privileges
 or permission to list other users. If neither endpoint supplies the identity,
-memorization fails explicitly; uncheck the option to use token-only login.
-Email and display name are never used as local account identifiers.
+the account is refused with an explanation. Email and display name are never used
+as account identifiers.
 
 On first verified sign-in, a non-secret identity binding preserves the existing
 local owner key, including the legacy token fingerprint. Future tokens for that
-same upstream identity reuse the binding; forgetting the saved token retains it.
+same upstream identity reuse the binding; deleting the account retains it.
 Existing resources are neither reassigned to another identity nor merged.
 See the [API contract](auth-api.md).
 
-Set `PAPERWRENCH_REMEMBER_TOKENS=false` to disable enrollment, replacement and
-password login globally. Existing encrypted rows remain available for deletion.
-Without a master key, memorization is unavailable and token login still works.
-Unchecking the option uses an ephemeral session and saves no new credentials;
-it does not delete credentials saved previously.
-
 Back up the master key **separately** from SQLite. It must be readable by the
 container's UID 10001, but should not be exposed to other users. Losing it makes
-saved tokens irrecoverable; users must enroll again with valid Paperless tokens.
+saved tokens irrecoverable; users must recover their accounts with valid Paperless tokens.
 Replacing the key does not automatically re-encrypt existing rows. A compromise
 of the NAS/container together with its configuration can expose every saved
 token. Encryption at rest does not protect a running compromised server.
 
 **My account** shows the Paperless username and supports replacing the token and
-local password for that same identity, or **Forget token and sign out**. Replacing
-credentials invalidates the owner's other sessions. Forgetting them invalidates
+local password for that same identity, or **Delete my account and sign out**. Replacing
+credentials invalidates the owner's other sessions. Deleting the account invalidates
 all their sessions and removes both saved token and password hash, while retaining
 their PaperWrench data. SQLite pages and old backups can retain deleted ciphertext;
 deletion is not secure erasure.
 
-A revoked token prevents password login. Use **Use a token** with a new valid
-Paperless token and a local password to recover access; the valid upstream token
+A revoked token prevents password login. Use **Forgotten password or revoked token?**
+with a new valid Paperless token and a new password to recover access; the valid upstream token
 is the recovery proof, so the old local password is not required. A changed
-Paperless username likewise requires token enrollment to refresh the local name.
+Paperless username likewise requires this recovery to refresh the local name.
 Accounts remain bound to one stable Paperless identity and instance URL. They
 cannot be transferred or merged by reusing a username. If changing the instance
 URL, use a separate PaperWrench database or perform an explicit offline migration
@@ -368,8 +370,10 @@ PaperWrench administrator can claim or inspect another user's local history.
 
 | Symptom | Meaning and action |
 | --- | --- |
-| Sign-in reports an invalid or unauthorized token | Confirm the token was copied from the intended Paperless account. Regenerate it in **My Profile**, then sign in again. Regeneration revokes the old token and all PaperWrench sessions using it fail at their next revalidation. |
-| A session returns to the sign-in page | The absolute lifetime elapsed, PaperWrench restarted, the user logged out, or Paperless rejected revalidation. Sessions are memory-only; sign in with the local account if enrolled, or supply a valid token again. |
+| Creating an account reports error 400 from Paperless | Paperless refuses the host name PaperWrench uses. Add the host of `PAPERLESS_URL` (for example `paperless`) to `PAPERLESS_ALLOWED_HOSTS` in Paperless, then recreate its container. |
+| The sign-in page says the server has no key | Set `PAPERWRENCH_CREDENTIAL_KEY` as described in [Accounts key](#accounts-key) and recreate the container. |
+| Creating an account reports an invalid or unauthorized token | Confirm the token was copied from the intended Paperless account. Regenerate it in **My Profile**, then use **Forgotten password or revoked token?**. Regeneration revokes the old token and all PaperWrench sessions using it fail at their next revalidation. |
+| A session returns to the sign-in page | The absolute lifetime elapsed, PaperWrench restarted, the user logged out, or Paperless rejected revalidation. Sessions are memory-only; sign in again. |
 | A document or metadata object is missing | Paperless can hide unauthorized objects as `404 Not Found`. Check the account's global and object-level view permissions in Paperless; do not use an administrator token to bypass diagnosis. |
 | Preview or apply reports a permission failure | The account lacks the required current edit permission, or it changed after preview. Correct the permission in Paperless and build a new preview; PaperWrench never falls back to a deployment token. |
 | Paperless is unavailable | From inside the PaperWrench container, verify DNS, port, network attachment and `PAPERLESS_URL`. `/api/v1/system/health` can remain healthy because it checks PaperWrench itself, not Paperless. Running Jobs are interrupted and can be resumed. |
@@ -382,7 +386,7 @@ PaperWrench administrator can claim or inspect another user's local history.
 PaperWrench history, before/written values, schemas and collections reside in
 `/data/paperwrench.db`. This contains sensitive metadata, even though it has no
 document files. Encrypt and restrict backups; include non-secret configuration
-separately and record the image/commit plus Alembic head. Remembered tokens are
+separately and record the image/commit plus Alembic head. Account tokens are
 encrypted in SQLite, alongside local password hashes. Store the master-key backup
 separately, with restricted access; database backups must never contain that key.
 

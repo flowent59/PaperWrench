@@ -328,6 +328,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # No deployment-wide credential is constructed or required.
         app.state.sessions = SessionStore(settings)
         app.state.credential_vault = CredentialVault(settings)
+        if not settings.credential_storage_available:
+            logger.warning("credential_key_missing", effect="nobody can sign in",
+                           setting="PAPERWRENCH_CREDENTIAL_KEY")
         cleanup_previews(startup=True)
         app.state.previews = PreviewService()
         app.state.suggestions = SuggestionService(settings)

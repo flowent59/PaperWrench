@@ -1,5 +1,7 @@
 # ADR-0016: per-user credentials live in ephemeral server sessions
 
+Token-only sign-in was removed by [ADR-0033](0033-local-accounts-only.md).
+
 Credential persistence is now qualified by [ADR-0019](0019-remembered-credentials.md):
 optional local accounts store encrypted tokens with a separately supplied key.
 The session lifetime, revalidation and explicit job-resume decisions still apply.

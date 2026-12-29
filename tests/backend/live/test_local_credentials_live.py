@@ -42,17 +42,15 @@ async def test_regular_user_enrollment_restart_revocation_and_recovery(
     permitted.raise_for_status()
     with TestClient(create_app(settings)) as first:
         enrolled = first.post(
-            "/api/v1/auth/login",
+            "/api/v1/auth/register",
             json={
                 "token": token,
-                "remember": True,
                 "password": password,
             },
         )
         assert enrolled.status_code == 200, enrolled.text
         assert enrolled.json()["username"] == username
         owner_id = enrolled.json()["user_id"]
-        assert enrolled.json()["remembered"] is True
         assert token not in enrolled.text and password not in enrolled.text
         cookie = first.cookies["paperwrench_session"]
     with TestClient(create_app(settings)) as second:
@@ -60,7 +58,7 @@ async def test_regular_user_enrollment_restart_revocation_and_recovery(
         assert second.get("/api/v1/auth/me").status_code == 401
         second.cookies.clear()
         signed_in = second.post(
-            "/api/v1/auth/password-login",
+            "/api/v1/auth/login",
             json={
                 "username": username,
                 "password": password,
@@ -81,7 +79,7 @@ async def test_regular_user_enrollment_restart_revocation_and_recovery(
         assert second.get("/api/v1/auth/me").status_code == 401
         assert (
             second.post(
-                "/api/v1/auth/password-login",
+                "/api/v1/auth/login",
                 json={
                     "username": username,
                     "password": password,
@@ -90,10 +88,9 @@ async def test_regular_user_enrollment_restart_revocation_and_recovery(
             == 401
         )
         recovered = second.post(
-            "/api/v1/auth/login",
+            "/api/v1/auth/register",
             json={
                 "token": new_token,
-                "remember": True,
                 "password": "recovered-live-password",
             },
         )
@@ -110,7 +107,7 @@ async def test_regular_user_enrollment_restart_revocation_and_recovery(
         )
         assert (
             second.post(
-                "/api/v1/auth/password-login",
+                "/api/v1/auth/login",
                 json={
                     "username": username,
                     "password": "recovered-live-password",
@@ -120,7 +117,7 @@ async def test_regular_user_enrollment_restart_revocation_and_recovery(
         )
 
 
-async def test_without_identity_permission_token_login_still_works(
+async def test_without_identity_permission_no_account_is_created(
     restricted_user: dict[str, object],
     live_settings: Settings,
     tmp_path: Path,
@@ -133,16 +130,12 @@ async def test_without_identity_permission_token_login_still_works(
     )
     token = cast(str, restricted_user["token"])
     with TestClient(create_app(settings)) as client:
-        remembered = client.post(
-            "/api/v1/auth/login",
+        refused = client.post(
+            "/api/v1/auth/register",
             json={
                 "token": token,
-                "remember": True,
                 "password": "local-live-password",
             },
         )
-        assert remembered.status_code == 409
-        assert remembered.json()["error"]["code"] == "AUTH_IDENTITY_UNSUPPORTED"
-        ephemeral = client.post("/api/v1/auth/login", json={"token": token})
-        assert ephemeral.status_code == 200
-        assert ephemeral.json()["remembered"] is False
+        assert refused.status_code == 409
+        assert refused.json()["error"]["code"] == "AUTH_IDENTITY_UNSUPPORTED"

@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 
-import { authApi, systemApi } from '@/api/client'
+import { systemApi } from '@/api/client'
 import { AuthContext } from '@/auth-context'
 import { ThemeProvider } from '@/components/theme-provider'
 import { messages } from '@/i18n/messages'
@@ -16,7 +16,6 @@ it('uses codes for safe diagnostics and reports failed language saves', async ()
     requested_api_version: null, document_count: null,
     error_code: 'PAPERLESS_UNAUTHORIZED', error_message: 'private-server-response',
   })
-  vi.spyOn(authApi, 'options').mockResolvedValue({ remember_available: false })
   const changeLocale = vi.fn().mockRejectedValue(new Error('private-save-error'))
   render(<QueryClientProvider client={new QueryClient()}>
     <AuthContext.Provider value={{

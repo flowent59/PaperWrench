@@ -21,6 +21,7 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { NavLink } from 'react-router'
 
+import { AppVersion } from '@/components/app-version'
 import { messages } from '@/i18n/messages'
 import { cn } from '@/lib/utils'
 
@@ -145,8 +146,9 @@ export function Sidebar() {
 
       <Navigation />
 
-      <div className="border-t border-border p-3 text-[10px] leading-snug text-muted-foreground">
-        {messages.app.disclaimer}
+      <div className="space-y-1 border-t border-border p-3 text-[10px] leading-snug text-muted-foreground">
+        <AppVersion className="text-xs" />
+        <p>{messages.app.disclaimer}</p>
       </div>
     </aside>
   )

@@ -13,7 +13,7 @@
     "PAPERLESS_INCOMPATIBLE": "This Paperless-ngx API version is not supported.",
     "PAPERLESS_ERROR": "Paperless-ngx rejected the request.",
     "AUTH_REQUIRED": "Sign in to continue.",
-    "AUTH_INVALID_CREDENTIALS": "Sign-in failed. Check your credentials or supply a new valid Paperless token.",
+    "AUTH_INVALID_CREDENTIALS": "Sign-in failed. Check what you entered. If your Paperless token was revoked, use “Forgotten password or revoked token?”.",
     "AUTH_SESSION_EXPIRED": "Your session expired. Sign in again.",
     "AUTH_SESSION_REVOKED": "Your session was revoked. Sign in again.",
     "CSRF_FAILED": "The security token is invalid. Reload and try again.",
@@ -65,8 +65,8 @@
     "INTERNAL_FAILURE": "The job failed because of an internal error.",
     "READBACK_DISAGREES": "The stored document differs from the confirmed write response.",
     "PROCESS_INTERRUPTED": "The process stopped while the write outcome was unknown.",
-    "AUTH_STORAGE_UNAVAILABLE": "Remembered credentials are unavailable on this server. Use a Paperless token.",
-    "AUTH_IDENTITY_UNSUPPORTED": "Paperless could not provide a stable user ID and username. Check UI settings view permission, or uncheck “Remember my Paperless token” to sign in.",
+    "AUTH_STORAGE_UNAVAILABLE": "Accounts are unavailable on this server: PAPERWRENCH_CREDENTIAL_KEY is not set, or the saved secret can no longer be read.",
+    "AUTH_IDENTITY_UNSUPPORTED": "Paperless could not provide a stable user ID and username. Give your Paperless account the permission to view UI settings, then try again.",
     "AUTH_IDENTITY_CONFLICT": "These credentials belong to a different Paperless identity or instance.",
     "AUTH_RATE_LIMITED": "Too many sign-in attempts. Try again in a minute.",
     "INVALID_PATTERN": "This pattern is not valid. Look-around and backreferences are not supported, and the capture group must exist.",
@@ -143,6 +143,8 @@
     "NOTIFICATION_ADDRESS_INVALID": "This address cannot be used. Enter a complete http or https address; for ntfy, it ends with the topic name.",
     "NOTIFICATION_UNREACHABLE": "The notification address did not answer.",
     "NOTIFICATION_REFUSED": "The notification address answered but refused the message.",
-    "RATE_LIMITED": "Too many requests. Try again in a minute."
+    "RATE_LIMITED": "Too many requests. Try again in a minute.",
+    "PAPERLESS_BAD_REQUEST": "Paperless refused the request (error 400). Its PAPERLESS_ALLOWED_HOSTS setting probably lacks the host name used in PAPERLESS_URL.",
+    "AUTH_REGISTRATION_CLOSED": "Account creation is closed on this server. Ask the person who runs PaperWrench to open it."
   }
 }

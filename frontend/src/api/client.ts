@@ -46,6 +46,7 @@ import type {
   CollectionDefinition,
   CollectionView,
   CollectionMemberPage,
+  AuthOptions,
   AuthSession,
   SavedExplorerView,
   SavedExplorerViewDefinition,
@@ -168,7 +169,7 @@ async function apiRequest(path: string, init?: RequestInit): Promise<Response> {
   }
 
   if (!response.ok) {
-    if (response.status === 401 && !['/auth/login', '/auth/password-login'].includes(path)) {
+    if (response.status === 401 && !['/auth/login', '/auth/register'].includes(path)) {
       clearBrowserSession()
       window.dispatchEvent(new Event('paperwrench:unauthorized'))
     }
@@ -206,12 +207,12 @@ async function apiDownload(path: string, init: RequestInit): Promise<Blob> {
 }
 
 export const authApi = {
-  options: () => apiFetch<{ remember_available: boolean }>('/auth/options'),
+  options: () => apiFetch<AuthOptions>('/auth/options'),
   me: async () => rememberSession(await apiFetch<AuthSession>('/auth/me')),
-  login: async (token: string, locale: 'en' | 'fr', enrollment?: { remember: boolean; password?: string }) => rememberSession(await apiFetch<AuthSession>('/auth/login', {
-    method: 'POST', body: JSON.stringify({ token, locale, ...enrollment }),
+  register: async (token: string, password: string, locale: 'en' | 'fr') => rememberSession(await apiFetch<AuthSession>('/auth/register', {
+    method: 'POST', body: JSON.stringify({ token, password, locale }),
   })),
-  passwordLogin: async (username: string, password: string) => rememberSession(await apiFetch<AuthSession>('/auth/password-login', {
+  login: async (username: string, password: string) => rememberSession(await apiFetch<AuthSession>('/auth/login', {
     method: 'POST', body: JSON.stringify({ username, password }),
   })),
   replaceCredentials: async (token: string, password: string) => rememberSession(await apiFetch<AuthSession>('/auth/credentials', {

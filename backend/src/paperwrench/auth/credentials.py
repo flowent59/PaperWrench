@@ -62,7 +62,7 @@ class CredentialVault:
     def require_available(self) -> None:
         if not self.settings.credential_storage_available:
             raise PaperWrenchError(
-                "Remembered credentials are unavailable on this server.",
+                "Local accounts need PAPERWRENCH_CREDENTIAL_KEY on this server.",
                 status_code=503,
                 code=ErrorCode.AUTH_STORAGE_UNAVAILABLE,
             )

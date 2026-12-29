@@ -40,6 +40,7 @@ edited: a new record supersedes it, and the old one is marked accordingly.
 | [0030](0030-only-readings-are-tried-again.md) | Only readings are tried again | Accepted |
 | [0031](0031-notifications-to-a-chosen-address.md) | Notifications go to an address the user chooses | Accepted |
 | [0032](0032-secret-address-per-approved-rule.md) | An approved rule can have a secret address | Accepted |
+| [0033](0033-local-accounts-only.md) | Signing in always uses a local account | Accepted; amends 0016 and 0019 |
 
 ## Format
 

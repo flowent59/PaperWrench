@@ -66,6 +66,7 @@ docker run -d --name "$container" \
   -p 127.0.0.1:18080:8000 \
   -v "${volume}:/data" \
   -e PAPERLESS_URL=http://paperless:8000 \
+  -e PAPERWRENCH_CREDENTIAL_KEY="$(openssl rand -base64 32 | tr '+/' '-_')" \
   "${repository}@${RELEASE_DIGEST}" >/dev/null
 
 base=http://127.0.0.1:18080
@@ -78,18 +79,22 @@ for attempt in $(seq 1 60); do
   sleep 2
 done
 
-# Authenticate exactly as a v0.2 user does. The Paperless token remains in this
-# private temporary directory; PaperWrench receives it only for the login call
+# Authenticate exactly as a user does. The Paperless token remains in this
+# private temporary directory; PaperWrench receives it only to create the account
 # and returns an opaque cookie plus a non-credential CSRF token.
-login() {
+password=$(openssl rand -hex 16)
+authenticate() {
   rm -f "$workdir/cookies" "$workdir/session.json"
-  jq -n --arg token "$token" '{token: $token, locale: "en"}' > "$workdir/login.json"
-  curl -fsS -c "$workdir/cookies" -X POST "$base/api/v1/auth/login" \
+  curl -fsS -c "$workdir/cookies" -X POST "$base/api/v1/auth/$1" \
     -H 'Content-Type: application/json' -H 'Origin: http://127.0.0.1:18080' \
     --data-binary @"$workdir/login.json" -o "$workdir/session.json"
   csrf=$(jq -er .csrf_token "$workdir/session.json")
 }
-login
+jq -n --arg token "$token" --arg password "$password" \
+  '{token: $token, password: $password}' > "$workdir/login.json"
+authenticate register
+jq --arg password "$password" '{username: .username, password: $password}' \
+  "$workdir/session.json" > "$workdir/login.json"
 
 # Fresh volume migration, authenticated real network connection, direct HTTP
 # and SPA routes.
@@ -133,7 +138,7 @@ for attempt in $(seq 1 30); do
   sleep 2
 done
 # Sessions are deliberately process-local, so a restart requires a fresh login.
-login
+authenticate login
 curl -fsS -b "$workdir/cookies" "$base/api/v1/collections" -o "$workdir/collections-after.json"
 jq -e 'any(.[]; .name == "GHCR release smoke")' "$workdir/collections-after.json" >/dev/null
 curl -fsS -b "$workdir/cookies" "$base/api/v1/system/paperless" -o "$workdir/paperless-after.json"

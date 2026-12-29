@@ -18,6 +18,7 @@ from typing import Any
 
 import httpx
 import pytest
+from cryptography.fernet import Fernet
 from pydantic import SecretStr
 
 from paperwrench.config import Settings
@@ -1725,7 +1726,10 @@ def _live_app_settings(live_settings: Settings, tmp_path: Path) -> Settings:
     this reason.
     """
     return live_settings.model_copy(
-        update={"database_url": f"sqlite+pysqlite:///{tmp_path / 'live.db'}"}
+        update={
+            "database_url": f"sqlite+pysqlite:///{tmp_path / 'live.db'}",
+            "credential_key": SecretStr(Fernet.generate_key().decode()),
+        }
     )
 
 
@@ -1759,8 +1763,11 @@ class TestFilterEngineApiLive:
         app = create_app(_live_app_settings(live_settings, tmp_path))
         with TestClient(app) as client:
             login = client.post(
-                "/api/v1/auth/login",
-                json={"token": live_settings.paperless_token.get_secret_value()},
+                "/api/v1/auth/register",
+                json={
+                    "token": live_settings.paperless_token.get_secret_value(),
+                    "password": "live-local-password",
+                },
             )
             assert login.status_code == 200, login.text
             headers = {"X-CSRF-Token": login.json()["csrf_token"]}
@@ -1791,8 +1798,11 @@ class TestFilterEngineApiLive:
         app = create_app(_live_app_settings(live_settings, tmp_path))
         with TestClient(app) as client:
             login = client.post(
-                "/api/v1/auth/login",
-                json={"token": live_settings.paperless_token.get_secret_value()},
+                "/api/v1/auth/register",
+                json={
+                    "token": live_settings.paperless_token.get_secret_value(),
+                    "password": "live-local-password",
+                },
             )
             assert login.status_code == 200, login.text
             payload = client.get("/api/v1/filters/capabilities").json()

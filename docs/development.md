@@ -272,7 +272,7 @@ docs/decisions/    ADRs
 
 ## Conventions
 
-Authentication regression checks for remembered credentials (issue #64):
+Authentication regression checks for local accounts:
 
 ```sh
 pytest tests/backend/unit/test_auth.py tests/backend/unit/test_local_credentials.py tests/backend/unit/test_release_migrations.py

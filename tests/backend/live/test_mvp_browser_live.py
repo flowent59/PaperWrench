@@ -11,6 +11,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+from cryptography.fernet import Fernet
 
 from paperwrench.config import Settings
 
@@ -27,6 +28,7 @@ def test_compiled_mvp_journey(live_settings: Settings, tmp_path: Path) -> None:
         "PAPERLESS_URL": live_settings.paperless_url,
         "PAPERWRENCH_DATABASE_URL": f"sqlite+pysqlite:///{tmp_path / 'browser.db'}",
         "PAPERWRENCH_ALLOW_LIVE_TESTS": "true",
+        "PAPERWRENCH_CREDENTIAL_KEY": Fernet.generate_key().decode(),
     })
     browser_env = {
         **server_env,

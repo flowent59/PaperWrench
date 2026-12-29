@@ -3,7 +3,7 @@
   "approveTitle": "Schedule this reviewed rule",
   "help": "To schedule a rule or change its schedule, open the rule and review a fresh preview. Disabling stops future runs; past jobs remain available.",
   "policy": "In session-only mode: Runs require this active login session (8 hours by default, configurable by your administrator). Logout, session expiry or restart requires a new approval. Each run checks current permissions and previews the approved rule again. Rule or collection changes require approval. Missed runs are skipped; failures appear here. If Paperless does not answer, reading is tried up to three more times. A failed write is never retried automatically.",
-  "autonomous": "Allow this schedule to use my remembered token after logout, expiry and restart until disabled.",
+  "autonomous": "Allow this schedule to use my saved token after logout, expiry and restart until disabled.",
   "autonomousActive": "Authorized to run while signed out",
   "consent": "I approve unattended writes by this rule revision, including future documents matching its filter, at the chosen recurrence. I have reviewed the operations and any clearing of values.",
   "timezone": "Time zone (IANA)",
@@ -87,6 +87,6 @@
     "copied": "Copied",
     "setup": "In Paperless, create a workflow with the “Document Added” trigger and a “Webhook” action to this address. Turn on parameters and add document_id with the value {placeholder}. Do not include the document.",
     "network": "Paperless must be able to reach PaperWrench at this address: change its beginning if they communicate differently.",
-    "session": "This rule depends on your session: after you sign out, calls have no effect. Remember a token and approve running while signed out for lasting use."
+    "session": "This rule depends on your session: after you sign out, calls have no effect. Approve running while signed out for lasting use."
   }
 }

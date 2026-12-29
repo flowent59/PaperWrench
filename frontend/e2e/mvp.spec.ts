@@ -5,6 +5,7 @@ test('compiled MVP: authenticated Explorer → preview → Job → rollback → 
   expect(process.env.PAPERWRENCH_ALLOW_LIVE_TESTS).toBe('true')
   const token = process.env.PAPERWRENCH_E2E_TOKEN ?? ''
   expect(token.length).toBeGreaterThan(10)
+  const password = 'e2e-local-password'
   const target = new URL(process.env.PAPERLESS_URL ?? '')
   expect(['127.0.0.1', 'localhost']).toContain(target.hostname)
   expect(target.port).toBe('8010')
@@ -23,10 +24,12 @@ test('compiled MVP: authenticated Explorer → preview → Job → rollback → 
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
   await page.getByLabel('Langue').selectOption('en')
   await expect(page.getByRole('heading', { name: 'Sign in to PaperWrench' })).toBeVisible()
+  await page.getByRole('button', { name: 'Create my account' }).click()
   await page.getByLabel('Paperless API token').fill(token)
+  await page.getByLabel('New PaperWrench password').fill(password)
   const loginResponse = page.waitForResponse(response =>
-    response.url().endsWith('/api/v1/auth/login') && response.request().method() === 'POST')
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    response.url().endsWith('/api/v1/auth/register') && response.request().method() === 'POST')
+  await page.getByRole('button', { name: 'Create my account' }).click()
   expect((await loginResponse).status()).toBe(200)
   await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible()
   const sessionCookie = (await page.context().cookies()).find(
@@ -257,7 +260,8 @@ test('compiled MVP: authenticated Explorer → preview → Job → rollback → 
   // The pre-login choice is only a browser fallback. The authenticated
   // Paperless user's persisted preference wins on the next session.
   await page.getByLabel('Langue').selectOption('en')
-  await page.getByLabel('Paperless API token').fill(token)
+  await page.getByLabel('Paperless username').fill(authenticated.username)
+  await page.getByLabel('PaperWrench password').fill(password)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.getByRole('navigation', { name: 'Menu principal' })).toBeVisible()
   expect((await (await app.get('/api/v1/auth/me')).json()).locale).toBe('fr')

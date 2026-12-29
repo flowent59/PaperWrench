@@ -1,4 +1,4 @@
-"""Login/logout API for per-user Paperless tokens."""
+"""Local accounts, each backed by its owner's Paperless token (ADR-0033)."""
 
 from __future__ import annotations
 
@@ -35,15 +35,14 @@ from paperwrench.errors import PaperWrenchError
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-class LoginRequest(BaseModel):
+class RegisterRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     token: SecretStr = Field(min_length=1, max_length=4096)
+    password: SecretStr = Field(min_length=12, max_length=1024)
     locale: Literal["en", "fr"] = "en"
-    remember: bool = False  # Legacy API callers retain ephemeral behavior.
-    password: SecretStr | None = Field(default=None, min_length=12, max_length=1024)
 
 
-class PasswordLoginRequest(BaseModel):
+class LoginRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     username: str = Field(min_length=1, max_length=255)
     password: SecretStr = Field(min_length=1, max_length=1024)
@@ -62,7 +61,12 @@ class SessionView(BaseModel):
     expires_at: datetime
     csrf_token: str
     locale: Literal["en", "fr"] | None
-    remembered: bool
+
+
+class OptionsView(BaseModel):
+    #: False without a master key: nobody can sign in.
+    accounts_available: bool
+    registration_open: bool
 
 
 class LocalePreference(BaseModel):
@@ -84,7 +88,6 @@ def _view(record: AuthSession, db: Session) -> SessionView:
         expires_at=record.expires_at,
         csrf_token=record.csrf_token,
         locale=_stored_locale(db, record.paperless_user_id),
-        remembered=db.get(LocalCredential, record.paperless_user_id) is not None,
     )
 
 
@@ -102,7 +105,7 @@ def _bind_owner(db: Session, record: AuthSession, settings: Settings) -> None:
 
     No data is copied or merged. The first verified login binds its existing
     owner key; later credentials for that upstream identity reuse that key.
-    The non-secret binding survives deletion of the remembered credential.
+    The non-secret binding survives deletion of the account.
     """
     if not record.identity_verified or record.upstream_user_id is None:
         return
@@ -144,7 +147,7 @@ def _save_credential(
 ) -> None:
     if not record.identity_verified:
         raise PaperWrenchError(
-            "Paperless must return a stable user ID and username to remember a token.",
+            "Paperless must return a stable user ID and username to create an account.",
             status_code=409,
             code=ErrorCode.AUTH_IDENTITY_UNSUPPORTED,
         )
@@ -191,20 +194,29 @@ def _cookie(response: Response, request: Request, settings: Settings, record: Au
     response.headers["Cache-Control"] = "no-store"
 
 
-@router.get("/options")
-def options(request: Request, response: Response) -> dict[str, bool]:
+@router.get("/options", response_model=OptionsView)
+def options(request: Request, response: Response) -> OptionsView:
     response.headers["Cache-Control"] = "no-store"
-    return {"remember_available": _vault(request).settings.credential_storage_available}
+    settings = _vault(request).settings
+    return OptionsView(
+        accounts_available=settings.credential_storage_available,
+        registration_open=settings.allow_registration,
+    )
 
 
-@router.post("/login", response_model=SessionView)
-async def login(
-    body: LoginRequest,
+@router.post("/register", response_model=SessionView)
+async def register(
+    body: RegisterRequest,
     request: Request,
     response: Response,
     settings: Settings = Depends(get_settings),
     db: Session = Depends(get_db),
 ) -> SessionView:
+    """Create the account of the token's owner, or give them back the one they have.
+
+    A valid Paperless token proves who is asking, so it also replaces a forgotten
+    password. That stays possible while registration is closed.
+    """
     _throttle(request)
     if not settings.paperless_login_configured:
         raise PaperWrenchError(
@@ -213,23 +225,20 @@ async def login(
             code=ErrorCode.PAPERLESS_NOT_CONFIGURED,
         )
     vault = _vault(request)
-    if body.remember:
-        vault.require_available()
-        if body.password is None:
-            raise PaperWrenchError(
-                "A local password is required to remember a token.",
-                status_code=422,
-                code=ErrorCode.VALIDATION_ERROR,
-            )
+    vault.require_available()
     token = body.token.get_secret_value().strip()
     record = await request.app.state.sessions.create(token)
     try:
-        password_hash = None
-        if body.remember and body.password is not None:
-            password_hash = await vault.hash_password(body.password.get_secret_value())
+        password_hash = await vault.hash_password(body.password.get_secret_value())
         _bind_owner(db, record, settings)
-        if password_hash is not None:
-            _save_credential(db, record, token, password_hash, vault)
+        if (not settings.allow_registration
+                and db.get(LocalCredential, record.paperless_user_id) is None):
+            raise PaperWrenchError(
+                "Account creation is closed on this server.",
+                status_code=403,
+                code=ErrorCode.AUTH_REGISTRATION_CLOSED,
+            )
+        _save_credential(db, record, token, password_hash, vault)
         if _stored_locale(db, record.paperless_user_id) is None:
             db.add(UserPreference(owner_id=record.paperless_user_id, locale=body.locale))
         db.commit()
@@ -237,18 +246,17 @@ async def login(
         db.rollback()
         await request.app.state.sessions.delete(record.session_id)
         raise
-    if body.remember:
-        await request.app.state.sessions.delete_owner(
-            record.paperless_user_id, except_id=record.session_id
-        )
+    await request.app.state.sessions.delete_owner(
+        record.paperless_user_id, except_id=record.session_id
+    )
     await request.app.state.sessions.delete(request.cookies.get(SESSION_COOKIE))
     _cookie(response, request, settings, record)
     return _view(record, db)
 
 
-@router.post("/password-login", response_model=SessionView)
-async def password_login(
-    body: PasswordLoginRequest,
+@router.post("/login", response_model=SessionView)
+async def login(
+    body: LoginRequest,
     request: Request,
     response: Response,
     settings: Settings = Depends(get_settings),

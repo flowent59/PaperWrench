@@ -151,7 +151,11 @@ class Settings(BaseSettings):
         validation_alias="PAPERWRENCH_WEBHOOKS",
         description="Allow notifications to user-chosen addresses and secret rule addresses.",
     )
-    remember_tokens: bool = Field(default=True, validation_alias="PAPERWRENCH_REMEMBER_TOKENS")
+    allow_registration: bool = Field(
+        default=True,
+        validation_alias="PAPERWRENCH_ALLOW_REGISTRATION",
+        description="Let people without an account create one (ADR-0033).",
+    )
     credential_key: SecretStr = Field(
         default=SecretStr(""), validation_alias="PAPERWRENCH_CREDENTIAL_KEY"
     )
@@ -288,7 +292,8 @@ class Settings(BaseSettings):
 
     @property
     def credential_storage_available(self) -> bool:
-        return self.remember_tokens and bool(self.credential_key.get_secret_value())
+        """Local accounts, the only way to sign in, need the master key."""
+        return bool(self.credential_key.get_secret_value())
 
     @field_validator("auto_resume_jobs")
     @classmethod

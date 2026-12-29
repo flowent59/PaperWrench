@@ -67,9 +67,9 @@ M5 exposes immediate, explicit single-document edits in the Inspector.
   a document's history lists only changes made through PaperWrench.
 - **No automatic write retries.** After an uncertain outcome, reload and inspect
   before deciding whether to make another edit.
-- **The token stays in the backend.** Optional local accounts store it encrypted
+- **The token stays in the backend.** Local accounts store it encrypted
   with a separate operator key. It is never logged or returned to the browser.
-  See [how to enable saved-token sign-in](docs/deployment.md#enable-saved-token-sign-in).
+  See [how to set the accounts key](docs/deployment.md#accounts-key).
   Paperless permissions remain authoritative.
 
 See [ADR-0012](docs/decisions/0012-inspector-coordinated-writes-and-external-race.md)
@@ -83,7 +83,7 @@ See [ADR-0014](docs/decisions/0014-durable-jobs-and-write-provenance.md).
 
 See the [latest GitHub Release](https://github.com/flowent59/PaperWrench/releases/latest)
 for the current version; the reference Compose files pin that version. Releases since the 0.1.0 MVP added
-per-user accounts with optional encrypted saved credentials, English/French UI,
+per-user local accounts with encrypted credentials, English/French UI,
 dynamic collections and saved Explorer views, analytics, selected-document
 rollback, and scheduled reusable rules. See the [changelog](CHANGELOG.md),
 [installation/upgrade/backup guide](docs/deployment.md) and
