@@ -219,7 +219,7 @@ async def compare_group(
     correspondents = {item.id: item.name for item in await registry.all_correspondents()}
     types = {item.id: item.name for item in await registry.all_document_types()}
     ids = _members(db, scan_id, group_key, MAX_GROUP)
-    visible = await scans.read_visible(client, ids)
+    visible = await scans.read_visible(client, ids, one_by_one=True)
 
     def named(names: dict[int, str], item: int | None) -> NamedReference | None:
         return None if item is None else NamedReference(id=item, name=names.get(item))

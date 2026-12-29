@@ -30,14 +30,13 @@ from paperwrench.db.models import CollectionDocument
 from paperwrench.db.models import CollectionKind
 from paperwrench.db.session import get_db
 from paperwrench.errors import ErrorCode
-from paperwrench.errors import PaperlessForbiddenError
 from paperwrench.errors import PaperWrenchError
 from paperwrench.filters import FilterSet
 from paperwrench.filters import build_catalog
 from paperwrench.filters import validate_and_compile
 from paperwrench.paperless import MetadataRegistry
 from paperwrench.paperless import PaperlessClient
-from paperwrench.paperless import PaperlessNotFoundError
+from paperwrench.scans.service import read_visible
 
 router = APIRouter(prefix="/collections", tags=["collections"])
 
@@ -178,15 +177,12 @@ def _commit(db: Session) -> None:
 
 
 async def _check_visible(ids: list[int], client: PaperlessClient) -> None:
-    for document_id in ids:
-        try:
-            await client.get_document(document_id)
-        except (PaperlessNotFoundError, PaperlessForbiddenError) as exc:
-            raise PaperWrenchError(
-                "One or more documents are unavailable.",
-                status_code=422,
-                code=ErrorCode.VALIDATION_ERROR,
-            ) from exc
+    if len(await read_visible(client, ids)) != len(set(ids)):
+        raise PaperWrenchError(
+            "One or more documents are unavailable.",
+            status_code=422,
+            code=ErrorCode.VALIDATION_ERROR,
+        )
 
 
 async def _dynamic_page(
@@ -409,10 +405,10 @@ async def list_members(
         .offset((page - 1) * page_size)
     ).all()
     items: list[MemberView] = []
+    visible = await read_visible(client, ids)
     for member_id in ids:
-        try:
-            document = await client.get_document(member_id)
-        except (PaperlessNotFoundError, PaperlessForbiddenError):
+        document = visible.get(member_id)
+        if document is None:
             items.append(MemberView(document_id=member_id, document=None, available=False))
             continue
         items.append(

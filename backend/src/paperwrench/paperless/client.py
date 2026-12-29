@@ -21,11 +21,13 @@ Behaviours encoded here that were VERIFIED_LIVE against Paperless-ngx 3.1.2:
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json as json_module
 import types
 from collections.abc import AsyncGenerator
 from collections.abc import Callable
+from collections.abc import Sequence
 from copy import deepcopy
 from typing import Any
 from typing import NoReturn
@@ -36,6 +38,7 @@ from urllib.parse import urlsplit
 import httpx
 import structlog
 from pydantic import SecretStr
+from pydantic import ValidationError
 
 from paperwrench.config import Settings
 from paperwrench.errors import ErrorCode
@@ -86,6 +89,16 @@ PROBE_PATH = "/api/documents/"
 # StandardPagination in 3.1.2 accepts page_size up to 100000. We stay far
 # below that: the point of paginating is to avoid huge responses.
 MAX_PAGE_SIZE = 250
+
+#: Explicit documents per list request: long enough to be quick, short enough for a URL.
+BATCH_SIZE = 100
+
+#: What :class:`Document` reads from a list. ``duplicate_documents`` exists only
+#: on a single document.
+TEXT_FIELDS = ",".join(
+    name for name in Document.model_fields if name != "duplicate_documents"
+)
+LIST_FIELDS = ",".join(name for name in TEXT_FIELDS.split(",") if name != "content")
 
 
 def _redact(url: str) -> str:
@@ -493,14 +506,58 @@ class PaperlessClient:
         return Document.model_validate(response.json())
 
     async def list_documents(
-        self, *, params: dict[str, Any] | None = None, page: int = 1, page_size: int | None = None
+        self, *, params: dict[str, Any] | None = None, page: int = 1,
+        page_size: int | None = None, text: bool = False,
     ) -> Page[Document]:
-        """One page of documents. Use :meth:`iter_documents` to walk them all."""
+        """One page of documents. Use :meth:`iter_documents` to walk them all.
+
+        The extracted text is most of a response and few callers read it, so it
+        must be asked for with ``text``. Without it ``Document.content`` is None.
+        """
         size = min(page_size or self._settings.default_page_size, MAX_PAGE_SIZE)
-        payload = await self._get_page(
-            "/api/documents/", {**(params or {}), "page": page, "page_size": size}
-        )
+        payload = await self._get_page("/api/documents/", {
+            **(params or {}), "page": page, "page_size": size,
+            "fields": TEXT_FIELDS if text else LIST_FIELDS,
+        })
         return Page[Document].model_validate(payload)
+
+    async def read_documents(
+        self, document_ids: Sequence[int], *, text: bool, one_by_one: bool = False
+    ) -> dict[int, Document | PaperlessNotFoundError | PaperlessForbiddenError | ValidationError]:
+        """Current state of explicit documents, or why one of them cannot be read.
+
+        A list request answers for a whole batch but silently leaves out what is
+        deleted or not visible. Only those are asked again, one by one, so each
+        keeps its own reason. Any other failure concerns every document: it raises.
+        """
+        wanted = list(dict.fromkeys(document_ids))
+        found: dict[
+            int, Document | PaperlessNotFoundError | PaperlessForbiddenError | ValidationError
+        ] = {}
+        for start in range(0, len(wanted), BATCH_SIZE):
+            batch = wanted[start:start + BATCH_SIZE]
+            if one_by_one or len(batch) == 1:
+                break
+            try:
+                page = await self.list_documents(
+                    params={"id__in": ",".join(map(str, batch))}, page_size=BATCH_SIZE, text=text
+                )
+            except ValidationError:
+                # One unreadable document must not hide the others.
+                continue
+            found.update((item.id, item) for item in page.results if item.id in batch)
+
+        gate = asyncio.Semaphore(4)
+
+        async def read(document_id: int) -> None:
+            async with gate:
+                try:
+                    found[document_id] = await self.get_document(document_id)
+                except (PaperlessNotFoundError, PaperlessForbiddenError, ValidationError) as exc:
+                    found[document_id] = exc
+
+        await asyncio.gather(*(read(item) for item in wanted if item not in found))
+        return {document_id: found[document_id] for document_id in wanted}
 
     async def count_documents(self, *, params: dict[str, Any] | None = None) -> int:
         """How many documents match ``params``, without fetching them.
@@ -519,7 +576,7 @@ class PaperlessClient:
         worth one document of payload.)
         """
         payload = await self._get_page(
-            "/api/documents/", {**(params or {}), "page": 1, "page_size": 1}
+            "/api/documents/", {**(params or {}), "page": 1, "page_size": 1, "fields": "id"}
         )
         return int(payload.get("count", 0))
 

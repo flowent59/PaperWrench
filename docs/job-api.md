@@ -128,7 +128,8 @@ transport loss/5xx/unexpected response or failed readback after send is ambiguou
 Document revisions are conservative: any normalized document change (including
 modified time, permissions, source values and neighbours) prevents a write,
 unless all affected fields already equal their reviewed targets: then no PATCH
-is sent. Catalogue changes also conflict. Fresh M6 evaluation must still agree
+is sent. Catalogue changes also conflict; targets of a Job share the custom field
+definitions for five seconds, and the first target always reads them. Fresh M6 evaluation must still agree
 with preview. Paperless's external GET/PATCH race remains (ADR-0012).
 
 History uses indexed filters and offset pagination; deep pages incur offset

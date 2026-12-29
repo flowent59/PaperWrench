@@ -16,7 +16,6 @@ from pydantic import BaseModel
 from pydantic import ConfigDict
 from pydantic import Field
 from pydantic import StringConstraints
-from pydantic import ValidationError
 from pydantic import model_validator
 from sqlalchemy import select
 from sqlalchemy import update
@@ -33,7 +32,6 @@ from paperwrench.db.models import ExtractionTemplate
 from paperwrench.db.session import get_db
 from paperwrench.errors import ErrorCode
 from paperwrench.errors import NotFoundError
-from paperwrench.errors import PaperlessForbiddenError
 from paperwrench.errors import PaperWrenchError
 from paperwrench.extraction import extract
 from paperwrench.extraction.model import ExtractionErrorCode
@@ -42,7 +40,6 @@ from paperwrench.extraction.model import ExtractionStatus
 from paperwrench.filters.model import DatasetPageRequest
 from paperwrench.paperless import MetadataRegistry
 from paperwrench.paperless import PaperlessClient
-from paperwrench.paperless.errors import PaperlessNotFoundError
 from paperwrench.paperless.models import CustomField
 from paperwrench.paperless.models import Document
 from paperwrench.transformations import evaluate
@@ -263,10 +260,9 @@ async def test_extraction(
     definitions = await _check(data.operation, registry)
     if isinstance(data.targets, ExplicitTargets):
         items = []
-        for document_id in data.targets.document_ids[:SAMPLE_SIZE]:
-            try:
-                document = await client.get_document(document_id)
-            except (PaperlessNotFoundError, PaperlessForbiddenError, ValidationError):
+        found = await client.read_documents(data.targets.document_ids[:SAMPLE_SIZE], text=True)
+        for document_id, document in found.items():
+            if not isinstance(document, Document):
                 items.append(SampleDocument(document_id=document_id, status="unavailable"))
                 continue
             items.append(_sample(document, data.operation, definitions))
@@ -274,7 +270,7 @@ async def test_extraction(
     params = await build_query_params(
         DatasetPageRequest(**data.targets.query.model_dump()), registry=registry
     )
-    page = await client.list_documents(params=params, page_size=SAMPLE_SIZE)
+    page = await client.list_documents(params=params, page_size=SAMPLE_SIZE, text=True)
     return SampleResult(
         total=page.count,
         items=[_sample(document, data.operation, definitions) for document in page.results],

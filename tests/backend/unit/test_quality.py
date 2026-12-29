@@ -213,6 +213,10 @@ def test_explicit_ids_skip_deleted_and_forbidden_without_leaking_details(
     respx.get(f"{BASE}/api/documents/3/").mock(
         return_value=Response(403, json={"detail": "private"})
     )
+    # The list leaves out what this user cannot see, without saying why.
+    respx.get(f"{BASE}/api/documents/", params__contains={"id__in": "1,2,3"}).mock(
+        return_value=Response(200, json={"count": 1, "next": None, "results": [doc(1)]})
+    )
     response = client.post("/api/v1/documents/by-ids", json={"document_ids": [1, 2, 3]})
     assert response.status_code == 200, response.text
     assert [item["id"] for item in response.json()["items"]] == [1]

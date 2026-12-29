@@ -35,7 +35,8 @@ streaming database cursor. API pages are bounded to 25/50/100/250 documents;
 the UI uses 25 and server-side status filtering.
 
 M7 limits are 100,000 targets, 128 MiB of serialized result data, 300 seconds
-per build, one active builder and four retained previews. These are explicit
+per build, one active builder and four retained previews (since #154: one builder per user,
+four at once, and only unconfirmed previews count). These are explicit
 guardrails, not tested capacity guarantees. Exceeding any limit fails the whole
 preview and removes its staging; no truncated success/token is returned.
 SQLite indexes, pages and journal add disk overhead beyond the JSON byte limit.

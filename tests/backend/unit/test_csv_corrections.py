@@ -464,10 +464,10 @@ def test_the_upload_is_bounded_while_it_is_read(
     assert client.delete("/api/v1/corrections/exports/nope").status_code == 404
 
 
-async def test_one_import_at_a_time_builds_a_preview(harness: Harness) -> None:  # noqa: F811
+async def test_a_second_import_waits_for_the_first(harness: Harness) -> None:  # noqa: F811
     rows = await exported(harness)
     rows[1][3] = "Corrected"
     results = await asyncio.gather(
-        imported(harness, rows), imported(harness, rows), return_exceptions=True
+        imported(harness, rows), imported(harness, rows)
     )
-    assert sum(isinstance(result, ImportReport) for result in results) == 1
+    assert all(result.preview is not None for result in results)

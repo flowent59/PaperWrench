@@ -331,7 +331,7 @@ async def preview_rule(
 
 async def build_rule_preview(
     rule_id: int, service: PreviewService, client: PaperlessClient,
-    registry: MetadataRegistry, owner_id: int,
+    registry: MetadataRegistry, owner_id: int, *, scheduled: bool = False,
 ) -> RuleCreatedPreview:
     with session_scope() as db:
         row = _row(db, rule_id, owner_id)
@@ -339,7 +339,9 @@ async def build_rule_preview(
         definition = RuleDefinition.model_validate_json(row.definition_json)
         spec = _spec(db, definition, owner_id)
     await _validate_spec(spec, registry)
-    result = await service.create(spec, client, registry, owner_id=owner_id)
+    result = await service.create(
+        spec, client, registry, owner_id=owner_id, scheduled=scheduled
+    )
     with session_scope() as db:
         row = _row(db, rule_id, owner_id)
         if row.revision != revision:

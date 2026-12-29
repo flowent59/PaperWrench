@@ -166,6 +166,14 @@ class Transformation(BaseModel):
     targets: Targets
     operations: list[Operation] = Field(min_length=1, max_length=100)
 
+    @property
+    def reads_text(self) -> bool:
+        """An operation needs the extracted text, which lists leave out by default."""
+        return any(
+            isinstance(operation, ExtractOperation) and operation.source == "content"
+            for operation in self.operations
+        )
+
     @model_validator(mode="after")
     def unique_fields(self) -> Transformation:
         keys = [operation.field.key for operation in self.operations]

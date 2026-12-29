@@ -6,9 +6,9 @@ page leaves the scan unfinished, and advancing it again resumes at the next page
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import json
+from collections.abc import Sequence
 from datetime import timedelta
 from time import monotonic
 from typing import Any
@@ -31,7 +31,6 @@ from paperwrench.db.models import QualityScanEntry
 from paperwrench.db.session import session_scope
 from paperwrench.errors import ErrorCode
 from paperwrench.errors import NotFoundError
-from paperwrench.errors import PaperlessForbiddenError
 from paperwrench.errors import PaperWrenchError
 from paperwrench.filters.model import DatasetPageRequest
 from paperwrench.paperless import MetadataRegistry
@@ -263,16 +262,16 @@ async def advance(
         return view(owned(session, scan_id, owner_id))
 
 
-async def read_visible(client: PaperlessClient, document_ids: list[int]) -> dict[int, Document]:
-    """Current state of the documents this user may still open. Others are left out."""
-    gate = asyncio.Semaphore(4)
+async def read_visible(
+    client: PaperlessClient, document_ids: Sequence[int], *,
+    text: bool = False, one_by_one: bool = False,
+) -> dict[int, Document]:
+    """Current state of the documents this user may still open. Others are left out.
 
-    async def read(document_id: int) -> Document | None:
-        async with gate:
-            try:
-                return await client.get_document(document_id)
-            except (PaperlessNotFoundError, PaperlessForbiddenError):
-                return None
-
-    found = await asyncio.gather(*(read(item) for item in dict.fromkeys(document_ids)))
-    return {document.id: document for document in found if document is not None}
+    ``one_by_one`` also tells which documents Paperless holds with the same file.
+    """
+    found = await client.read_documents(document_ids, text=text, one_by_one=one_by_one)
+    invalid = next((item for item in found.values() if isinstance(item, ValidationError)), None)
+    if invalid is not None:
+        raise invalid
+    return {key: item for key, item in found.items() if isinstance(item, Document)}

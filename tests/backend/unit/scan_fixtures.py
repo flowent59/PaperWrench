@@ -60,6 +60,13 @@ class Library:
         respx.get(url__regex=rf"{BASE}(?P<pk>\d+)/$").mock(side_effect=self._read)
 
     def _list(self, request: httpx.Request) -> httpx.Response:
+        assert "content" not in request.url.params["fields"].split(",")
+        if wanted := request.url.params.get("id__in"):
+            found = [
+                self.documents[key] for key in map(int, wanted.split(","))
+                if key in self.documents and key not in self.hidden
+            ]
+            return httpx.Response(200, json={"count": len(found), "next": None, "results": found})
         assert request.url.params["ordering"] == "added"
         page = int(request.url.params["page"])
         self.pages.append(page)

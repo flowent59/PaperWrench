@@ -64,7 +64,9 @@ class RetryRows:
         for start in range(0, len(self.document_ids), PAGE_SIZE):
             batch = self.document_ids[start:start + PAGE_SIZE]
             specs = self._specs(batch)
-            documents = await read_visible(self.client, batch)
+            documents = await read_visible(
+                self.client, batch, text=any(spec.reads_text for spec in specs.values())
+            )
             rows = []
             for document_id in batch:
                 document = documents.get(document_id)
