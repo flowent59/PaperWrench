@@ -6,7 +6,9 @@ import asyncio
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
+from dataclasses import field
 from datetime import datetime
+from time import monotonic
 from typing import Any
 from typing import Literal
 
@@ -47,6 +49,7 @@ from paperwrench.paperless import MetadataRegistry
 from paperwrench.paperless import PaperlessClient
 from paperwrench.paperless.errors import PaperlessConflictError
 from paperwrench.paperless.errors import PaperlessNotFoundError
+from paperwrench.paperless.models import CustomField
 from paperwrench.paperless.models import Document
 from paperwrench.paperless.models import MetadataKind
 from paperwrench.paperless.mutations import MutationPlan
@@ -72,6 +75,9 @@ SUSPENDING = frozenset({
 })
 #: A proxy answering for a stopped Paperless, or a server refusing more requests.
 UNAVAILABLE_STATUS = (429, 502, 503, 504)
+
+#: Targets of a running job share the custom field definitions this long.
+DEFINITIONS_SECONDS = 5.0
 
 RETRY_SECONDS = 1.0
 MAX_RETRY_SECONDS = 30.0
@@ -106,6 +112,13 @@ class Outcome:
     status: TargetStatus
     result: MutationResult | None = None
     error: Exception | None = None
+
+
+@dataclass
+class _Definitions:
+    read_at: float
+    fields: dict[int, CustomField] | None = None
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
 
 #: Jobs a restart leaves with work to settle.
@@ -222,6 +235,7 @@ class JobEngine:
         self.stopped = False
         self.wake = asyncio.Event()
         self.workers: list[asyncio.Task[None]] = []
+        self._definitions: dict[int, _Definitions] = {}
         self._faulted = False
         #: Targets a coroutine of this process is handling right now.
         self._active: set[tuple[int, int]] = set()
@@ -626,6 +640,27 @@ class JobEngine:
         finally:
             self._active.discard((job_id, document_id))
 
+    async def _definitions_for(
+        self, job_id: int, registry: MetadataRegistry
+    ) -> dict[int, CustomField]:
+        """Custom fields as Paperless defines them now, shared by nearby targets.
+
+        The first target of a job always reads them, whatever the preview cached.
+        """
+        now = monotonic()
+        for other in [
+            key for key, held in self._definitions.items()
+            if held.read_at < now - DEFINITIONS_SECONDS and not held.lock.locked()
+        ]:
+            del self._definitions[other]
+        held = self._definitions.setdefault(job_id, _Definitions(read_at=now))
+        async with held.lock:
+            if held.fields is None or monotonic() - held.read_at > DEFINITIONS_SECONDS:
+                await registry.refresh(MetadataKind.CUSTOM_FIELD)
+                held.fields = {field.id: field for field in await registry.all_custom_fields()}
+                held.read_at = monotonic()
+            return held.fields
+
     async def _execute(self, job_id: int, document_id: int) -> Outcome:
         sent = False
         acknowledged = False
@@ -659,8 +694,7 @@ class JobEngine:
                 )
                 assert spec is not None
                 race_ack = job.acknowledge_external_race
-            await registry.refresh(MetadataKind.CUSTOM_FIELD)
-            definitions = {field.id: field for field in await registry.all_custom_fields()}
+            definitions = await self._definitions_for(job_id, registry)
             if catalog_revision(list(definitions.values())) != staged.catalog_revision:
                 raise PaperlessConflictError("Metadata changed since preview.")
 

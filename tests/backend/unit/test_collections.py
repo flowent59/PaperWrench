@@ -37,6 +37,15 @@ def test_collection_crud_pagination_persistence_and_missing(client: TestClient) 
         return Response(200, json=document(document_id), headers=HEADERS)
 
     reads = respx.get(url__regex=rf"{BASE}/api/documents/\d+/").mock(side_effect=read)
+
+    def read_batch(request: Request) -> Response:
+        found = [
+            document(item) for item in map(int, request.url.params["id__in"].split(","))
+            if item not in hidden
+        ]
+        return Response(200, json={"count": len(found), "next": None, "results": found})
+
+    batches = respx.get(f"{BASE}/api/documents/").mock(side_effect=read_batch)
     respx.get(f"{BASE}/api/custom_fields/").mock(return_value=Response(
         200, json={"count": 0, "next": None, "previous": None, "results": []}, headers=HEADERS))
     created = client.post("/api/v1/collections", json={
@@ -62,7 +71,8 @@ def test_collection_crud_pagination_persistence_and_missing(client: TestClient) 
         (1, True), (2, False),
     ]
     assert page.json()["items"][1]["document"] is None
-    assert reads.call_count == 6  # 3 create + 1 new ID + one page (2)
+    assert batches.call_count == 2  # The creation, then one page.
+    assert reads.call_count == 2  # The only new ID, then the one the page left out.
     assert [item["document_id"] for item in client.get(
         f"/api/v1/collections/{collection_id}/documents?page=2&page_size=2"
     ).json()["items"]] == [3, 4]

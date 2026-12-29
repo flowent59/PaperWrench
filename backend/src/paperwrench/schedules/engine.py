@@ -229,7 +229,7 @@ class ScheduleEngine:
                 if spec.model_dump_json() != approved_spec:
                     raise stale("Collection changed; a new approval is required.")
             result = await build_rule_preview(
-                rule_id, self.previews, client, registry, owner_id,
+                rule_id, self.previews, client, registry, owner_id, scheduled=True,
             )
             preview_id = result.id
             if result.transformation.model_dump_json() != approved_spec or result.errors:

@@ -152,6 +152,13 @@ browsable schema view), so it is unusable as a health probe. The client probes
 `follow_redirects=False` so that an unexpected redirect surfaces as an error
 rather than silently landing somewhere else.
 
+**`VERIFIED_LIVE` (3.6.3)** — `fields=id,title,…` limits a list to those keys. The
+extracted text is most of a response: 163 KB for 15 documents with it, 5 KB without.
+`id__in=1,2,3` reads explicit documents; deleted or invisible ones are left out
+without an error, so PaperWrench asks for those alone to learn the reason.
+`user_can_change` and `deleted_at` are present in both cases, `duplicate_documents`
+only on a single document.
+
 ---
 
 ## 4. Pagination

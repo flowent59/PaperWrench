@@ -174,6 +174,7 @@ async def test_large_target_documents_release_prior_pages(
 async def test_cancellation_removes_staging_and_releases_builder(
     settings: Settings,
     session: Session,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     reached = asyncio.Event()
 
@@ -190,6 +191,7 @@ async def test_cancellation_removes_staging_and_releases_builder(
         client = PaperlessClient(settings, http_client=http)
         previews = PreviewService()
         registry = MetadataRegistry(client)
+        monkeypatch.setattr(service, "QUEUE_SECONDS", 0.01)
         task = asyncio.create_task(previews.create(spec(), client, registry))
         await reached.wait()
         with pytest.raises(PaperWrenchError, match="already building"):
@@ -197,7 +199,7 @@ async def test_cancellation_removes_staging_and_releases_builder(
         task.cancel()
         with pytest.raises(asyncio.CancelledError):
             await task
-        assert not previews._building
+        assert not previews._owners
         with session_scope() as db:
             assert db.scalar(select(func.count()).select_from(Preview)) == 0
 
@@ -220,6 +222,6 @@ async def test_build_timeout_cleans_up(
         previews = PreviewService()
         with pytest.raises(PaperWrenchError, match="build limit"):
             await previews.create(spec(), client, MetadataRegistry(client))
-        assert not previews._building
+        assert not previews._owners
         with session_scope() as db:
             assert db.scalar(select(func.count()).select_from(Preview)) == 0

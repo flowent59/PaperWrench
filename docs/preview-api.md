@@ -45,9 +45,11 @@ operation would change a field. Confirmation is unavailable when errors exist
 or nothing would change.
 
 Bounds: 100,000 targets, 100 operations from M6, 100 upstream documents/page,
-128 MiB result JSON, 300 seconds/build, one active builder, four retained
-previews, 30-minute TTL from start. Limit failures use 422 `VALIDATION_ERROR`;
-another active builder uses 409 `CONFLICT`. The UI never truncates silently.
+128 MiB result JSON, 300 seconds/build, four builds at once and one per user, four
+unconfirmed previews per user, 30-minute TTL from start. Limit failures use 422
+`VALIDATION_ERROR`. A second build by the same user waits ten seconds for the
+first, then answers 409 `CONFLICT`. A scheduled rule waits up to five minutes and
+does not count against its owner's four previews. The UI never truncates silently.
 
 ## Read the same preview
 

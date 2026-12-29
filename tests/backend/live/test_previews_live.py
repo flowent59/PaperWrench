@@ -67,6 +67,8 @@ async def test_golden_dataset_count_list_preview_and_unchanged_documents(
             page_size=2,
         )
     }
+    # Lists leave the extracted text out; a single document carries it.
+    originals = {key: await live_client.get_document(key) for key in before}
     assert live_client.paperless_version == live_paperless_version
     assert count == len(before) >= 17
     assert all(document.document_type == document_type.id for document in before.values())
@@ -129,6 +131,6 @@ async def test_golden_dataset_count_list_preview_and_unchanged_documents(
         )
     }
     assert before == after
-    for document_id, original in before.items():
+    for document_id, original in originals.items():
         assert await live_client.get_document(document_id) == original
     assert methods and set(methods) == {"GET"}

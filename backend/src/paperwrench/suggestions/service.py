@@ -124,14 +124,16 @@ class SuggestionService:
         await _definitions(request.field_ids, registry)
         if isinstance(request.targets, ExplicitTargets):
             wanted = request.targets.document_ids[:EXAMINED]
-            found = await read_visible(client, wanted)
+            found = await read_visible(client, wanted, text=True)
             total, documents = len(request.targets.document_ids), list(found.values())
             examined = len(wanted)
         else:
             params = await build_query_params(
                 DatasetPageRequest(**request.targets.query.model_dump()), registry=registry
             )
-            page = await client.list_documents(params=params, page_size=EXAMINED)
+            page = await client.list_documents(
+                params=params, page_size=EXAMINED, text=True
+            )
             total, documents, examined = page.count, page.results, len(page.results)
         items: list[Candidate] = []
         for document in documents:

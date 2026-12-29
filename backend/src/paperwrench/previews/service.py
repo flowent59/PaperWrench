@@ -12,6 +12,7 @@ import hmac
 import json
 import secrets
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import timedelta
 from typing import Any
 from typing import Protocol
@@ -45,11 +46,13 @@ from paperwrench.paperless.models import CustomField
 from paperwrench.paperless.models import Document
 from paperwrench.paperless.models import MetadataKind
 from paperwrench.paperless.mutations import revision
+from paperwrench.previews.model import MAX_BUILDS
 from paperwrench.previews.model import MAX_BYTES
 from paperwrench.previews.model import MAX_DOCUMENTS
 from paperwrench.previews.model import MAX_PREVIEWS
 from paperwrench.previews.model import PAGE_SIZE
 from paperwrench.previews.model import PREVIEW_VERSION
+from paperwrench.previews.model import QUEUE_SECONDS
 from paperwrench.previews.model import TIMEOUT_SECONDS
 from paperwrench.previews.model import TTL_SECONDS
 from paperwrench.previews.model import ConfirmPreview
@@ -160,6 +163,27 @@ def _error_row(document_id: int, code: str, message: str) -> PreviewRow:
     )
 
 
+def _read_row(
+    document_id: int,
+    found: Document | PaperlessNotFoundError | PaperlessForbiddenError | ValidationError,
+    spec: Transformation,
+    fields: dict[int, CustomField],
+) -> PreviewRow:
+    if isinstance(found, PaperlessNotFoundError):
+        return _error_row(
+            document_id,
+            "DOCUMENT_UNAVAILABLE",
+            "Document is missing or invisible to this credential.",
+        )
+    if isinstance(found, PaperlessForbiddenError):
+        return _error_row(document_id, "DOCUMENT_FORBIDDEN", "Document access was refused.")
+    if isinstance(found, ValidationError):
+        return _error_row(document_id, "DOCUMENT_INVALID", "Document response is invalid.")
+    if found.id != document_id:
+        raise stale("Paperless returned a different document ID.")
+    return _row(found, spec, fields)
+
+
 class RowSource(Protocol):
     """Rows that carry their own operations instead of sharing one transformation."""
 
@@ -181,10 +205,38 @@ class RowSource(Protocol):
 
 
 class PreviewService:
-    """One active builder; four staged previews maximum in the single instance."""
+    """One build at a time per owner, four at once, four staged previews per owner."""
 
     def __init__(self) -> None:
-        self._building = False
+        self._owners: dict[int | None, tuple[asyncio.Lock, int]] = {}
+        self._capacity = asyncio.Semaphore(MAX_BUILDS)
+
+    @asynccontextmanager
+    async def _turn(self, owner_id: int | None, wait: float) -> AsyncIterator[None]:
+        """Queue behind this owner's own build only. Entries include those waiting."""
+        lock, users = self._owners.get(owner_id, (asyncio.Lock(), 0))
+        self._owners[owner_id] = (lock, users + 1)
+        try:
+            try:
+                async with asyncio.timeout(wait):
+                    await lock.acquire()
+            except TimeoutError as exc:
+                raise PaperWrenchError(
+                    "A preview is already building; try again later.",
+                    status_code=409,
+                    code=ErrorCode.CONFLICT,
+                ) from exc
+            try:
+                async with self._capacity:
+                    yield
+            finally:
+                lock.release()
+        finally:
+            lock, users = self._owners[owner_id]
+            if users == 1:
+                del self._owners[owner_id]
+            else:
+                self._owners[owner_id] = (lock, users - 1)
 
     async def create(
         self,
@@ -195,23 +247,39 @@ class PreviewService:
         rollback_document_ids: list[int] | None = None,
         owner_id: int | None = None,
         source: RowSource | None = None,
+        scheduled: bool = False,
     ) -> CreatedPreview:
+        """Build and stage a preview.
+
+        A person waits a few seconds for their previous build. A ``scheduled`` one
+        waits for its turn and does not count against the previews they keep.
+        """
         if spec is not None:
             with session_scope() as session:
                 verify_origins(session, spec, owner_id)
-        if self._building:
-            raise PaperWrenchError(
-                "A preview is already building; try again later.",
-                status_code=409,
-                code=ErrorCode.CONFLICT,
+        async with self._turn(owner_id, TIMEOUT_SECONDS if scheduled else QUEUE_SECONDS):
+            return await self._create(
+                spec, client, registry, rollback_of_job_id, owner_id,
+                rollback_document_ids, source, scheduled,
             )
-        self._building = True
+
+    async def _create(
+        self,
+        spec: Transformation | None,
+        client: PaperlessClient,
+        registry: MetadataRegistry,
+        rollback_of_job_id: int | None,
+        owner_id: int | None,
+        rollback_document_ids: list[int] | None,
+        source: RowSource | None,
+        scheduled: bool,
+    ) -> CreatedPreview:
         preview_id = uuid4().hex
         try:
             async with asyncio.timeout(TIMEOUT_SECONDS):
                 return await self._build(
                     preview_id, spec, client, registry, rollback_of_job_id, owner_id,
-                    rollback_document_ids, source,
+                    rollback_document_ids, source, scheduled,
                 )
         except BaseException as exc:
             with session_scope() as session:
@@ -221,8 +289,6 @@ class PreviewService:
                     "Preview exceeded the 300 second build limit; narrow the selection."
                 ) from exc
             raise
-        finally:
-            self._building = False
 
     async def _build(
         self,
@@ -234,6 +300,7 @@ class PreviewService:
         owner_id: int | None = None,
         rollback_document_ids: list[int] | None = None,
         source: RowSource | None = None,
+        scheduled: bool = False,
     ) -> CreatedPreview:
         # The existing query adapter is re-used verbatim. Import after router
         # assembly to avoid the api.v1 package's eager router imports.
@@ -241,14 +308,13 @@ class PreviewService:
 
         cleanup()
         with session_scope() as session:
-            if (
-                session.scalar(
-                    select(func.count())
-                    .select_from(Preview)
-                    .where(Preview.owner_id == owner_id)
-                )
-                or 0
-            ) >= MAX_PREVIEWS:
+            # A confirmed preview already became a job; its rows only wait for expiry.
+            retained = session.scalar(
+                select(func.count())
+                .select_from(Preview)
+                .where(Preview.owner_id == owner_id, Preview.confirmed.is_(False))
+            ) or 0
+            if not scheduled and retained >= MAX_PREVIEWS:
                 raise limit("Four previews are retained; discard one or wait for expiry.")
         if (spec is not None and spec.targets.source == "ids"
                 and len(spec.targets.document_ids) > MAX_DOCUMENTS):
@@ -374,32 +440,12 @@ class PreviewService:
             matched = evaluated
         elif spec is not None and spec.targets.source == "ids":
             matched = len(spec.targets.document_ids)
-            buffer: list[PreviewRow] = []
-            for document_id in sorted(spec.targets.document_ids):
-                try:
-                    document = await client.get_document(document_id)
-                    if document.id != document_id:
-                        raise stale("Paperless returned a different document ID.")
-                    row = _row(document, spec, fields)
-                except PaperlessNotFoundError:
-                    row = _error_row(
-                        document_id,
-                        "DOCUMENT_UNAVAILABLE",
-                        "Document is missing or invisible to this credential.",
-                    )
-                except PaperlessForbiddenError:
-                    row = _error_row(
-                        document_id, "DOCUMENT_FORBIDDEN", "Document access was refused."
-                    )
-                except ValidationError:
-                    row = _error_row(
-                        document_id, "DOCUMENT_INVALID", "Document response is invalid."
-                    )
-                buffer.append(row)
-                if len(buffer) == PAGE_SIZE:
-                    stage(buffer)
-                    buffer.clear()
-            stage(buffer)
+            wanted = sorted(spec.targets.document_ids)
+            for start in range(0, len(wanted), PAGE_SIZE):
+                documents = await client.read_documents(
+                    wanted[start:start + PAGE_SIZE], text=spec.reads_text
+                )
+                stage([_read_row(key, item, spec, fields) for key, item in documents.items()])
         else:
             assert spec is not None
             page = 1
@@ -407,7 +453,7 @@ class PreviewService:
             while True:
                 try:
                     batch = await client.list_documents(
-                        params=params, page=page, page_size=PAGE_SIZE
+                        params=params, page=page, page_size=PAGE_SIZE, text=spec.reads_text
                     )
                 except (PaperlessNotFoundError, ValidationError) as exc:
                     raise stale(

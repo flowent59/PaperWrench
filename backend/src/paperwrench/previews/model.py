@@ -19,6 +19,10 @@ MAX_BYTES = 128 * 1024 * 1024
 TTL_SECONDS = 1800
 MAX_PREVIEWS = 4
 TIMEOUT_SECONDS = 300
+#: Builds running at once, whoever owns them.
+MAX_BUILDS = 4
+#: How long a person waits for their own previous build before being told.
+QUEUE_SECONDS = 10
 
 
 class PreviewRow(EvaluationResult):

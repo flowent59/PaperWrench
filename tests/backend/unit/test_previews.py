@@ -59,8 +59,19 @@ def spec(
     }
 
 
+def batch_read(request: httpx.Request) -> httpx.Response:
+    """Answer ``id__in`` from the single-document routes a test declares."""
+    answers = [
+        respx.mock.handler(httpx.Request("GET", f"{BASE}{document_id}/"))
+        for document_id in request.url.params["id__in"].split(",")
+    ]
+    found = [answer.json() for answer in answers if answer.status_code == 200]
+    return httpx.Response(200, json={"count": len(found), "next": None, "results": found})
+
+
 def mock_docs(*documents: dict[str, Any]) -> None:
     _mock_reference_endpoints(custom_fields=FIELDS)
+    respx.get(url__regex=r"/api/documents/\?id__in=").mock(side_effect=batch_read)
     for document in documents:
         respx.get(f"{BASE}{document['id']}/").respond(200, json=document)
 

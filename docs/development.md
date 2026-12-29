@@ -347,13 +347,17 @@ PaperlessClient. There is no document mutation call in the preview service.
 
 `iter_documents()` is now an async generator. Use `async for document in
 client.iter_documents(...)`; collect explicitly only in small controlled tests.
+List requests leave the extracted text out: pass `text=True` only when something
+reads `Document.content`. `read_documents()` reads explicit IDs by batches of 100.
+
 M7 uses `list_documents()` to retain each page's count/next envelope, commits
 one batch before the next GET and never keeps a library-sized Document array.
 
 The two staging tables are migrated by Alembic, separate from dormant Job
 tables. TTL is 30 minutes; interrupted builds are removed at startup. Explicit
 limits are 100,000 documents, 128 MiB result JSON, five-minute build deadline,
-one active builder and four retained previews. API/UI pages remain bounded.
+one build per user, four at once, and four unconfirmed previews per user. API/UI
+pages remain bounded.
 No partial preview is returned on a limit/fatal error. Local deletion is not
 secure erasure; the SQLite file can retain/reuse allocated pages.
 
