@@ -35,7 +35,7 @@
   "acknowledgeClear": "I understand that this operation removes or clears existing values.",
   "acknowledge": "I have reviewed the proposed changes and understand that this preview may become stale.",
   "confirm": "Confirm and apply",
-  "confirmed": "Job created. Follow its progress and inspect actual stored values in History.",
+  "confirmed": "Job created. Follow its progress there, with the values actually stored.",
   "apply": "Apply",
   "applyUnavailable": "Review a fresh preview before applying.",
   "selected": "Transform selected documents",
@@ -48,6 +48,6 @@
     "error": "Error"
   },
   "errorsFound": "Documents in error: {count}. Fix them and preview again, or go on without them.",
-  "excludeErrors": "Exclude these documents. They will not be changed, and their reason will stay in History.",
+  "excludeErrors": "Exclude these documents. They will not be changed, and their reason will stay in the job.",
   "scheduleStrict": "A schedule cannot be approved while errors remain."
 }

@@ -1,4 +1,5 @@
 import type { ExtractionSampleDocument } from '@/api/types'
+import { DocumentPreview } from '@/components/documents/preview'
 import { issueMessage } from '@/i18n/errors'
 import { messages } from '@/i18n/messages'
 import { valueText } from '@/pages/transformations/value'
@@ -16,7 +17,9 @@ const TONES: Record<ExtractionSampleDocument['status'], string> = {
 export function SampleResults({ items }: { items: ExtractionSampleDocument[] }) {
   const m = messages.extraction
   const t = messages.transformations
-  return <ul className="space-y-3">{items.map((item) => <li key={item.document_id} className="space-y-2 rounded border p-3 text-sm">
+  return <ul className="space-y-3">{items.map((item) => <li key={item.document_id} className="flex flex-wrap items-start gap-3 rounded border p-3 text-sm">
+    {item.status !== 'unavailable' && <DocumentPreview documentId={item.document_id} title={item.title} />}
+    <div className="min-w-0 flex-1 basis-60 space-y-2">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <strong className="min-w-0 break-words">{item.title ?? messages.preview.unavailable} (#{item.document_id})</strong>
       <span className={`rounded-md border px-2 py-0.5 ${TONES[item.status]}`}>{m.statuses[item.status]}</span>
@@ -29,5 +32,6 @@ export function SampleResults({ items }: { items: ExtractionSampleDocument[] }) 
     {item.truncated && <p>{m.moreMatches}</p>}
     {item.change?.issue ? <p>{issueMessage(item.change.issue)}</p>
       : item.change && <p>{t.before} : {valueText(item.change.before)} → {t.intended} : {valueText(item.change.intended)}</p>}
+    </div>
   </li>)}</ul>
 }

@@ -1,8 +1,8 @@
 {
-  "title": "History",
+  "title": "Jobs",
   "detail": "Job",
   "empty": "No Jobs yet.",
-  "loading": "Loading History…",
+  "loading": "Loading jobs…",
   "progress": "Progress",
   "status": "Status",
   "created": "Created",
@@ -29,8 +29,8 @@
   "provenance": "Confirmed write; eligible for rollback review.",
   "noProvenance": "No confirmed write provenance. No automatic rollback.",
   "noRollback": "Only proven Job writes can be restored. Conflicts and unknown outcomes require manual review.",
-  "open": "Open History",
-  "uncertainApply": "The Job creation response was lost. A Job may already exist. Check History before starting another preview.",
+  "open": "Open Jobs",
+  "uncertainApply": "The Job creation response was lost. A Job may already exist. Check Jobs before starting another preview.",
   "race": "Custom-field writes replace the complete collection. Pause other applications that write to Paperless; concurrent external edits can be lost.",
   "acknowledgeRace": "I understand that concurrent external custom-field edits can be lost.",
   "outcomes": {
@@ -104,5 +104,10 @@
     "PAPERLESS_UNAUTHORIZED": "Interrupted: Paperless rejected your token. The remaining documents were not sent. Sign in with a valid token, then resume.",
     "PAPERLESS_NOT_CONFIGURED": "Interrupted: your session was closed. The remaining documents were not sent. You can resume now.",
     "AUTH_REQUIRED": "Interrupted: your session was closed. The remaining documents were not sent. You can resume now."
+  },
+  "stateFilter": {
+    "all": "All statuses",
+    "active": "In progress or waiting",
+    "finished": "Finished"
   }
 }

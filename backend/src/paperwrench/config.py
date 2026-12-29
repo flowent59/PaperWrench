@@ -60,6 +60,12 @@ class Settings(BaseSettings):
         validation_alias="PAPERLESS_URL",
         description="Base URL of the Paperless-ngx instance, e.g. http://paperless:8000",
     )
+    paperless_public_url: str = Field(
+        default="",
+        validation_alias="PAPERWRENCH_PAPERLESS_PUBLIC_URL",
+        description="Address of Paperless-ngx as browsers reach it, for links only. "
+        "Empty: no link is shown.",
+    )
     paperless_token: SecretStr = Field(
         default=SecretStr(""),
         validation_alias="PAPERLESS_TOKEN",
@@ -199,6 +205,18 @@ class Settings(BaseSettings):
     @classmethod
     def _normalise_url(cls, value: str) -> str:
         return value.rstrip("/")
+
+    @field_validator("paperless_public_url")
+    @classmethod
+    def _check_public_url(cls, value: str) -> str:
+        """It ends up in a link sent to every user: a plain web address only."""
+        value = value.strip().rstrip("/")
+        if value:
+            parts = urlsplit(value)
+            if (parts.scheme not in {"http", "https"} or not parts.hostname or parts.username
+                    or parts.password or parts.query or parts.fragment):
+                raise ValueError("must look like https://paperless.example.org, no credentials")
+        return value
 
     @model_validator(mode="after")
     def _load_token_file(self) -> Settings:

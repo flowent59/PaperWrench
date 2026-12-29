@@ -9,6 +9,9 @@ name, description, ordered transformation operations and one target:
   resolved from its filter at preview time; static membership is snapshotted
   from stored IDs. An empty or oversized static collection is rejected.
 
+The assistant (**Transformations**, review step) creates a rule or replaces the one
+it was opened from. **Rules** lists, runs, schedules, renames and deletes them.
+
 Rules refuse [extraction](extraction.md) operations, whose values must be reviewed
 in a preview each time.
 

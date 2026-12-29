@@ -10,7 +10,6 @@
   "collections": "Collections",
   "analytics": "Analytics",
   "jobs": "Jobs",
-  "history": "History",
   "settings": "Settings",
   "sectionWorkspace": "Workspace",
   "sectionTools": "Tools",
@@ -18,5 +17,9 @@
   "sectionSystem": "System",
   "expectations": "Expected documents",
   "corrections": "CSV corrections",
-  "suggestions": "AI suggestions"
+  "suggestions": "AI suggestions",
+  "menu": "Main menu",
+  "openMenu": "Open the menu",
+  "rules": "Rules",
+  "schedules": "Schedules"
 }

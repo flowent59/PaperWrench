@@ -293,12 +293,16 @@ async def test_lost_runtime_keeps_the_pause_and_allows_a_stop(
         job.status = JobStatus.INTERRUPTED
     harness.worker.stop_scheduling()
     assert job_view(paused).status == JobStatus.PAUSED
+    # Neither is over: both still wait for a decision.
+    assert {job.id for job in store.job_page(1, 25, state="active").items} == {paused, interrupted}
+    assert store.job_page(1, 25, state="finished").total == 0
     with pytest.raises((PaperWrenchError, OwnershipLost)):
         harness.worker.resume(paused)
     with pytest.raises(PaperWrenchError):
         store.pause(interrupted)
     store.stop(interrupted)
     assert job_view(interrupted).status == JobStatus.CANCELLED
+    assert [job.id for job in store.job_page(1, 25, state="finished").items] == [interrupted]
 
 
 async def test_only_the_owner_controls_a_job(harness: Harness) -> None:  # noqa: F811

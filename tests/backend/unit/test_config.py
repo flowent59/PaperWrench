@@ -86,3 +86,14 @@ def test_cors_origins_accepts_comma_separated_string() -> None:
 def test_sqlite_path_is_derived() -> None:
     s = Settings(PAPERWRENCH_DATABASE_URL="sqlite+pysqlite:///./data/pw.db")
     assert s.sqlite_path == Path("./data/pw.db")
+
+
+def test_public_address_is_a_plain_web_address() -> None:
+    assert Settings().paperless_public_url == ""
+    assert Settings(
+        PAPERWRENCH_PAPERLESS_PUBLIC_URL="https://docs.example.org/paperless/"
+    ).paperless_public_url == "https://docs.example.org/paperless"
+    for value in ("javascript:alert(1)", "paperless:8000", "https://user:pass@docs.example.org",
+                  "https://docs.example.org/?token=x"):
+        with pytest.raises(ValueError):
+            Settings(PAPERWRENCH_PAPERLESS_PUBLIC_URL=value)

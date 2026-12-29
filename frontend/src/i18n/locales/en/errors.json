@@ -130,6 +130,7 @@
     "AI_SUGGESTION_OUTDATED": "A document changed since its suggestion, or a value no longer suits it. Search for documents again.",
     "BACKUP_BUSY": "A backup is running or was just made. Try again in a moment.",
     "BACKUP_FAILED": "The backup failed. Check that the data folder is writable, then read the server logs.",
-    "BACKUP_NO_SPACE": "There is not enough free space for a backup."
+    "BACKUP_NO_SPACE": "There is not enough free space for a backup.",
+    "FILE_NOT_VIEWABLE": "This kind of file cannot be shown here. Open it in Paperless."
   }
 }

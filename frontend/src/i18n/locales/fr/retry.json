@@ -7,10 +7,10 @@
   "preview": "Préparer un nouvel aperçu",
   "again": "Refaire l'aperçu",
   "none": "Aucun de ces documents ne peut être modifié pour le moment.",
-  "skipped": "Documents encore en erreur, qui ne seront pas envoyés : {count}. Leur raison restera dans l'historique.",
+  "skipped": "Documents encore en erreur, qui ne seront pas envoyés : {count}. Leur raison restera dans la tâche.",
   "acknowledge": "J'ai vérifié les nouvelles valeurs de ces documents.",
   "confirm": "Relancer ces documents",
-  "uncertain": "Le résultat de la confirmation est inconnu. Vérifiez l'Historique avant de continuer.",
+  "uncertain": "Le résultat de la confirmation est inconnu. Vérifiez la liste des tâches avant de continuer.",
   "original": "Relance de la tâche",
   "linked": "Tâche de relance"
 }

@@ -35,6 +35,7 @@ services:
       PAPERWRENCH_REMEMBER_TOKENS: ${PAPERWRENCH_REMEMBER_TOKENS:-true}
       PAPERWRENCH_CREDENTIAL_KEY: ${PAPERWRENCH_CREDENTIAL_KEY:-}
       # Automatic backups in /data/backups, off at 0 (docs/deployment.md).
+      PAPERWRENCH_PAPERLESS_PUBLIC_URL: ${PAPERWRENCH_PAPERLESS_PUBLIC_URL:-}
       PAPERWRENCH_BACKUP_INTERVAL_HOURS: ${PAPERWRENCH_BACKUP_INTERVAL_HOURS:-0}
       PAPERWRENCH_BACKUP_KEEP: ${PAPERWRENCH_BACKUP_KEEP:-7}
       # Optional AI suggestions, off while empty (docs/ai-suggestions.md).

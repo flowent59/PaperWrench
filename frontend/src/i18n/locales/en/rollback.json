@@ -5,7 +5,7 @@
   "description": "Restore only proven writes that still match their recorded result. A conflict blocks every candidate field of that document. Other documents can still be restored.",
   "acknowledge": "I have reviewed the restorations, exclusions and conflicts.",
   "none": "No eligible restoration. Unknown outcomes require manual review; unchanged operations have no write to undo.",
-  "uncertain": "Confirmation outcome is unknown. Check the original Job in History before proceeding.",
+  "uncertain": "Confirmation outcome is unknown. Check the original Job before proceeding.",
   "original": "Original Job",
   "linked": "Rollback Job",
   "operation": "Original operation",
@@ -15,7 +15,13 @@
   "selectiveHelp": "Search and select up to 500 modified documents. Selection is kept across pages. The preview will recheck current values and permissions.",
   "search": "Search title or document ID",
   "filter": "Filter restoration state",
-  "states": {"all": "All", "available": "Available", "restored": "Restored", "in_progress": "In progress", "manual_review": "Manual review"},
+  "states": {
+    "all": "All",
+    "available": "Available",
+    "restored": "Restored",
+    "in_progress": "In progress",
+    "manual_review": "Manual review"
+  },
   "selectPage": "Select available on this page",
   "clearSelection": "Clear selection",
   "selectedCount": "Selected documents: {count}",
@@ -23,7 +29,12 @@
   "current": "Current value",
   "restored": "Restored value",
   "history": "Rollback history",
-  "counts": {"selected": "Selected", "restored": "Restored", "skipped": "Skipped", "conflicted": "Conflicted"},
+  "counts": {
+    "selected": "Selected",
+    "restored": "Restored",
+    "skipped": "Skipped",
+    "conflicted": "Conflicted"
+  },
   "new": "Prepare another rollback",
   "waitForPrevious": "Finish or resume the previous rollback before creating another."
 }

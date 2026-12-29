@@ -176,7 +176,7 @@ export function RollbackReview({ jobId, blocked = false, documentId, onFinished 
       onClick={build}>{created !== null ? m.new : m.preview}</Button>}
     {error && <p role="alert">{error}</p>}
     {rows.error && <p role="alert">{errorMessage(rows.error)}</p>}
-    {uncertain && <p role="alert">{m.uncertain} <Link to="/history">{messages.jobs.open}</Link></p>}
+    {uncertain && <p role="alert">{m.uncertain} <Link to="/jobs">{messages.jobs.open}</Link></p>}
     {created !== null && <p role="status"><Link className="text-primary underline" to={`/jobs/${created}`}>{m.linked} #{created}</Link>
       {createdJob.data && <> · {messages.jobs.statuses[createdJob.data.status]}</>}</p>}
     {preview && !restored && <>

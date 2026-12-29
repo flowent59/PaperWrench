@@ -1,7 +1,7 @@
 {
-  "title": "Règles planifiées",
+  "title": "Planifications",
   "approveTitle": "Planifier cette règle vérifiée",
-  "help": "Sélectionnez une règle et vérifiez un nouvel aperçu pour activer ou modifier sa planification. La désactivation arrête les prochains passages ; un job existant reste accessible dans l’historique.",
+  "help": "Pour planifier une règle ou changer sa planification, ouvrez la règle et vérifiez un nouvel aperçu. La désactivation arrête les prochains passages ; les tâches passées restent disponibles.",
   "policy": "En mode session uniquement : Les passages nécessitent cette session de connexion active (8 heures par défaut, durée configurable par l’administrateur). Déconnexion, expiration ou redémarrage imposent une nouvelle approbation. Chaque passage vérifie les droits et recalcule un aperçu de la règle approuvée. Toute modification de règle ou de collection nécessite une approbation. Les passages manqués sont ignorés ; les échecs apparaissent ici. Aucune relance automatique des écritures échouées.",
   "autonomous": "J’autorise ce planning à utiliser mon jeton mémorisé après déconnexion, expiration et redémarrage, jusqu’à sa désactivation.",
   "autonomousActive": "Autorisé à fonctionner hors session",
@@ -50,5 +50,6 @@
     "pausing": "Mise en pause",
     "paused": "En pause",
     "stopping": "Arrêt en cours"
-  }
+  },
+  "openRules": "Ouvrir les règles"
 }

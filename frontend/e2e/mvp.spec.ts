@@ -28,7 +28,7 @@ test('compiled MVP: authenticated Explorer → preview → Job → rollback → 
     response.url().endsWith('/api/v1/auth/login') && response.request().method() === 'POST')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   expect((await loginResponse).status()).toBe(200)
-  await expect(page.getByRole('navigation', { name: 'Dashboard' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible()
   const sessionCookie = (await page.context().cookies()).find(
     cookie => cookie.name === 'paperwrench_session',
   )
@@ -199,7 +199,7 @@ test('compiled MVP: authenticated Explorer → preview → Job → rollback → 
     await page.keyboard.press('Tab')
     await expect(confirm).toBeFocused()
     await page.keyboard.press('Enter')
-    await page.getByRole('link', { name: 'Open History' }).click()
+    await page.getByRole('link', { name: 'Open Jobs' }).click()
     await expect(page.getByText(/^Completed ·/)).toBeVisible({ timeout: 30_000 })
     const jobId = Number(new URL(page.url()).pathname.split('/').pop())
     // Direct nested navigation/reload must load actual compiled assets.
@@ -211,7 +211,7 @@ test('compiled MVP: authenticated Explorer → preview → Job → rollback → 
     const targets = await (await app.get(`/api/v1/jobs/${jobId}/targets?page_size=100`)).json()
     const edited = targets.items.find((item: { status: string }) => item.status === 'succeeded').document_id
     expect((await upstream.patch(`/api/documents/${edited}/`, { data: { title: 'M13 later third-party title' } })).ok()).toBeTruthy()
-    await page.getByRole('link', { name: 'History', exact: true }).first().click()
+    await page.getByRole('link', { name: 'Jobs', exact: true }).first().click()
     await page.locator(`a[href="/jobs/${jobId}"]`).click()
     await page.getByRole('button', { name: 'Preview rollback' }).click()
     await expect(page.getByText(/The document changed after the original write/)).toBeVisible()
@@ -226,7 +226,7 @@ test('compiled MVP: authenticated Explorer → preview → Job → rollback → 
     }
     // A transient disconnected browser renders an error and recovers on reload.
     await page.route('**/api/v1/jobs*', route => route.abort())
-    await page.goto('/history')
+    await page.goto('/jobs')
     await expect(page.getByRole('alert')).toBeVisible()
     await page.unroute('**/api/v1/jobs*')
     await page.reload()

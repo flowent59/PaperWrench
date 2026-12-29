@@ -92,6 +92,7 @@ def info(settings: Settings = Depends(get_settings)) -> InfoResponse:
 async def paperless_status(
     client: PaperlessClient = Depends(get_paperless_client),
     _record: AuthSession = Depends(get_auth_session),
+    settings: Settings = Depends(get_settings),
 ) -> ConnectionStatus:
     """Probe the configured Paperless instance.
 
@@ -103,6 +104,7 @@ async def paperless_status(
     :class:`~paperwrench.paperless.models.ConnectionStatus`.
     """
     status = await client.check_connection()
+    status.public_url = settings.paperless_public_url or None
 
     logger.info(
         "paperless_probe",

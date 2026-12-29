@@ -6,6 +6,7 @@ import { Link } from 'react-router'
 
 import { duplicatesApi } from '@/api/client'
 import type { DuplicateDecision, DuplicateMember, DuplicateReview } from '@/api/types'
+import { DocumentPreview } from '@/components/documents/preview'
 import { inputClass } from '@/components/scans/styles'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -128,6 +129,12 @@ export function Comparison({ scanId, groupKey, onClose }: {
             </th>)}
           </tr></thead>
           <tbody>
+            <tr className="border-b align-top">
+              <th scope="row" className="p-2 text-left font-medium">{messages.documentPreview.title}</th>
+              {data.members.map(member => <td key={member.document_id} className="p-2">
+                {member.available && <DocumentPreview documentId={member.document_id} title={member.title} />}
+              </td>)}
+            </tr>
             {ROWS.map(({ key, read }) => {
               // Two files are never added at the same instant.
               const differs = key !== 'added' && new Set(available.map(read)).size > 1

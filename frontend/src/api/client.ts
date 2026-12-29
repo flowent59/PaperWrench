@@ -146,7 +146,7 @@ async function parseError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, detail)
 }
 
-export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+async function apiRequest(path: string, init?: RequestInit): Promise<Response> {
   let response: Response
   try {
     response = await fetch(`${API_PREFIX}${path}`, {
@@ -172,6 +172,11 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     }
     throw await parseError(response)
   }
+  return response
+}
+
+export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await apiRequest(path, init)
   if (response.status === 204) {
     return undefined as T
   }
@@ -260,6 +265,9 @@ export const documentsApi = {
     method: 'POST', body: JSON.stringify({ document_ids: documentIds }),
   }),
   detail: (id: number) => apiFetch<DocumentDetail>(`/documents/${id}`),
+  fileUrl: (id: number, kind: 'thumb' | 'preview') => `${API_PREFIX}/documents/${id}/${kind}`,
+  file: async (id: number, signal: AbortSignal) =>
+    (await apiRequest(`/documents/${id}/preview`, { signal, headers: { Accept: '*/*' } })).blob(),
   edit: (id: number, request: EditRequest) =>
     apiFetch<EditResponse>(`/documents/${id}`, {
       method: 'PATCH',
@@ -512,9 +520,10 @@ export const jobsApi = {
       version: preview.version, acknowledge: true, acknowledge_external_race: acknowledgeExternalRace,
       exclude_errors: excludeErrors,
     }) }),
-  list: (page: number, scope: import('./types').JobScope = 'bulk') =>
+  list: (page: number, scope: import('./types').JobScope = 'bulk',
+    state: import('./types').JobState = 'all') =>
     apiFetch<import('./types').HistoryPage<import('./types').JobView>>(
-      `/jobs?page=${page}&page_size=25&scope=${scope}`),
+      `/jobs?page=${page}&page_size=25&scope=${scope}&state=${state}`),
   detail: (id: number) => apiFetch<import('./types').JobView>(`/jobs/${id}`),
   targets: (id: number, page: number, status: string) =>
     apiFetch<import('./types').HistoryPage<import('./types').TargetView>>(

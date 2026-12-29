@@ -1,12 +1,18 @@
 """Normalized single-document inspection and explicit manual edits."""
 
 from typing import Any
+from typing import Literal
 
+from anyio import CancelScope
 from fastapi import APIRouter
 from fastapi import Depends
 from fastapi import Path
 from fastapi import Query
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
+from starlette.types import Receive
+from starlette.types import Scope
+from starlette.types import Send
 
 from paperwrench.api.deps import get_metadata_registry
 from paperwrench.api.deps import get_owner_id
@@ -17,6 +23,8 @@ from paperwrench.api.v1.documents import MetadataRef
 from paperwrench.api.v1.documents import _document_to_list_item
 from paperwrench.api.v1.jobs import engine
 from paperwrench.api.v1.jobs import no_cache
+from paperwrench.errors import ErrorCode
+from paperwrench.errors import PaperWrenchError
 from paperwrench.inspector import EditRequest
 from paperwrench.inspector import catalog_revision
 from paperwrench.jobs.edits import document_history
@@ -28,11 +36,19 @@ from paperwrench.paperless import CustomField
 from paperwrench.paperless import Document
 from paperwrench.paperless import MetadataRegistry
 from paperwrench.paperless import PaperlessClient
+from paperwrench.paperless.client import DocumentFile
 from paperwrench.paperless.models import CustomFieldValueKind
 from paperwrench.paperless.mutations import CorePatch
 from paperwrench.paperless.mutations import revision
 from paperwrench.paperless.registry import MetadataNotFoundError
 from paperwrench.paperless.value_validation import EDITABLE_CUSTOM_TYPES
+
+#: Shown from PaperWrench's own origin, so nothing that can run a script:
+#: neither HTML nor SVG.
+VIEWABLE = frozenset({
+    "application/pdf", "image/avif", "image/gif", "image/jpeg", "image/png", "image/webp",
+    "text/plain",
+})
 
 router = APIRouter(prefix="/documents", tags=["inspector"])
 
@@ -100,6 +116,59 @@ async def get_document(
     registry: MetadataRegistry = Depends(get_metadata_registry),
 ) -> DocumentDetail:
     return await document_detail(await client.get_document(document_id), registry)
+
+
+class FileStream(StreamingResponse):
+    """Pass a file through, and free the connection even if nobody reads it."""
+
+    def __init__(self, file: DocumentFile, headers: dict[str, str]) -> None:
+        super().__init__(file.chunks, media_type=file.media_type, headers=headers)
+        self.file = file
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            # The browser may leave before the first byte: still close.
+            with CancelScope(shield=True):
+                await self.file.close()
+
+
+@router.get("/{document_id}/thumb", response_class=StreamingResponse)
+async def get_thumbnail(
+    document_id: int = Path(gt=0),
+    client: PaperlessClient = Depends(get_paperless_client),
+) -> StreamingResponse:
+    return await file_stream(client, document_id, "thumb")
+
+
+@router.get("/{document_id}/preview", response_class=StreamingResponse)
+async def get_file(
+    document_id: int = Path(gt=0),
+    client: PaperlessClient = Depends(get_paperless_client),
+) -> StreamingResponse:
+    return await file_stream(client, document_id, "preview")
+
+
+async def file_stream(
+    client: PaperlessClient, document_id: int, kind: Literal["thumb", "preview"]
+) -> StreamingResponse:
+    """The document's picture or file, as Paperless gives it to this user."""
+    file = await client.open_file(document_id, kind)
+    if file.media_type not in VIEWABLE:
+        await file.close()
+        raise PaperWrenchError(
+            "This kind of file cannot be shown.",
+            status_code=415,
+            code=ErrorCode.FILE_NOT_VIEWABLE,
+        )
+
+    # Never kept by the browser: the next user of this computer may have
+    # fewer rights.
+    headers = {"Cache-Control": "no-store", "Content-Disposition": "inline"}
+    if file.length is not None:
+        headers["Content-Length"] = file.length
+    return FileStream(file, headers)
 
 
 @router.patch("/{document_id}", response_model=EditResponse)

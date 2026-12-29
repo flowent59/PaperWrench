@@ -1,10 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
 
 import { messages } from '@/i18n/messages'
-import { DryRun } from './dry-run'
-import { Schedules } from './schedules'
+import { DryRun } from '@/pages/transformations/dry-run'
+
+import { SchedulesPage } from './index'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -56,6 +58,7 @@ it.each([false, true])('requires explicit consent for autonomous=%s', async (aut
 
 it('shows failures and execution history with job recovery links', async () => {
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+    if (String(input).endsWith('/rules')) return new Response(JSON.stringify([{ id: 7, name: 'Rename invoices' }]))
     if (String(input).endsWith('/runs')) return new Response(JSON.stringify([
       { id: 1, scheduled_for: '2026-09-30T07:00:00Z', status: 'partial', job_id: 12, error_code: null },
     ]))
@@ -64,8 +67,9 @@ it('shows failures and execution history with job recovery links', async () => {
       recurrence: { timezone: 'Europe/Paris', frequency: 'daily', hour: 9, minute: 0, weekday: 0 } }]))
   }))
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(<QueryClientProvider client={cache}><Schedules /></QueryClientProvider>)
+  render(<QueryClientProvider client={cache}><MemoryRouter><SchedulesPage /></MemoryRouter></QueryClientProvider>)
   expect(await screen.findByRole('alert')).toHaveTextContent(messages.schedules.failure)
+  expect(await screen.findByRole('link', { name: 'Rename invoices' })).toHaveAttribute('href', '/rules?rule=7')
   expect(screen.getByRole('button', { name: messages.schedules.disable })).toBeDisabled()
   fireEvent.click(screen.getByRole('button', { name: messages.schedules.history }))
   expect(await screen.findByRole('link', { name: messages.schedules.openJob })).toHaveAttribute('href', '/jobs/12')

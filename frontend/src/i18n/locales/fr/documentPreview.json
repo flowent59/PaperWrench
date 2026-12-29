@@ -1,0 +1,9 @@
+{
+  "title": "Aperçu",
+  "show": "Afficher le document {name}",
+  "loading": "Chargement du document…",
+  "noThumbnail": "Pas de miniature",
+  "newTab": "Ouvrir dans un nouvel onglet",
+  "paperless": "Voir dans Paperless",
+  "paperlessLabel": "Voir dans Paperless le document {name}"
+}

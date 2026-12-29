@@ -82,9 +82,10 @@ def jobs(
     page: int = Query(1, ge=1),
     page_size: int = 25,
     scope: store.JobScope = "all",
+    state: store.JobState = "all",
     owner_id: int = Depends(get_owner_id),
 ) -> HistoryPage[JobView]:
-    return store.job_page(page, page_size, owner_id, scope)
+    return store.job_page(page, page_size, owner_id, scope, state)
 
 
 @router.get("/{job_id}", response_model=JobView)

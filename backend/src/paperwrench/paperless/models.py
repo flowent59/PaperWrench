@@ -534,6 +534,8 @@ class ConnectionStatus(BaseModel):
     connected: bool
     compatible: bool
     url: str | None = None
+    #: Where a browser opens Paperless; ``url`` is often a Docker-only name.
+    public_url: str | None = None
     #: ``X-Api-Version``: the HIGHEST API version the server supports, not the
     #: negotiated one (VERIFIED_LIVE 3.1.2 - the middleware always reports
     #: ``ALLOWED_VERSIONS[-1]``).

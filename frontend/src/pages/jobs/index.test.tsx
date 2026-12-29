@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { JobView, TargetView } from '@/api/types'
 import { messages } from '@/i18n/messages'
 
-import { HistoryPageView, JobPage } from '.'
+import { JobsPage, JobPage } from '.'
 
 const m = messages.jobs
 const job: JobView = { id: 1, type: 'transform', rollback_of_job_id: null, rollback_job_id: null, title: 'Document transformation', status: 'partial', total: 2, processed: 2,
@@ -40,7 +40,7 @@ function setup(path = '/jobs/1', value = job) {
   vi.stubGlobal('fetch', fetchMock)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const view = render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[path]}><Routes>
-    <Route path="/history" element={<HistoryPageView />} /><Route path="/jobs/:jobId" element={<JobPage />} />
+    <Route path="/jobs" element={<JobsPage />} /><Route path="/jobs/:jobId" element={<JobPage />} />
   </Routes></MemoryRouter></QueryClientProvider>)
   return { fetchMock, view }
 }
@@ -82,10 +82,10 @@ describe('durable History', () => {
   })
 
   it('paginates History without loading all Jobs', async () => {
-    const { fetchMock } = setup('/history')
+    const { fetchMock } = setup('/jobs')
     await screen.findByRole('link', { name: 'Document transformation #1' })
     fireEvent.click(screen.getByRole('button', { name: m.next }))
-    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/jobs?page=2&page_size=25&scope=bulk'))).toBe(true))
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/jobs?page=2&page_size=25&scope=bulk&state=all'))).toBe(true))
   })
 
   it('pauses, resumes and reports each stored state', async () => {
@@ -115,10 +115,12 @@ describe('durable History', () => {
   })
 
   it('lists Inspector edits on request and names Jobs in the active language', async () => {
-    const { fetchMock } = setup('/history', { ...job, type: 'edit', title: 'Inspector edit' })
+    const { fetchMock } = setup('/jobs', { ...job, type: 'edit', title: 'Inspector edit' })
     await screen.findByRole('link', { name: `${m.titles.edit} #1` })
     fireEvent.change(screen.getByLabelText(m.scope), { target: { value: 'edits' } })
-    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('&scope=edits'))).toBe(true))
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('&scope=edits&state=all'))).toBe(true))
+    fireEvent.change(screen.getByLabelText(m.status), { target: { value: 'active' } })
+    await waitFor(() => expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('&scope=edits&state=active'))).toBe(true))
   })
 
   it('links original and rollback History and never offers recursive rollback', async () => {

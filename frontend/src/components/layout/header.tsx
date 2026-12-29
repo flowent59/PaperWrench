@@ -1,11 +1,11 @@
-import { LogOut, Moon, Settings, Sun } from 'lucide-react'
-import { Link } from 'react-router'
+import { LogOut, Moon, Sun } from 'lucide-react'
 import { AccountSettings } from '@/account-settings'
 
 import { useHealth, usePaperlessStatus } from '@/api/queries'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useTheme } from '@/components/theme-provider'
+import { MobileMenu } from './mobile-menu'
 import { messages } from '@/i18n/messages'
 import { useAuth } from '@/auth-context'
 import type { Locale } from '@/i18n/messages'
@@ -61,15 +61,12 @@ export function Header() {
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border bg-background px-4">
       <div className="flex items-center gap-3 text-sm text-muted-foreground">
+        <MobileMenu />
         <span className="hidden sm:inline">{messages.safety.dryRunDefault}</span>
       </div>
 
       <div className="flex items-center gap-3">
         <span className="hidden text-sm text-muted-foreground md:inline">{session.display_name}</span>
-        <Link to="/settings" aria-label={messages.nav.settings} title={messages.nav.settings}
-          className="rounded p-2 hover:bg-muted md:hidden">
-          <Settings className="h-4 w-4" aria-hidden="true" />
-        </Link>
         <div className="hidden sm:block"><AccountSettings /></div>
         <select aria-label={messages.locale.language}
           className="rounded border border-input bg-background px-2 py-1 text-xs"

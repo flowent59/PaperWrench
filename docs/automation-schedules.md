@@ -1,9 +1,10 @@
 # Scheduled rules
 
 Issue #51 adds opt-in daily and weekly schedules to [saved rules](automation-rules.md).
-In **Transformations → Saved rules**, select a rule, generate and review its preview,
+In **Rules**, open a rule, generate and review its preview,
 acknowledge any clearing/custom-field risks, then approve unattended execution with
-a local time and an IANA timezone. A zero-change preview can approve a schedule:
+a local time and an IANA timezone. **Schedules** lists them with their next run,
+failures and past runs. A zero-change preview can approve a schedule:
 future matching documents may need changes. One schedule exists per rule.
 
 ## Authorization and credentials

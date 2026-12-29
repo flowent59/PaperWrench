@@ -31,6 +31,8 @@ test('compiled SPA keeps nested routes after direct load and reload', async ({ p
     ['/documents/42', 'Inspector'],
     ['/jobs/42', 'Job #42'],
     ['/collections/7', 'Collections'],
+    ['/rules', 'Saved rules'],
+    ['/schedules', 'Schedules'],
     ['/unknown/deep-route', '404'],
   ]) {
     const response = await page.goto(path)
@@ -41,7 +43,11 @@ test('compiled SPA keeps nested routes after direct load and reload', async ({ p
     expect(new URL(page.url()).pathname).toBe(path)
   }
 
-  await page.getByRole('navigation', { name: 'Dashboard' }).getByRole('link', { name: 'Dashboard' }).click()
+  // The address of earlier versions leads to the only list of jobs.
+  await page.goto('/history')
+  await expect(page).toHaveURL('/jobs')
+
+  await page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: 'Dashboard' }).click()
   await expect(page).toHaveURL('/')
   expect(pageErrors).toEqual([])
   expect(failedAssets).toEqual([])
