@@ -1,5 +1,8 @@
 {
   "name": "PaperWrench",
   "tagline": "Des outils puissants pour Paperless-ngx",
-  "disclaimer": "Projet indépendant, non affilié à Paperless-ngx."
+  "disclaimer": "Projet indépendant, non affilié à Paperless-ngx.",
+  "loadingPage": "Chargement de la page…",
+  "pageFailed": "Cette page n'a pas pu s'afficher. PaperWrench a peut-être été mis à jour.",
+  "reload": "Recharger"
 }

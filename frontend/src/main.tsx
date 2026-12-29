@@ -1,31 +1,37 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { StrictMode } from 'react'
+import { lazy, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router'
 
 import { AppShell } from '@/components/layout/app-shell'
 import { AuthGate } from '@/auth'
 import { ThemeProvider } from '@/components/theme-provider'
+import { reloadOnceOnMissingFile } from '@/lib/reload'
 import { DashboardPage } from '@/pages/dashboard'
-import { ExplorerPage } from '@/pages/explorer'
-import { InspectorPage } from '@/pages/inspector'
-import { HistoryPageView, JobPage } from '@/pages/jobs'
-import { TransformationsRoute } from '@/pages/transformations'
-import { NotFoundPage } from '@/pages/not-found'
-import { SchemasPage } from '@/pages/schemas'
-import { QualityPageView } from '@/pages/quality'
-import { CollectionsPage, CollectionPage } from '@/pages/collections'
-import { AnalyticsPage } from '@/pages/analytics'
-
-import { CorrectionsPage } from '@/pages/corrections'
-import { SuggestionsPage } from '@/pages/suggestions'
-import { DuplicatesPage } from '@/pages/duplicates'
-import { ExpectationsPage } from '@/pages/expectations'
-import { ExtractionPage } from '@/pages/extraction'
-import { FilterLibraryPage } from '@/pages/filter-library'
-import { SettingsPage } from '@/pages/settings'
 
 import './index.css'
+
+// Every other screen is fetched the first time it is opened.
+const ExplorerPage = lazy(async () => ({ default: (await import('@/pages/explorer')).ExplorerPage }))
+const InspectorPage = lazy(async () => ({ default: (await import('@/pages/inspector')).InspectorPage }))
+const HistoryPageView = lazy(async () => ({ default: (await import('@/pages/jobs')).HistoryPageView }))
+const JobPage = lazy(async () => ({ default: (await import('@/pages/jobs')).JobPage }))
+const TransformationsRoute = lazy(async () => ({ default: (await import('@/pages/transformations')).TransformationsRoute }))
+const NotFoundPage = lazy(async () => ({ default: (await import('@/pages/not-found')).NotFoundPage }))
+const SchemasPage = lazy(async () => ({ default: (await import('@/pages/schemas')).SchemasPage }))
+const QualityPageView = lazy(async () => ({ default: (await import('@/pages/quality')).QualityPageView }))
+const CollectionsPage = lazy(async () => ({ default: (await import('@/pages/collections')).CollectionsPage }))
+const CollectionPage = lazy(async () => ({ default: (await import('@/pages/collections')).CollectionPage }))
+const AnalyticsPage = lazy(async () => ({ default: (await import('@/pages/analytics')).AnalyticsPage }))
+const CorrectionsPage = lazy(async () => ({ default: (await import('@/pages/corrections')).CorrectionsPage }))
+const SuggestionsPage = lazy(async () => ({ default: (await import('@/pages/suggestions')).SuggestionsPage }))
+const DuplicatesPage = lazy(async () => ({ default: (await import('@/pages/duplicates')).DuplicatesPage }))
+const ExpectationsPage = lazy(async () => ({ default: (await import('@/pages/expectations')).ExpectationsPage }))
+const ExtractionPage = lazy(async () => ({ default: (await import('@/pages/extraction')).ExtractionPage }))
+const FilterLibraryPage = lazy(async () => ({ default: (await import('@/pages/filter-library')).FilterLibraryPage }))
+const SettingsPage = lazy(async () => ({ default: (await import('@/pages/settings')).SettingsPage }))
+
+reloadOnceOnMissingFile()
 
 const queryClient = new QueryClient({
   defaultOptions: {

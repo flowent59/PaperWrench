@@ -7,6 +7,7 @@ CORS is disabled by default (ADR-0002).
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -23,7 +24,12 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.base import RequestResponseEndpoint
+from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.responses import Response
+from starlette.types import Receive
+from starlette.types import Scope
+from starlette.types import Send
 
 from paperwrench import __version__
 from paperwrench.api.v1 import api_router
@@ -50,6 +56,9 @@ from paperwrench.jobs.engine import recover
 from paperwrench.logging import configure_logging
 from paperwrench.logging import get_logger
 from paperwrench.logging import register_secret
+from paperwrench.maintenance.backup import BackupError
+from paperwrench.maintenance.backup import BackupService
+from paperwrench.maintenance.retention import purge as purge_history
 from paperwrench.previews.service import PreviewService
 from paperwrench.previews.service import cleanup as cleanup_previews
 from paperwrench.scans.service import cleanup as cleanup_scans
@@ -60,6 +69,12 @@ logger = get_logger(__name__)
 
 #: After a failed heartbeat, well before the lock looks abandoned.
 HEARTBEAT_RETRY_SECONDS = 5
+
+#: Backups and retention are measured in hours and days.
+MAINTENANCE_INTERVAL_SECONDS = 60
+
+#: Already compressed.
+UNCOMPRESSED = (*DEFAULT_EXCLUDED_CONTENT_TYPES, "application/pdf")
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
@@ -105,6 +120,48 @@ async def _housekeeping(sessions: SessionStore) -> None:
             step()
         except Exception as exc:
             logger.warning("housekeeping_failed", step=step.__module__, error=type(exc).__name__)
+
+
+async def _maintenance_loop(backups: BackupService, jobs: JobEngine) -> None:
+    while True:
+        await asyncio.sleep(MAINTENANCE_INTERVAL_SECONDS)
+        if jobs.state != "ok":
+            continue
+        await _maintain(backups)
+
+
+async def _maintain(backups: BackupService) -> None:
+    """Scheduled backups, then retention: the copy holds what is about to go."""
+    if await asyncio.to_thread(backups.due):
+        # A failure is already logged and shown in the settings.
+        with contextlib.suppress(BackupError):
+            await asyncio.to_thread(backups.create, "auto")
+    # Without the copy that was asked for, nothing is forgotten.
+    if await asyncio.to_thread(backups.late):
+        return
+    try:
+        await asyncio.to_thread(purge_history)
+    except Exception as exc:
+        logger.warning("history_purge_failed", error=type(exc).__name__)
+
+
+class CompressionMiddleware(GZipMiddleware):
+    """Gzip pages and data. Sign-in answers hold a CSRF token and stay as they are."""
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["path"].startswith("/api/v1/auth/"):
+            await self.app(scope, receive, send)
+            return
+        await super().__call__(scope, receive, send)
+
+
+class VersionedFiles(StaticFiles):
+    """Vite puts a hash of the content in each name, so a file never changes."""
+
+    def file_response(self, *args: Any, **kwargs: Any) -> Response:
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
 
 
 class OriginGuardMiddleware(BaseHTTPMiddleware):
@@ -212,7 +269,7 @@ def _mount_spa(app: FastAPI, static_dir: Path) -> None:
     """Serve the built SPA, falling back to index.html for client routes."""
     assets = static_dir / "assets"
     if assets.is_dir():
-        app.mount("/assets", StaticFiles(directory=assets), name="assets")
+        app.mount("/assets", VersionedFiles(directory=assets), name="assets")
 
     index_file = static_dir / "index.html"
 
@@ -234,7 +291,8 @@ def _mount_spa(app: FastAPI, static_dir: Path) -> None:
         ):
             return FileResponse(candidate)
         if index_file.is_file():
-            return FileResponse(index_file)
+            # It names the current files: always ask whether it changed.
+            return FileResponse(index_file, headers={"Cache-Control": "no-cache"})
         return JSONResponse(
             status_code=404,
             content=ErrorResponse(
@@ -271,6 +329,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         cleanup_previews(startup=True)
         app.state.previews = PreviewService()
         app.state.suggestions = SuggestionService(settings)
+        app.state.backups = BackupService(
+            settings.sqlite_path,
+            interval_hours=settings.backup_interval_hours,
+            keep=settings.backup_keep,
+        )
         recover()
         app.state.jobs = JobEngine(None, None, settings, instance_id)
         app.state.jobs.start()
@@ -280,6 +343,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         heartbeat = asyncio.create_task(
             _heartbeat_loop(instance_id, app.state.jobs, app.state.sessions)
+        )
+        maintenance = asyncio.create_task(
+            _maintenance_loop(app.state.backups, app.state.jobs)
         )
         logger.info(
             "paperwrench_started",
@@ -292,7 +358,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             yield
         finally:
             heartbeat.cancel()
-            await asyncio.gather(heartbeat, return_exceptions=True)
+            maintenance.cancel()
+            await asyncio.gather(heartbeat, maintenance, return_exceptions=True)
             await app.state.schedules.close()
             await app.state.jobs.close()
             await app.state.sessions.close()
@@ -317,6 +384,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
     )
 
+    # Added first, so it is the innermost and sees whole answers.
+    app.add_middleware(CompressionMiddleware, minimum_size=1024, compresslevel=6,
+                       exclude_content_types=UNCOMPRESSED)
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(OriginGuardMiddleware, allowed_origins=settings.cors_origins)
     if settings.cors_origins:

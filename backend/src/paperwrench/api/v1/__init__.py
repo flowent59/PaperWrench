@@ -22,6 +22,7 @@ from paperwrench.api.v1 import filter_library
 from paperwrench.api.v1 import filters
 from paperwrench.api.v1 import inspector
 from paperwrench.api.v1 import jobs
+from paperwrench.api.v1 import maintenance
 from paperwrench.api.v1 import metadata
 from paperwrench.api.v1 import previews
 from paperwrench.api.v1 import quality
@@ -57,6 +58,7 @@ protected.include_router(scans.router)
 protected.include_router(duplicates.router)
 protected.include_router(expectations.router)
 protected.include_router(views.router)
+protected.include_router(maintenance.router)
 protected.include_router(rules.router)
 protected.include_router(schedules.router)
 api_router.include_router(protected)

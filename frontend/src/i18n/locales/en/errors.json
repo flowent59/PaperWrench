@@ -127,6 +127,9 @@
     "AI_RATE_LIMITED": "The AI provider limits requests or the quota is used up. Try again later.",
     "AI_ERROR": "The AI provider returned an error. Check the model name and that it supports structured answers.",
     "AI_INVALID_ANSWER": "The model gave no usable answer for this document.",
-    "AI_SUGGESTION_OUTDATED": "A document changed since its suggestion, or a value no longer suits it. Search for documents again."
+    "AI_SUGGESTION_OUTDATED": "A document changed since its suggestion, or a value no longer suits it. Search for documents again.",
+    "BACKUP_BUSY": "A backup is running or was just made. Try again in a moment.",
+    "BACKUP_FAILED": "The backup failed. Check that the data folder is writable, then read the server logs.",
+    "BACKUP_NO_SPACE": "There is not enough free space for a backup."
   }
 }

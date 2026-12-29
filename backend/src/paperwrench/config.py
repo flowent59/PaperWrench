@@ -148,6 +148,16 @@ class Settings(BaseSettings):
         default=None, validation_alias="PAPERWRENCH_CREDENTIAL_KEY_FILE"
     )
 
+    # -- Backups (ADR-0026) ---------------------------------------------------
+    backup_interval_hours: Annotated[int, Field(ge=0, le=8760)] = Field(
+        default=0,
+        validation_alias="PAPERWRENCH_BACKUP_INTERVAL_HOURS",
+        description="Hours between two scheduled backups. Zero: none.",
+    )
+    backup_keep: Annotated[int, Field(ge=1, le=365)] = Field(
+        default=7, validation_alias="PAPERWRENCH_BACKUP_KEEP"
+    )
+
     # -- Optional AI suggestions (ADR-0024) ----------------------------------
     ai_url: str = Field(
         default="",

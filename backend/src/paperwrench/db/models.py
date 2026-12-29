@@ -192,6 +192,15 @@ class UserPreference(Base):
     )
 
 
+class HistoryRetention(Base):
+    """How long an owner's finished jobs are kept. No row: forever."""
+
+    __tablename__ = "history_retention"
+
+    owner_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    days: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
 class RuntimeLock(Base):
     """Single-instance guard.
 

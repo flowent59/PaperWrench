@@ -7,6 +7,7 @@ import { useTheme, type Theme } from '@/components/theme-provider'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { messages, type Locale } from '@/i18n/messages'
+import { StorageSettings } from './storage-settings'
 
 export function SettingsPage() {
   const { locale, changeLocale } = useAuth()
@@ -73,6 +74,7 @@ export function SettingsPage() {
           {m.checkAgain}
         </Button>
       </section>
+      <StorageSettings />
     </div>
   </div>
 }
