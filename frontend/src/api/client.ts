@@ -10,6 +10,8 @@
  */
 
 import type {
+  BackupFile,
+  StorageView,
   CorrespondentDefinition,
   CustomFieldDefinition,
   DatasetPageRequest,
@@ -229,6 +231,17 @@ export const systemApi = {
   // failure is described in the payload rather than thrown, so the UI can
   // render *why* it is not connected instead of a bare network error.
   paperless: () => apiFetch<PaperlessStatusResponse>('/system/paperless'),
+}
+
+export const maintenanceApi = {
+  storage: () => apiFetch<StorageView>('/maintenance'),
+  backup: () => apiFetch<BackupFile>('/maintenance/backups', { method: 'POST' }),
+  previewRetention: (days: number) =>
+    apiFetch<{ days: number; jobs: number }>(`/maintenance/retention/preview?days=${days}`),
+  setRetention: (days: number | null, expectedJobs: number) =>
+    apiFetch<unknown>('/maintenance/retention', {
+      method: 'PUT', body: JSON.stringify({ days, expected_jobs: expectedJobs }),
+    }),
 }
 
 export const analyticsApi = {

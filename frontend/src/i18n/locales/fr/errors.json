@@ -127,6 +127,9 @@
     "AI_RATE_LIMITED": "Le fournisseur d'IA limite les demandes ou le quota est épuisé. Réessayez plus tard.",
     "AI_ERROR": "Le fournisseur d'IA a renvoyé une erreur. Vérifiez le nom du modèle et qu'il accepte les réponses structurées.",
     "AI_INVALID_ANSWER": "Le modèle n'a pas donné de réponse utilisable pour ce document.",
-    "AI_SUGGESTION_OUTDATED": "Un document a changé depuis sa suggestion, ou une valeur ne lui convient plus. Relancez la recherche de documents."
+    "AI_SUGGESTION_OUTDATED": "Un document a changé depuis sa suggestion, ou une valeur ne lui convient plus. Relancez la recherche de documents.",
+    "BACKUP_BUSY": "Une sauvegarde est en cours ou vient d'être faite. Réessayez dans un instant.",
+    "BACKUP_FAILED": "La sauvegarde a échoué. Vérifiez que le dossier de données est accessible en écriture, puis consultez les journaux du serveur.",
+    "BACKUP_NO_SPACE": "Il n'y a pas assez d'espace libre pour une sauvegarde."
   }
 }

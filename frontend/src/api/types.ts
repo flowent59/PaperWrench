@@ -25,6 +25,27 @@ export interface InfoResponse {
   max_concurrency: number
 }
 
+export interface BackupFile {
+  name: string
+  kind: 'auto' | 'manual'
+  created_at: string
+  bytes: number
+}
+
+export interface StorageView {
+  database_bytes: number
+  reusable_bytes: number
+  jobs: number
+  retention_days: number | null
+  backups: {
+    available: boolean
+    interval_hours: number
+    keep: number
+    last_error: string | null
+    items: BackupFile[]
+  }
+}
+
 export interface AuthSession {
   user_id: number
   username: string

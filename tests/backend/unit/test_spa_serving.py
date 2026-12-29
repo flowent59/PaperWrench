@@ -83,3 +83,27 @@ def test_path_traversal_is_refused(spa_client: TestClient) -> None:
 
     assert response.status_code in {200, 400, 404}
     assert "root:" not in response.text
+
+
+def test_versioned_files_are_cached_and_compressed(spa_client: TestClient, tmp_path: Path) -> None:
+    (tmp_path / "static" / "assets" / "big.js").write_text("let a = 1;\n" * 1000, encoding="utf-8")
+
+    asset = spa_client.get("/assets/big.js")
+    assert asset.headers["cache-control"] == "public, max-age=31536000, immutable"
+    assert asset.headers["content-encoding"] == "gzip"
+    assert asset.text.startswith("let a = 1;")
+    plain = spa_client.get("/assets/big.js", headers={"Accept-Encoding": "identity"})
+    assert "content-encoding" not in plain.headers
+    # A missing file may exist after the next upgrade.
+    assert "cache-control" not in spa_client.get("/assets/gone.js").headers
+
+    # The page that names the versioned files is always checked again.
+    for path in ("/", "/jobs/4"):
+        assert spa_client.get(path).headers["cache-control"] == "no-cache"
+
+
+def test_sign_in_answers_are_not_compressed(spa_client: TestClient) -> None:
+    schema = spa_client.get("/api/openapi.json")
+    assert schema.headers["content-encoding"] == "gzip"
+    refused = spa_client.post("/api/v1/auth/login", json={"x" * 2000: 1})
+    assert "content-encoding" not in refused.headers

@@ -33,6 +33,7 @@ edited: a new record supersedes it, and the old one is marked accordingly.
 | [0023](0023-csv-corrections.md) | A CSV file proposes corrections, it never writes | Accepted |
 | [0024](0024-optional-ai-suggestions.md) | AI proposes empty custom fields, a person decides | Accepted (proof of concept) |
 | [0025](0025-outages-interrupt-jobs.md) | An outage interrupts a Job, a busy database delays it | Accepted; extends 0006 and 0014 |
+| [0026](0026-backups-and-history-retention.md) | Backups stay on the server, retention belongs to each user | Accepted; extends 0006 and 0014 |
 
 ## Format
 

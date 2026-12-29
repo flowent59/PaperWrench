@@ -26,6 +26,7 @@ import enSchedules from './locales/en/schedules.json'
 import enSafety from './locales/en/safety.json'
 import enSchemas from './locales/en/schemas.json'
 import enStatus from './locales/en/status.json'
+import enStorage from './locales/en/storage.json'
 import enSystem from './locales/en/system.json'
 import enTheme from './locales/en/theme.json'
 import enTransformations from './locales/en/transformations.json'
@@ -57,6 +58,7 @@ import frSchedules from './locales/fr/schedules.json'
 import frSafety from './locales/fr/safety.json'
 import frSchemas from './locales/fr/schemas.json'
 import frStatus from './locales/fr/status.json'
+import frStorage from './locales/fr/storage.json'
 import frSystem from './locales/fr/system.json'
 import frTheme from './locales/fr/theme.json'
 import frTransformations from './locales/fr/transformations.json'
@@ -68,7 +70,7 @@ export const rawCatalogs = {
     auth: enAuth, analytics: enAnalytics, collections: enCollections, quality: enQuality, schemas: enSchemas,
     transformations: enTransformations, preview: enPreview, rollback: enRollback, retry: enRetry, rules: enRules,
     jobs: enJobs, inspector: enInspector, app: enApp, nav: enNav, status: enStatus,
-    system: enSystem, dashboard: enDashboard, placeholder: enPlaceholder, filters: enFilters,
+    storage: enStorage, system: enSystem, dashboard: enDashboard, placeholder: enPlaceholder, filters: enFilters,
     explorer: enExplorer, safety: enSafety, locale: enLocale, theme: enTheme, errors: enErrors,
   },
   fr: {
@@ -77,7 +79,7 @@ export const rawCatalogs = {
     auth: frAuth, analytics: frAnalytics, collections: frCollections, quality: frQuality, schemas: frSchemas,
     transformations: frTransformations, preview: frPreview, rollback: frRollback, retry: frRetry, rules: frRules,
     jobs: frJobs, inspector: frInspector, app: frApp, nav: frNav, status: frStatus,
-    system: frSystem, dashboard: frDashboard, placeholder: frPlaceholder, filters: frFilters,
+    storage: frStorage, system: frSystem, dashboard: frDashboard, placeholder: frPlaceholder, filters: frFilters,
     explorer: frExplorer, safety: frSafety, locale: frLocale, theme: frTheme, errors: frErrors,
   },
 } as const

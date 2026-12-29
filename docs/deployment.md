@@ -372,8 +372,26 @@ separately and record the image/commit plus Alembic head. Remembered tokens are
 encrypted in SQLite, alongside local password hashes. Store the master-key backup
 separately, with restricted access; database backups must never contain that key.
 
-Quiesce Jobs first. The standard-library SQLite backup API copies committed WAL
-pages consistently while the process is running:
+**From PaperWrench.** *Settings > Storage and history > Back up now* writes a
+consistent, checked copy to `/data/backups` while Jobs keep running. To schedule
+it, set these variables and recreate the container:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `PAPERWRENCH_BACKUP_INTERVAL_HOURS` | `0` | Hours between two automatic backups. `0`: none. |
+| `PAPERWRENCH_BACKUP_KEEP` | `7` | Copies kept, separately for automatic and on-demand ones. |
+
+A backup needs as much free space as the database, plus 10 %. A failure is shown
+in the settings and tried again after an hour. The copies hold every user's data
+and are never served by PaperWrench; they are lost with the volume, so copy them
+elsewhere:
+
+```sh
+docker compose cp paperwrench:/data/backups ./paperwrench-backups
+```
+
+**By hand.** Quiesce Jobs first. The standard-library SQLite backup API copies
+committed WAL pages consistently while the process is running:
 
 ```sh
 docker compose exec -T paperwrench python -c 'import sqlite3; s=sqlite3.connect("/data/paperwrench.db"); d=sqlite3.connect("/data/paperwrench-backup.db"); s.backup(d); d.close(); s.close()'
@@ -388,6 +406,14 @@ no rows. Periodically rehearse restoration into a separate isolated deployment.
 
 Back up Paperless with its own supported procedures, including its database,
 originals and archive. A PaperWrench backup alone cannot restore documents.
+
+## History retention
+
+Each user can choose in *Settings* how long their own finished Jobs are kept.
+History is kept forever by default. A Job removed this way **can no longer be
+undone**. Unfinished Jobs and Jobs with an uncertain document stay. The database
+file stops growing but does not shrink; freed space is used again. See
+[ADR-0026](decisions/0026-backups-and-history-retention.md).
 
 ## Restoration and downgrade
 

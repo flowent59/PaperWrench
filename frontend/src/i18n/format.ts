@@ -49,3 +49,12 @@ export function fillIn(template: string, values: Record<string, string | number>
   return template.replace(/\{([A-Za-z]+)\}/gu, (placeholder, name: string) =>
     Object.hasOwn(values, name) ? String(values[name]) : placeholder)
 }
+
+/** A file size with its unit in the active language (Mo in French, MB in English). */
+export function formatBytes(value: number, locale: Locale = getLocale()): string {
+  const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte']
+  const power = value < 1 ? 0 : Math.min(units.length - 1, Math.floor(Math.log10(value) / 3))
+  return new Intl.NumberFormat(intlLocale(locale), {
+    style: 'unit', unit: units[power], unitDisplay: 'short', maximumFractionDigits: 1,
+  }).format(value / 1000 ** power)
+}
