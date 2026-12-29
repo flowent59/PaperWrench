@@ -19,7 +19,6 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import Boolean
 from sqlalchemy import CheckConstraint
 from sqlalchemy import ForeignKey
 from sqlalchemy import Index
@@ -173,8 +172,6 @@ class AppSettings(Base):
     default_page_size: Mapped[int] = mapped_column(Integer, default=100, nullable=False)
     max_concurrency: Mapped[int] = mapped_column(Integer, default=4, nullable=False)
     theme: Mapped[str] = mapped_column(String(16), default="system", nullable=False)
-    #: Whether people without an account may create one (ADR-0033).
-    registration_open: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         UtcDateTime, default=utcnow, onupdate=utcnow, nullable=False
     )

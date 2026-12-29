@@ -9,8 +9,6 @@ in responses. State-changing browser requests must pass the existing origin guar
 | `GET /options` | None; public | `{ "accounts_available": true, "registration_open": true }`. Accounts need a configured master key. |
 | `POST /register` | `{ "token": "…", "password": "…", "locale": "en" }` | Validates the Paperless token, obtains identity, creates the account or replaces its credentials, and creates a session. |
 | `POST /login` | `{ "username": "alice", "password": "…" }` | Verifies the local password, decrypts and revalidates the saved token, then creates a session. |
-| `GET /registration` | Session cookie | `{ "open": true, "can_change": false }`; `can_change` for a Paperless superuser. |
-| `PUT /registration` | Session + CSRF; `{ "open": false }` | Opens or closes account creation for everyone. Paperless superusers only, else `403 AUTH_NOT_ADMIN`. |
 | `GET /me` | Session cookie | Current session. |
 | `PUT /credentials` | Session + CSRF; `{ "token": "…", "password": "…" }` | Validates a token for the same identity, replaces credentials, rotates the current session and invalidates other owner sessions. |
 | `DELETE /credentials` | Session + CSRF | Removes saved credentials, invalidates all owner sessions and clears the cookie; `204`. Application data remains. |
@@ -36,8 +34,8 @@ Password login also refuses changed usernames, instance URLs, tampered ciphertex
 missing keys, revoked tokens and identity mismatches. Supply a fresh valid token
 to recover; if the upstream username changed, enrollment refreshes it.
 
-While registration is closed, `/register` still replaces the credentials of an existing
-account and still accepts a Paperless superuser. Anyone else receives
+With `PAPERWRENCH_ALLOW_REGISTRATION=false`, `/register` still replaces the credentials
+of an existing account. Anyone else receives
 `403 AUTH_REGISTRATION_CLOSED`, and nothing is stored. See
 [ADR-0033](decisions/0033-local-accounts-only.md).
 

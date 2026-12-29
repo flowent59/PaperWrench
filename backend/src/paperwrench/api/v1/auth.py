@@ -25,7 +25,6 @@ from paperwrench.auth.service import SESSION_COOKIE
 from paperwrench.auth.service import AuthSession
 from paperwrench.config import Settings
 from paperwrench.config import get_settings
-from paperwrench.db.models import AppSettings
 from paperwrench.db.models import LocalCredential
 from paperwrench.db.models import PaperlessIdentity
 from paperwrench.db.models import UserPreference
@@ -70,16 +69,6 @@ class OptionsView(BaseModel):
     registration_open: bool
 
 
-class RegistrationView(BaseModel):
-    open: bool
-    can_change: bool
-
-
-class RegistrationInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    open: bool
-
-
 class LocalePreference(BaseModel):
     locale: Literal["en", "fr"]
 
@@ -100,11 +89,6 @@ def _view(record: AuthSession, db: Session) -> SessionView:
         csrf_token=record.csrf_token,
         locale=_stored_locale(db, record.paperless_user_id),
     )
-
-
-def _registration_open(db: Session) -> bool:
-    row = db.get(AppSettings, 1)
-    return row is None or row.registration_open
 
 
 def _vault(request: Request) -> CredentialVault:
@@ -211,11 +195,12 @@ def _cookie(response: Response, request: Request, settings: Settings, record: Au
 
 
 @router.get("/options", response_model=OptionsView)
-def options(request: Request, response: Response, db: Session = Depends(get_db)) -> OptionsView:
+def options(request: Request, response: Response) -> OptionsView:
     response.headers["Cache-Control"] = "no-store"
+    settings = _vault(request).settings
     return OptionsView(
-        accounts_available=_vault(request).settings.credential_storage_available,
-        registration_open=_registration_open(db),
+        accounts_available=settings.credential_storage_available,
+        registration_open=settings.allow_registration,
     )
 
 
@@ -244,14 +229,10 @@ async def register(
     token = body.token.get_secret_value().strip()
     record = await request.app.state.sessions.create(token)
     try:
-        may_create = _registration_open(db)
-        db.rollback()  # Do not hold a SQLite read transaction during upstream I/O.
-        # An administrator could open registration anyway, and must never be
-        # locked out by having closed it.
-        may_create = may_create or await record.client.is_superuser()
         password_hash = await vault.hash_password(body.password.get_secret_value())
         _bind_owner(db, record, settings)
-        if not may_create and db.get(LocalCredential, record.paperless_user_id) is None:
+        if (not settings.allow_registration
+                and db.get(LocalCredential, record.paperless_user_id) is None):
             raise PaperWrenchError(
                 "Account creation is closed on this server.",
                 status_code=403,
@@ -373,42 +354,6 @@ async def delete_credentials(
     await request.app.state.sessions.delete_owner(record.paperless_user_id)
     response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, samesite="strict")
     response.headers["Cache-Control"] = "no-store"
-
-
-@router.get("/registration", response_model=RegistrationView)
-async def registration(
-    response: Response,
-    record: AuthSession = Depends(get_auth_session),
-    db: Session = Depends(get_db),
-) -> RegistrationView:
-    response.headers["Cache-Control"] = "no-store"
-    is_open = _registration_open(db)
-    db.rollback()
-    return RegistrationView(open=is_open, can_change=await record.client.is_superuser())
-
-
-@router.put("/registration", response_model=RegistrationView)
-async def set_registration(
-    body: RegistrationInput,
-    response: Response,
-    record: AuthSession = Depends(get_auth_session),
-    db: Session = Depends(get_db),
-) -> RegistrationView:
-    """The only setting shared by everyone: reserved to Paperless administrators."""
-    response.headers["Cache-Control"] = "no-store"
-    if not await record.client.is_superuser():
-        raise PaperWrenchError(
-            "Only a Paperless administrator can change account creation.",
-            status_code=403,
-            code=ErrorCode.AUTH_NOT_ADMIN,
-        )
-    row = db.get(AppSettings, 1)
-    if row is None:
-        db.add(AppSettings(id=1, registration_open=body.open))
-    else:
-        row.registration_open = body.open
-    db.commit()
-    return RegistrationView(open=body.open, can_change=True)
 
 
 @router.get("/me", response_model=SessionView)

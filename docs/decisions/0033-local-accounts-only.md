@@ -19,14 +19,9 @@ The master key becomes required to sign in. Without it the server starts, logs a
 warning, and the sign-in page explains what to set. `PAPERWRENCH_REMEMBER_TOKENS` is
 removed: turning it off would now mean that nobody can sign in.
 
-One setting, shared by everyone, opens or closes account creation. It is a switch in
-the settings page rather than an environment variable, so it needs no restart.
-PaperWrench has no administrator of its own: Paperless superusers may change it, and
-this is checked with Paperless at each change.
-
-A valid token still gives an existing account back to its owner, also while creation
-is closed. A Paperless superuser can always create an account, so closing creation and
-then deleting one's account cannot lock the server.
+`PAPERWRENCH_ALLOW_REGISTRATION` opens or closes account creation. It belongs to the
+operator, next to the other server settings: PaperWrench has no administrator role. A
+valid token still gives an existing account back to its owner while creation is closed.
 
 ## Consequences
 
@@ -36,10 +31,10 @@ permission) can no longer sign in at all. The refusal names the permission.
 Every signed-in person now has an encrypted token on the server. Sessions remain in
 memory and still end with a restart.
 
-Creation is open after an installation or an upgrade, as before, until a superuser
-closes it. A valid token of the configured Paperless is required in any case.
+Creation is open by default, as before. A valid token of the configured Paperless is
+required in any case. Changing the setting needs a container restart.
 
 ## Alternatives considered
 
-An environment variable for the switch: safer against a compromised superuser, who
-already controls Paperless, but it needs a restart for each change.
+A switch in the settings page, reserved to Paperless superusers: no restart, but it
+gives one user a setting that applies to all, which nothing else in PaperWrench does.

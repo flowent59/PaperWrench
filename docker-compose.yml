@@ -33,6 +33,8 @@ services:
       PAPERWRENCH_SESSION_COOKIE_SECURE: ${PAPERWRENCH_SESSION_COOKIE_SECURE:-false}
       PAPERWRENCH_AUTONOMOUS_SCHEDULES: ${PAPERWRENCH_AUTONOMOUS_SCHEDULES:-true}
       PAPERWRENCH_WEBHOOKS: ${PAPERWRENCH_WEBHOOKS:-true}
+      # false: nobody can create a new account, existing ones keep working.
+      PAPERWRENCH_ALLOW_REGISTRATION: ${PAPERWRENCH_ALLOW_REGISTRATION:-true}
       # Required to sign in: encrypts the token of each account (docs/deployment.md).
       PAPERWRENCH_CREDENTIAL_KEY: ${PAPERWRENCH_CREDENTIAL_KEY:-}
       # Automatic backups in /data/backups, off at 0 (docs/deployment.md).

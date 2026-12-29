@@ -48,7 +48,6 @@ import type {
   CollectionMemberPage,
   AuthOptions,
   AuthSession,
-  RegistrationSetting,
   SavedExplorerView,
   SavedExplorerViewDefinition,
   SavedRule,
@@ -216,10 +215,6 @@ export const authApi = {
   login: async (username: string, password: string) => rememberSession(await apiFetch<AuthSession>('/auth/login', {
     method: 'POST', body: JSON.stringify({ username, password }),
   })),
-  registration: () => apiFetch<RegistrationSetting>('/auth/registration'),
-  setRegistration: (open: boolean) => apiFetch<RegistrationSetting>('/auth/registration', {
-    method: 'PUT', body: JSON.stringify({ open }),
-  }),
   replaceCredentials: async (token: string, password: string) => rememberSession(await apiFetch<AuthSession>('/auth/credentials', {
     method: 'PUT', body: JSON.stringify({ token, password }),
   })),

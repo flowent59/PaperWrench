@@ -40,8 +40,8 @@ unknown users undergo a dummy verification and receive the same error as wrong
 passwords. Authentication requests are rate limited and responses use `no-store`.
 See [deployment.md](deployment.md#local-accounts) for setup, recovery and
 key-loss/host-compromise limits, [ADR-0019](decisions/0019-remembered-credentials.md) and
-[ADR-0033](decisions/0033-local-accounts-only.md). A Paperless superuser can close account
-creation; this is the only setting that one user changes for the others.
+[ADR-0033](decisions/0033-local-accounts-only.md). The operator can close account
+creation with `PAPERWRENCH_ALLOW_REGISTRATION=false`.
 
 Sessions are not recoverable after restart. Durable jobs remain interrupted
 until their owner authenticates and explicitly resumes them. The container runs

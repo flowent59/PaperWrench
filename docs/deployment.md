@@ -169,13 +169,16 @@ nobody can sign in. On Docker Compose, the shortest setup is:
 
 ### Closing account creation
 
-By default, anyone with a valid token of your Paperless can create an account. To
-stop that, a Paperless administrator (superuser) turns off **Settings > Account
-creation > Allow new accounts**. The change is immediate and survives restarts.
+By default, anyone with a valid token of your Paperless can create an account. Create
+yours first, then set this in `.env` and recreate the container:
 
-While it is off, existing accounts sign in and recover their password as usual. A
-new person gets a clear refusal. A Paperless administrator can still create their own
-account, so nobody can lock the server by closing it.
+```sh
+PAPERWRENCH_ALLOW_REGISTRATION=false
+```
+
+Existing accounts still sign in and recover their password. A new person gets a clear
+refusal. This includes someone who deleted their account: set the value back to `true`
+to let them in again.
 
 ### Upgrading from 0.11 or earlier
 

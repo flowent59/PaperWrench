@@ -20,7 +20,6 @@ from sqlalchemy import select
 
 from paperwrench.config import Settings
 from paperwrench.db.engine import get_session_factory
-from paperwrench.db.models import AppSettings
 from paperwrench.db.models import LocalCredential
 from paperwrench.db.models import PaperlessIdentity
 from paperwrench.db.models import UserPreference
@@ -30,7 +29,6 @@ TOKEN = "alice-paperless-private-token"
 PASSWORD = "alice-local-long-password"
 PROFILE = {"id": 42, "username": "alice", "first_name": "Alice"}
 PROFILE_URL = "http://paperless.test/api/profile/"
-UI_SETTINGS_URL = "http://paperless.test/api/ui_settings/"
 
 
 @pytest.fixture
@@ -165,41 +163,13 @@ def test_without_a_key_nobody_signs_in(settings: Settings) -> None:
     assert route.call_count == 0
 
 
-def _admin(value: bool) -> None:
-    respx.get(UI_SETTINGS_URL).respond(200, json={"user": {**PROFILE, "is_superuser": value}})
-
-
-@respx.mock
-def test_only_an_administrator_changes_registration(vault_client: TestClient) -> None:
-    respx.get(PROFILE_URL).respond(200, json=PROFILE)
-    headers = {"X-CSRF-Token": enroll(vault_client).json()["csrf_token"]}
-    path = "/api/v1/auth/registration"
-    _admin(False)
-    assert vault_client.get(path).json() == {"open": True, "can_change": False}
-    refused = vault_client.put(path, json={"open": False}, headers=headers)
-    assert refused.status_code == 403
-    assert refused.json()["error"]["code"] == "AUTH_NOT_ADMIN"
-    _admin(True)
-    assert vault_client.put(path, json={"open": False}).status_code == 403  # No CSRF token.
-    assert vault_client.get(path).json() == {"open": True, "can_change": True}
-    for value in (False, True, False):
-        changed = vault_client.put(path, json={"open": value}, headers=headers)
-        assert changed.json() == {"open": value, "can_change": True}
-    vault_client.cookies.clear()
-    assert vault_client.get("/api/v1/auth/options").json()["registration_open"] is False
-    assert vault_client.get(path).status_code == 401
-    assert vault_client.put(path, json={"open": True}).status_code == 401
-
-
 @respx.mock
 def test_closed_registration_refuses_newcomers_only(vault_client: TestClient) -> None:
     route = respx.get(PROFILE_URL).respond(200, json=PROFILE)
     assert enroll(vault_client).status_code == 200
-    with get_session_factory()() as db:
-        db.add(AppSettings(id=1, registration_open=False))
-        db.commit()
+    cast(FastAPI, vault_client.app).state.credential_vault.settings.allow_registration = False
+    assert vault_client.get("/api/v1/auth/options").json()["registration_open"] is False
     vault_client.cookies.clear()
-    _admin(False)
     # The person who has an account signs in, and recovers it with a token.
     assert login(vault_client).status_code == 200
     assert enroll(vault_client, "new-alice-token", "new-local-password").status_code == 200
@@ -216,9 +186,6 @@ def test_closed_registration_refuses_newcomers_only(vault_client: TestClient) ->
         assert db.get(LocalCredential, 99) is None
         assert db.get(PaperlessIdentity, 99) is None
         assert db.get(UserPreference, 99) is None
-    # Closing registration never locks an administrator out.
-    _admin(True)
-    assert enroll(vault_client, "bob-token").status_code == 200
 
 
 @respx.mock

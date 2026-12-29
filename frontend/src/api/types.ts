@@ -52,11 +52,6 @@ export interface AuthOptions {
   registration_open: boolean
 }
 
-export interface RegistrationSetting {
-  open: boolean
-  can_change: boolean
-}
-
 export interface AuthSession {
   user_id: number
   username: string

@@ -151,6 +151,11 @@ class Settings(BaseSettings):
         validation_alias="PAPERWRENCH_WEBHOOKS",
         description="Allow notifications to user-chosen addresses and secret rule addresses.",
     )
+    allow_registration: bool = Field(
+        default=True,
+        validation_alias="PAPERWRENCH_ALLOW_REGISTRATION",
+        description="Let people without an account create one (ADR-0033).",
+    )
     credential_key: SecretStr = Field(
         default=SecretStr(""), validation_alias="PAPERWRENCH_CREDENTIAL_KEY"
     )
