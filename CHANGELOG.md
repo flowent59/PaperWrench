@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.0](https://github.com/flowent59/PaperWrench/compare/v0.9.0...v0.10.0) (2026-12-29)
+
+
+### Features
+
+* **ai:** suggest empty custom fields with an opt-in AI provider ([#150](https://github.com/flowent59/PaperWrench/issues/150)) ([3dcee15](https://github.com/flowent59/PaperWrench/commit/3dcee15aed4a28f2aeae8d421dc03ad6e8d3a120))
+* **corrections:** control jobs, restore edits and correct values by CSV ([#148](https://github.com/flowent59/PaperWrench/issues/148)) ([8d093ba](https://github.com/flowent59/PaperWrench/commit/8d093baeaccfb913aa8af9c072bdffba2d612cf8)), closes [#95](https://github.com/flowent59/PaperWrench/issues/95) [#96](https://github.com/flowent59/PaperWrench/issues/96) [#97](https://github.com/flowent59/PaperWrench/issues/97)
+
 ## [0.9.0](https://github.com/flowent59/PaperWrench/compare/v0.8.0...v0.9.0) (2026-12-27)
 
 
