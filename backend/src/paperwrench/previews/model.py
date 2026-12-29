@@ -51,6 +51,7 @@ class PreviewSummary(BaseModel):
     result_fingerprint: str
     confirmed: bool = False
     rollback_of_job_id: int | None = None
+    retry_of_job_id: int | None = None
     csv_export_id: str | None = None
     #: Model that proposed the values, when they come from AI suggestions.
     ai_model: str | None = None

@@ -11,6 +11,7 @@ import { errorMessage, issueMessage } from '@/i18n/errors'
 import { valueText } from '@/pages/transformations/value'
 
 import { JobControls } from './controls'
+import { RetryReview } from './retry'
 import { RollbackReview } from './rollback'
 import { isFinished, isMoving, jobTitle } from './status'
 
@@ -121,6 +122,10 @@ export function JobPage() {
       <JobControls job={job} refresh={refresh} />
       {job.schedule_id !== null && <Link className="block text-primary underline" to="/transformations">{m.openSchedules}</Link>}
       {job.counts.ambiguous > 0 && <p role="alert" className="rounded border border-amber-500 p-3">{m.ambiguous}</p>}
+      {job.retry_of_job_id != null && <Link className="block text-primary underline" to={`/jobs/${job.retry_of_job_id}`}>{messages.retry.original} #{job.retry_of_job_id}</Link>}
+      {job.retry_job_id != null && <Link className="block text-primary underline" to={`/jobs/${job.retry_job_id}`}>{messages.retry.linked} #{job.retry_job_id}</Link>}
+      {!!job.retryable && <RetryReview key={`retry-${job.id}`} job={job} refresh={refresh}
+        showUncertain={() => { setStatus('ambiguous'); setPage(1); setDocumentId(null) }} />}
       {job.rollback_of_job_id != null && <Link className="text-primary underline" to={`/jobs/${job.rollback_of_job_id}`}>{messages.rollback.original} #{job.rollback_of_job_id}</Link>}
       {job.rollback_job_id != null && <Link className="text-primary underline" to={`/jobs/${job.rollback_job_id}`}>{messages.rollback.linked} #{job.rollback_job_id}</Link>}
       {job.rollback_counts && <dl className="flex flex-wrap gap-5">{Object.entries(job.rollback_counts).map(([key, count]) =>

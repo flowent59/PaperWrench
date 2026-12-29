@@ -390,7 +390,8 @@ Never assign intended to written or infer provenance after restart. An old
 runtime must not overwrite evidence already recovered by a new runtime.
 
 On startup unsent work requires explicit resume. `PAPERWRENCH_AUTO_RESUME_JOBS`
-remains false; true is rejected. Lock loss is latched until restart. Shutdown
+remains false; true is rejected. Lock loss is latched until restart;
+a database error is not, and the pool retries it ([ADR-0025](decisions/0025-outages-interrupt-jobs.md)). Shutdown
 cancels workers and records uncertainty according to the send marker. Forced
 takeover cannot retract an HTTP request already sent to Paperless.
 

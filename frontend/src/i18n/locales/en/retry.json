@@ -1,0 +1,16 @@
+{
+  "title": "Retry failed documents",
+  "description": "PaperWrench reads these documents again, then shows a new preview. Nothing is sent before you confirm.",
+  "count": "Failed or conflicting documents: {count}",
+  "uncertainExcluded": "Uncertain documents, left out here: {count}. Check them in Paperless.",
+  "showUncertain": "Show uncertain documents",
+  "preview": "Prepare a new preview",
+  "again": "Preview again",
+  "none": "None of these documents can be changed at the moment.",
+  "skipped": "Documents still in error, which will not be sent: {count}. Their reason stays in History.",
+  "acknowledge": "I reviewed the new values of these documents.",
+  "confirm": "Retry these documents",
+  "uncertain": "The confirmation result is unknown. Check History before continuing.",
+  "original": "Retry of Job",
+  "linked": "Retry Job"
+}

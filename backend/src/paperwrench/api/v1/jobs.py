@@ -26,6 +26,8 @@ from paperwrench.jobs.model import JobView
 from paperwrench.jobs.model import OperationView
 from paperwrench.jobs.model import RollbackCandidateView
 from paperwrench.jobs.model import TargetView
+from paperwrench.jobs.retry import RetryRows
+from paperwrench.jobs.retry import create_retry
 from paperwrench.jobs.rollback import candidate_page
 from paperwrench.jobs.rollback import create_rollback
 from paperwrench.paperless import MetadataRegistry
@@ -137,6 +139,36 @@ def stop(job_id: int, owner_id: int = Depends(get_owner_id)) -> JobView:
     """Cancel unsent targets for good. Undoes nothing. Safe to repeat."""
     store.stop(job_id, owner_id)
     return store.job_view(job_id, owner_id)
+
+
+@router.post("/{job_id}/retry-preview", response_model=CreatedPreview, status_code=201)
+async def retry_preview(
+    job_id: int,
+    previews: PreviewService = Depends(get_previews),
+    client: PaperlessClient = Depends(get_paperless_client),
+    registry: MetadataRegistry = Depends(get_metadata_registry),
+    owner_id: int = Depends(get_owner_id),
+) -> CreatedPreview:
+    """Read the failed and conflicting documents again. Writes nothing."""
+    return await previews.create(
+        None, client, registry, owner_id=owner_id, source=RetryRows(job_id, owner_id, client),
+    )
+
+
+@router.post("/{job_id}/retry", response_model=JobView, status_code=201)
+async def retry(
+    job_id: int,
+    body: CreateRollback,
+    worker: JobEngine = Depends(engine),
+    client: PaperlessClient = Depends(get_paperless_client),
+    registry: MetadataRegistry = Depends(get_metadata_registry),
+    owner_id: int = Depends(get_owner_id),
+) -> JobView:
+    worker.check_available()
+    retry_id = create_retry(job_id, body, owner_id)
+    worker.bind(retry_id, owner_id, client, registry)
+    worker.wake.set()
+    return store.job_view(retry_id, owner_id)
 
 
 @router.post("/{job_id}/rollback-preview", response_model=CreatedPreview, status_code=201)

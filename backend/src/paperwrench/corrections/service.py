@@ -245,6 +245,7 @@ class _Import:
     """The rows of one file, turned into preview rows as documents are read."""
 
     ai_model = None
+    retry_of_job_id = None
 
     def __init__(
         self, data: bytes, owner_id: int, date_format: DateFormat,

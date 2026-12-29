@@ -170,6 +170,9 @@ class RowSource(Protocol):
     def ai_model(self) -> str | None: ...
 
     @property
+    def retry_of_job_id(self) -> int | None: ...
+
+    @property
     def fingerprint(self) -> str: ...
 
     def preview_rows(
@@ -452,6 +455,7 @@ class PreviewService:
                 target_fingerprint=targets_hash.hexdigest(),
                 result_fingerprint=results_hash.hexdigest(),
                 rollback_of_job_id=rollback_of_job_id,
+                retry_of_job_id=source.retry_of_job_id if source is not None else None,
                 csv_export_id=source.export_id if source is not None else None,
                 ai_model=source.ai_model if source is not None else None,
                 requires_external_race_ack=requires_race_ack,
@@ -547,6 +551,7 @@ class PreviewService:
         if (
             summary.confirmed
             or summary.rollback_of_job_id is not None
+            or summary.retry_of_job_id is not None
             or summary.csv_export_id is not None
             or summary.ai_model is not None
             or summary.errors

@@ -37,7 +37,8 @@ individually encrypted token. A fresh deployment needs
    `http://IP_DU_SERVEUR:PORT`, sign in with your own Paperless token, then
    verify the connection status in the UI or at `/api/v1/system/paperless`.
    The SPA and API use the same HTTP origin, so no CORS allowlist is needed. A
-   healthy `/api/v1/system/health` only proves the local database is available.
+   healthy `/api/v1/system/health` proves the local database, the job engine and
+   the scheduler work, not that Paperless answers.
    Test a small preview before confirming a write.
 
 The example publishes only PaperWrench's HTTP port. Paperless is reached at
@@ -357,7 +358,8 @@ PaperWrench administrator can claim or inspect another user's local history.
 | A session returns to the sign-in page | The absolute lifetime elapsed, PaperWrench restarted, the user logged out, or Paperless rejected revalidation. Sessions are memory-only; sign in with the local account if enrolled, or supply a valid token again. |
 | A document or metadata object is missing | Paperless can hide unauthorized objects as `404 Not Found`. Check the account's global and object-level view permissions in Paperless; do not use an administrator token to bypass diagnosis. |
 | Preview or apply reports a permission failure | The account lacks the required current edit permission, or it changed after preview. Correct the permission in Paperless and build a new preview; PaperWrench never falls back to a deployment token. |
-| Paperless is unavailable | From inside the PaperWrench container, verify DNS, port, network attachment and `PAPERLESS_URL`. `/api/v1/system/health` can remain healthy because it checks PaperWrench's local database, not Paperless. |
+| Paperless is unavailable | From inside the PaperWrench container, verify DNS, port, network attachment and `PAPERLESS_URL`. `/api/v1/system/health` can remain healthy because it checks PaperWrench itself, not Paperless. Running Jobs are interrupted and can be resumed. |
+| A banner says the job engine or scheduler is not running | `/api/v1/system/health` answers `degraded`. `jobs: recovering` retries by itself: check disk space and whether another process locks the database in `/data`. `jobs: stopped` means another instance took the database over: keep one instance, then restart it. |
 | HTTPS login loops or the cookie is absent | Ensure the proxy forwards the original Host and HTTPS scheme, the browser uses the public HTTPS origin, and `PAPERWRENCH_SESSION_COOKIE_SECURE=true`. Do not expose the backend port as an alternate HTTP origin. |
 | Existing v0.1 resources disappeared | This is the intentional ownership quarantine, not deletion. Restore the pre-upgrade backup with the matching v0.1 image for audit/export, or recreate definitions under the correct v0.2 user. Never assign `owner_id` manually. |
 

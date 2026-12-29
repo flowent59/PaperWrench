@@ -26,5 +26,11 @@
   "checkPaperless": "Paperless est injoignable. Vérifiez son état, puis réessayez.",
   "checkVersion": "L’API Paperless est incompatible. Demandez à l’opérateur de vérifier la version installée.",
   "checkAgain": "Relancer le diagnostic",
-  "cancelEdit": "Annuler"
+  "cancelEdit": "Annuler",
+  "engine": {
+    "jobsStopped": "Le moteur de tâches est arrêté : aucune modification ne peut être appliquée. Redémarrez PaperWrench.",
+    "jobsRecovering": "La base de PaperWrench est momentanément indisponible. Les tâches reprendront d'elles-mêmes.",
+    "scheduler": "Les règles planifiées ne s'exécutent pas pour le moment. Si ce message reste affiché, redémarrez PaperWrench.",
+    "degraded": "PaperWrench fonctionne de manière dégradée. Consultez les journaux du serveur."
+  }
 }

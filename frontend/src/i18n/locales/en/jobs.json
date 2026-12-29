@@ -98,5 +98,11 @@
   },
   "csvSource": "Values come from an imported CSV file. The file itself is not kept; its values are listed with each document.",
   "editSource": "One document edited in the Inspector.",
-  "aiSource": "The values were proposed by an AI model and accepted by hand, document by document."
+  "aiSource": "The values were proposed by an AI model and accepted by hand, document by document.",
+  "causes": {
+    "PAPERLESS_UNREACHABLE": "Interrupted: Paperless stopped answering. The remaining documents were not sent. Resume once Paperless is reachable again.",
+    "PAPERLESS_UNAUTHORIZED": "Interrupted: Paperless rejected your token. The remaining documents were not sent. Sign in with a valid token, then resume.",
+    "PAPERLESS_NOT_CONFIGURED": "Interrupted: your session was closed. The remaining documents were not sent. You can resume now.",
+    "AUTH_REQUIRED": "Interrupted: your session was closed. The remaining documents were not sent. You can resume now."
+  }
 }

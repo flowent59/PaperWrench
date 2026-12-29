@@ -209,6 +209,7 @@ class _Accepted:
     """Accepted values as preview rows, each checked against the document as it is now."""
 
     export_id = None
+    retry_of_job_id = None
 
     def __init__(
         self, documents: list[AcceptedDocument], client: PaperlessClient, model: str

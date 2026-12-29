@@ -121,3 +121,64 @@ def test_legacy_review_confirmation_cannot_execute(client: TestClient) -> None:
         == 409
     )
     assert all(call.request.method == "GET" for call in respx.calls)
+
+
+@respx.mock
+def test_outage_resume_and_retry_over_http(client: TestClient) -> None:
+    states = {1: doc(1), 2: doc(2)}
+    mock_docs(*states.values())
+    down = False
+
+    def read(request: httpx.Request) -> httpx.Response:
+        if down:
+            raise httpx.ConnectError("refused")
+        return httpx.Response(200, json=states[int(request.url.path.split("/")[-2])])
+
+    def write(request: httpx.Request) -> httpx.Response:
+        document_id = int(request.url.path.split("/")[-2])
+        if document_id == 2 and rejected:
+            return httpx.Response(400, json={"title": ["refused"]})
+        states[document_id].update(json.loads(request.content))
+        return httpx.Response(200, json=states[document_id])
+
+    def wait(job_id: int, status: str) -> dict[str, Any]:
+        for _ in range(300):
+            view: dict[str, Any] = client.get(f"/api/v1/jobs/{job_id}").json()
+            if view["status"] == status:
+                return view
+            time.sleep(0.01)
+        raise AssertionError(view)
+
+    for document_id in states:
+        respx.get(f"{BASE}{document_id}/").mock(side_effect=read)
+        respx.patch(f"{BASE}{document_id}/").mock(side_effect=write)
+    rejected = True
+    body = spec(ids=[1, 2])
+    preview = create(client, body)
+    down = True
+    job_id = client.post(
+        "/api/v1/jobs", json={"preview_id": preview["id"], **confirmation(preview, body)},
+    ).json()["id"]
+    paused = wait(job_id, "interrupted")
+    assert paused["interrupted_by"] == "PAPERLESS_UNREACHABLE" and paused["resumable"]
+    assert client.post(f"/api/v1/jobs/{job_id}/retry-preview").status_code == 409
+    down = False
+    assert client.post(f"/api/v1/jobs/{job_id}/resume").status_code == 200
+    assert wait(job_id, "partial")["retryable"] == 1
+
+    rejected = False
+    staged = client.post(f"/api/v1/jobs/{job_id}/retry-preview")
+    assert staged.status_code == 201, staged.text
+    fields = ("target_fingerprint", "result_fingerprint", "version", "preview_token")
+    request = {
+        "preview_id": staged.json()["id"], "acknowledge": True,
+        **{key: staged.json()[key] for key in fields},
+    }
+    # A retry is confirmed for its own Job, and by no other route.
+    assert client.post("/api/v1/jobs/999/retry", json=request).status_code == 404
+    retry = client.post(f"/api/v1/jobs/{job_id}/retry", json=request)
+    assert retry.status_code == 201, retry.text
+    done = wait(retry.json()["id"], "completed")
+    assert done["retry_of_job_id"] == job_id and done["total"] == 1
+    assert states[2]["title"] == "New"
+    assert client.post(f"/api/v1/jobs/{job_id}/retry-preview").status_code == 409

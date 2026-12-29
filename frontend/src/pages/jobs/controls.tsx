@@ -16,7 +16,9 @@ export function JobControls({ job, refresh }: { job: JobView; refresh: () => unk
   const [busy, setBusy] = useState<Action | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState('')
-  const explanation = job.status === 'interrupted' ? m.interrupted
+  const cause = job.interrupted_by
+  const explanation = job.status === 'interrupted'
+    ? cause && cause in m.causes ? m.causes[cause as keyof typeof m.causes] : m.interrupted
     : job.status in m.states ? m.states[job.status as keyof typeof m.states] : ''
 
   async function run(action: Action) {

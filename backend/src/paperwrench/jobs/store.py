@@ -10,6 +10,7 @@ from typing import Literal
 
 from pydantic import TypeAdapter
 from pydantic import ValidationError
+from sqlalchemy import Select
 from sqlalchemy import func
 from sqlalchemy import select
 from sqlalchemy import text
@@ -52,12 +53,23 @@ from paperwrench.previews.service import canonical
 from paperwrench.previews.service import limit
 from paperwrench.previews.service import stale
 from paperwrench.transformations.model import FieldValue
+from paperwrench.transformations.model import ResultStatus
 
 IN_FLIGHT_TARGETS = (TargetStatus.READING, TargetStatus.WRITING)
 ACTIVE_TARGETS = (TargetStatus.PENDING, *IN_FLIGHT_TARGETS)
 RESUMABLE_JOBS = (JobStatus.INTERRUPTED, JobStatus.PAUSED, JobStatus.PAUSING)
+RETRYABLE_TARGETS = (TargetStatus.FAILED, TargetStatus.CONFLICT)
 PAUSABLE_JOBS = (JobStatus.PENDING, JobStatus.RUNNING)
 STOPPABLE_JOBS = (*PAUSABLE_JOBS, JobStatus.PAUSING, JobStatus.PAUSED, JobStatus.INTERRUPTED)
+TARGET_OUTCOMES = {
+    TargetStatus.SUCCEEDED: OperationStatus.SUCCEEDED,
+    TargetStatus.UNCHANGED: OperationStatus.SKIPPED_UNCHANGED,
+    TargetStatus.CONFLICT: OperationStatus.SKIPPED_CONFLICT,
+    TargetStatus.PERMISSION: OperationStatus.SKIPPED_PERMISSION,
+    TargetStatus.MISSING: OperationStatus.SKIPPED_MISSING,
+    TargetStatus.FAILED: OperationStatus.FAILED,
+    TargetStatus.AMBIGUOUS: OperationStatus.AMBIGUOUS,
+}
 UNSCOPED_OWNER = object()
 JobScope = Literal["all", "bulk", "edits"]
 
@@ -228,7 +240,7 @@ def create_staged_job(
         session.execute(text("BEGIN IMMEDIATE"))
         preview, summary = claim_staged(session, request, owner_id)
         origin = summary.csv_export_id if source_kind == "csv" else summary.ai_model
-        if origin is None or summary.errors:
+        if origin is None or summary.errors or summary.retry_of_job_id is not None:
             raise stale("Confirmation does not match this kind of preview.")
         if summary.requires_external_race_ack and not request.acknowledge_external_race:
             raise limit("Custom writes require acknowledgement of the external-writer race.")
@@ -250,8 +262,25 @@ def create_staged_job(
         return job.id
 
 
-def adopt_targets(session: Session, job: Job, preview_id: str, expected: int) -> None:
-    """Copy the exact reviewed rows into a job, page by page."""
+def _refusal(row: PreviewRow) -> tuple[TargetStatus, str]:
+    """How a document the preview could not prepare is recorded, without being sent."""
+    issue = row.issue or next((change.issue for change in row.changes if change.issue), None)
+    code = issue.code if issue else "INVALID_OPERATION"
+    if code == "DOCUMENT_UNAVAILABLE":
+        return TargetStatus.MISSING, code
+    if code in ("DOCUMENT_FORBIDDEN", "DOCUMENT_NOT_EDITABLE"):
+        return TargetStatus.PERMISSION, code
+    return TargetStatus.FAILED, code
+
+
+def adopt_targets(
+    session: Session, job: Job, preview_id: str, expected: int, *, record_errors: bool = False,
+) -> None:
+    """Copy the exact reviewed rows into a job, page by page.
+
+    With ``record_errors``, a document in error enters history already closed,
+    with its reason. The caller has refused such previews otherwise.
+    """
     position = -1
     copied = 0
     while True:
@@ -268,14 +297,20 @@ def adopt_targets(session: Session, job: Job, preview_id: str, expected: int) ->
             break
         for staged in batch:
             row = PreviewRow.model_validate_json(staged.result_json)
-            if not row.observed_revision or not row.catalog_revision:
+            refused = record_errors and row.status == ResultStatus.ERROR
+            if not refused and not (row.observed_revision and row.catalog_revision):
                 raise stale("This preview predates execution preconditions; preview again.")
+            status, error = _refusal(row) if refused else (TargetStatus.PENDING, None)
+            finished = utcnow() if refused else None
             session.add(
                 JobTarget(
                     job_id=job.id,
                     document_id=staged.document_id,
                     position=staged.position,
                     preview_json=staged.result_json,
+                    status=status,
+                    error=error,
+                    finished_at=finished,
                 )
             )
             for change in row.changes:
@@ -292,6 +327,9 @@ def adopt_targets(session: Session, job: Job, preview_id: str, expected: int) ->
                             if change.intended is not None
                             else None
                         ),
+                        status=TARGET_OUTCOMES.get(status, OperationStatus.PENDING),
+                        error=error,
+                        finished_at=finished,
                     )
                 )
             copied += 1
@@ -388,6 +426,7 @@ def settle(session: Session, job_id: int) -> None:
         )
     )
     job.failed_count = counts[TargetStatus.FAILED] + counts[TargetStatus.AMBIGUOUS]
+    job.error = None
     job.finished_at = utcnow()
 
 
@@ -457,6 +496,14 @@ def _view(session: Session, job: Job) -> JobView:
         created_at=job.created_at,
         started_at=job.started_at,
         finished_at=job.finished_at,
+        retry_of_job_id=job.retry_of_job_id,
+        retry_job_id=session.scalar(
+            select(Job.id).where(Job.retry_of_job_id == job.id).order_by(Job.id.desc()).limit(1)
+        ),
+        retryable=session.scalar(
+            select(func.count()).select_from(retryable_targets(job).subquery())
+        ) or 0 if any(counts[s] for s in RETRYABLE_TARGETS) else 0,
+        interrupted_by=job.error if job.status == JobStatus.INTERRUPTED else None,
         resumable=job.status in RESUMABLE_JOBS and counts[TargetStatus.PENDING] > 0,
         # An edit is one request, over before anyone could interrupt it.
         pausable=job.type != JobType.EDIT and job.status in PAUSABLE_JOBS,
@@ -466,6 +513,30 @@ def _view(session: Session, job: Job) -> JobView:
             .join(ScheduleRun, ScheduleRun.schedule_id == RuleSchedule.id)
             .where(ScheduleRun.job_id == job.id)
         ) if job.rule_id is not None else None,
+    )
+
+
+def retryable_targets(job: Job) -> Select[int]:
+    """Failed or conflicting documents that no later retry has taken over.
+
+    Uncertain writes are never here. A document a retry handled belongs to that
+    retry: repeating it from the original could apply a template twice.
+    """
+    closed = job.type == JobType.TRANSFORM and JobStatus(job.status).is_terminal
+    retried = (
+        select(JobTarget.document_id)
+        .join(Job, Job.id == JobTarget.job_id)
+        .where(Job.retry_of_job_id == job.id, JobTarget.status != TargetStatus.CANCELLED)
+    )
+    return (
+        select(JobTarget.document_id)
+        .where(
+            JobTarget.job_id == job.id,
+            JobTarget.status.in_(RETRYABLE_TARGETS if closed else ()),
+            JobTarget.preview_json.is_not(None),
+            JobTarget.document_id.not_in(retried),
+        )
+        .order_by(JobTarget.position)
     )
 
 

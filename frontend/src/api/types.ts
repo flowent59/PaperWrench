@@ -11,6 +11,9 @@ export interface HealthResponse {
   status: 'ok' | 'degraded'
   version: string
   database: 'ok' | 'error'
+  /** `recovering` retries by itself; `stopped` needs a restart. */
+  jobs: 'ok' | 'recovering' | 'stopped'
+  scheduler: 'ok' | 'error' | 'stopped'
 }
 
 export interface InfoResponse {
@@ -837,6 +840,12 @@ export interface JobView {
   created_at: string
   started_at: string | null
   finished_at: string | null
+  /** Why the Job stopped by itself, when the connection or session was the cause. */
+  interrupted_by?: string | null
+  retry_of_job_id?: number | null
+  retry_job_id?: number | null
+  /** Failed or conflicting documents a retry would take. */
+  retryable?: number
   resumable: boolean
   pausable: boolean
   stoppable: boolean

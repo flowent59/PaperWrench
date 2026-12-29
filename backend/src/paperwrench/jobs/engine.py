@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import asyncio
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
+from typing import Literal
 
 from sqlalchemy import select
 from sqlalchemy import text
 from sqlalchemy import update
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -33,7 +36,9 @@ from paperwrench.errors import PaperWrenchError
 from paperwrench.filters.model import CustomFieldRef
 from paperwrench.inspector import catalog_revision
 from paperwrench.jobs.store import ACTIVE_TARGETS
+from paperwrench.jobs.store import IN_FLIGHT_TARGETS
 from paperwrench.jobs.store import RESUMABLE_JOBS
+from paperwrench.jobs.store import TARGET_OUTCOMES
 from paperwrench.jobs.store import encoded
 from paperwrench.jobs.store import require_job
 from paperwrench.jobs.store import settle
@@ -56,19 +61,38 @@ from paperwrench.transformations.model import Transformation
 
 logger = get_logger(__name__)
 
-OUTCOMES = {
-    TargetStatus.SUCCEEDED: OperationStatus.SUCCEEDED,
-    TargetStatus.UNCHANGED: OperationStatus.SKIPPED_UNCHANGED,
-    TargetStatus.CONFLICT: OperationStatus.SKIPPED_CONFLICT,
-    TargetStatus.PERMISSION: OperationStatus.SKIPPED_PERMISSION,
-    TargetStatus.MISSING: OperationStatus.SKIPPED_MISSING,
-    TargetStatus.FAILED: OperationStatus.FAILED,
-    TargetStatus.AMBIGUOUS: OperationStatus.AMBIGUOUS,
-}
+
+#: The connection is at fault, not the document: every other target would fail
+#: the same way, so the job waits for its owner instead.
+SUSPENDING = frozenset({
+    ErrorCode.PAPERLESS_UNREACHABLE,
+    ErrorCode.PAPERLESS_UNAUTHORIZED,
+    ErrorCode.PAPERLESS_NOT_CONFIGURED,
+    ErrorCode.AUTH_REQUIRED,
+})
+#: A proxy answering for a stopped Paperless, or a server refusing more requests.
+UNAVAILABLE_STATUS = (429, 502, 503, 504)
+
+RETRY_SECONDS = 1.0
+MAX_RETRY_SECONDS = 30.0
+
+EngineState = Literal["ok", "recovering", "stopped"]
 
 
 class OwnershipLost(Exception):
     pass
+
+
+class OwnershipStale(OwnershipLost):
+    """The lock is still ours but its heartbeat is late. The next one repairs it."""
+
+
+class StorageFault(Exception):
+    """SQLite refused a job transition. The worker retries it, never the document."""
+
+    def __init__(self, *, sent: bool) -> None:
+        super().__init__("Job state could not be stored.")
+        self.sent = sent
 
 
 class Held(Exception):
@@ -86,6 +110,17 @@ class Outcome:
 
 #: Jobs a restart leaves with work to settle.
 RECOVERED_JOBS = (JobStatus.INTERRUPTED, JobStatus.PAUSING, JobStatus.STOPPING)
+
+
+def suspension_cause(exc: Exception) -> str | None:
+    """Why this failure concerns the whole job, or None when it is the document's own."""
+    if not isinstance(exc, PaperWrenchError):
+        return None
+    if exc.code in SUSPENDING:
+        return str(exc.code)
+    if (exc.details or {}).get("upstream_status") in UNAVAILABLE_STATUS:
+        return str(ErrorCode.PAPERLESS_UNREACHABLE)
+    return None
 
 
 def equal(left: FieldValue | None, right: FieldValue | None) -> bool:
@@ -187,6 +222,17 @@ class JobEngine:
         self.stopped = False
         self.wake = asyncio.Event()
         self.workers: list[asyncio.Task[None]] = []
+        self._faulted = False
+        #: Targets a coroutine of this process is handling right now.
+        self._active: set[tuple[int, int]] = set()
+        #: Outcomes SQLite refused, kept in order until it accepts them.
+        self._unsaved: list[Callable[[], None]] = []
+
+    @property
+    def state(self) -> EngineState:
+        if self.stopped or any(worker.done() for worker in self.workers):
+            return "stopped"
+        return "recovering" if self._faulted else "ok"
 
     def bind(
         self,
@@ -244,10 +290,11 @@ class JobEngine:
             self.stopped
             or lock is None
             or lock.instance_id != self.instance_id
-            or utcnow() - lock.heartbeat_at > STALE_AFTER
         ):
             self.stopped = True
             raise OwnershipLost
+        if utcnow() - lock.heartbeat_at > STALE_AFTER:
+            raise OwnershipStale
 
     def check_available(self) -> None:
         try:
@@ -280,6 +327,7 @@ class JobEngine:
                     code=ErrorCode.JOB_NOT_RESUMABLE,
                 )
             job.status = JobStatus.PENDING
+            job.error = None
             job.finished_at = None
         self.wake.set()
 
@@ -313,22 +361,73 @@ class JobEngine:
             return target.job_id, target.document_id
 
     async def _worker(self) -> None:
-        try:
-            while not self.stopped:
+        delay = RETRY_SECONDS
+        while not self.stopped:
+            try:
+                if self._faulted:
+                    self._repair()
                 target = self._claim()
                 if target is None:
                     self.wake.clear()
                     await self.wake.wait()
                     continue
                 await self.execute(*target)
-        except OwnershipLost:
+                delay = RETRY_SECONDS
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                if isinstance(exc, OwnershipLost) and not isinstance(exc, OwnershipStale):
+                    # Another instance may be writing: never come back from this.
+                    self.stop_after_loss()
+                    return
+                # A locked or full database must not end the pool for good. No raw
+                # upstream or SQL exception values in durable history/logs.
+                self._faulted = True
+                if self.state == "stopped":
+                    return
+                logger.error("job_worker_retrying", reason="internal_failure", delay=delay)
+                await asyncio.sleep(delay)
+                delay = min(delay * 2, MAX_RETRY_SECONDS)
+
+    def stop_after_loss(self) -> None:
+        self.stopped = True
+        try:
             self.stop_scheduling()
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            # No raw upstream or SQL exception values in durable history/logs.
-            logger.error("job_worker_stopped", reason="internal_failure")
-            self.stop_scheduling()
+        except SQLAlchemyError:
+            logger.error("job_interruption_not_stored", reason="internal_failure")
+
+    def _repair(self) -> None:
+        """Store what SQLite refused, then settle targets nobody handles any more.
+
+        Unsent ones go back to the queue. One that may have been sent is uncertain
+        and is never sent again.
+        """
+        with session_scope() as session:
+            self.ensure_owner(session)
+        while self._unsaved:
+            self._unsaved[0]()
+            self._unsaved.pop(0)
+        with session_scope() as session:
+            orphans = [
+                (job_id, document_id, status)
+                for job_id, document_id, status in session.execute(
+                    select(JobTarget.job_id, JobTarget.document_id, JobTarget.status).where(
+                        JobTarget.execution_owner == self.instance_id,
+                        JobTarget.status.in_(IN_FLIGHT_TARGETS),
+                    )
+                )
+                if (job_id, document_id) not in self._active
+            ]
+        for job_id, document_id, status in orphans:
+            if status == TargetStatus.WRITING:
+                self._store(
+                    job_id, document_id, TargetStatus.AMBIGUOUS, error="PROCESS_INTERRUPTED"
+                )
+            else:
+                self._release_unsent(job_id, document_id, interrupt=False)
+        self._faulted = False
+        logger.info("job_engine_recovered", settled_targets=len(orphans))
+        self.wake.set()
 
     async def release_finished_clients(self) -> None:
         if not self.owned_clients:
@@ -340,6 +439,8 @@ class JobEngine:
                     JobStatus.RUNNING, JobStatus.PENDING, JobStatus.PAUSING, JobStatus.STOPPING,
                 )),
             )))
+        # An interrupted job may still be finishing a request with this client.
+        active |= {job_id for job_id, _ in self._active}
         for job_id in self.owned_clients.keys() - active:
             client = self.owned_clients.pop(job_id)
             binding = self._credentials.get(job_id)
@@ -348,7 +449,7 @@ class JobEngine:
             await client.invalidate_credentials()
 
     async def close(self) -> None:
-        self.stop_scheduling()
+        self.stop_after_loss()
         for worker in self.workers:
             worker.cancel()
         await asyncio.gather(*self.workers, return_exceptions=True)
@@ -365,6 +466,33 @@ class JobEngine:
         error: str | None = None,
         http_status: int | None = None,
         written: dict[str, FieldValue] | None = None,
+        suspend: str | None = None,
+    ) -> None:
+        """Record an outcome now, or as soon as SQLite accepts it again."""
+        def store() -> None:
+            self._store(
+                job_id, document_id, status, error=error, http_status=http_status,
+                written=written, suspend=suspend,
+            )
+
+        try:
+            store()
+        except SQLAlchemyError as exc:
+            self._unsaved.append(store)
+            self._faulted = True
+            self.wake.set()
+            raise StorageFault(sent=True) from exc
+
+    def _store(
+        self,
+        job_id: int,
+        document_id: int,
+        status: TargetStatus,
+        *,
+        error: str | None = None,
+        http_status: int | None = None,
+        written: dict[str, FieldValue] | None = None,
+        suspend: str | None = None,
     ) -> None:
         with session_scope() as session:
             session.execute(text("BEGIN IMMEDIATE"))
@@ -375,7 +503,10 @@ class JobEngine:
                 return
             target.status, target.error, target.http_status = status, error, http_status
             target.finished_at = utcnow()
-            require_job(session, job_id).heartbeat_at = utcnow()
+            job = require_job(session, job_id)
+            job.heartbeat_at = utcnow()
+            if suspend is not None:
+                self._interrupt(job, suspend)
             operations = session.scalars(
                 select(JobOperation).where(
                     JobOperation.job_id == job_id,
@@ -384,7 +515,7 @@ class JobEngine:
                 )
             )
             for operation in operations:
-                operation.status = OUTCOMES[status]
+                operation.status = TARGET_OUTCOMES[status]
                 operation.error, operation.http_status = error, http_status
                 operation.finished_at = target.finished_at
                 if written is not None:
@@ -437,7 +568,16 @@ class JobEngine:
                 elif send:
                     operation.attempts += 1
 
-    def _release_unsent(self, job_id: int, document_id: int, *, interrupt: bool) -> None:
+    @staticmethod
+    def _interrupt(job: Job, cause: str | None) -> None:
+        """Leave unsent targets waiting for the owner. A pause or stop request wins."""
+        if job.type != JobType.EDIT and job.status in (JobStatus.PENDING, JobStatus.RUNNING):
+            job.status = JobStatus.INTERRUPTED
+            job.error = cause
+
+    def _release_unsent(
+        self, job_id: int, document_id: int, *, interrupt: bool, cause: str | None = None
+    ) -> None:
         """Put a claimed target back in the queue: nothing was sent for it."""
         with session_scope() as session:
             session.execute(text("BEGIN IMMEDIATE"))
@@ -448,8 +588,8 @@ class JobEngine:
                 job = require_job(session, job_id)
                 if job.type == JobType.EDIT:
                     job.status = JobStatus.STOPPING
-                elif interrupt and job.status in (JobStatus.PENDING, JobStatus.RUNNING):
-                    job.status = JobStatus.INTERRUPTED
+                elif interrupt:
+                    self._interrupt(job, cause)
                 settle(session, job_id)
 
     async def execute_now(
@@ -460,8 +600,17 @@ class JobEngine:
         self.bind(job_id, owner_id, client, registry)
         try:
             return await self.execute(job_id, document_id)
+        except StorageFault as exc:
+            if exc.sent:
+                return Outcome(TargetStatus.AMBIGUOUS, error=exc)
+            raise PaperWrenchError(
+                "PaperWrench could not record this edit; nothing was sent.",
+                status_code=503,
+                code=ErrorCode.INTERNAL_ERROR,
+            ) from exc
         except OwnershipLost as exc:
-            self.stop_scheduling()
+            if not isinstance(exc, OwnershipStale):
+                self.stop_after_loss()
             raise PaperWrenchError(
                 "Runtime ownership was lost; restart before writing.",
                 status_code=503,
@@ -471,8 +620,16 @@ class JobEngine:
             self._credentials.pop(job_id, None)
 
     async def execute(self, job_id: int, document_id: int) -> Outcome:
+        self._active.add((job_id, document_id))
+        try:
+            return await self._execute(job_id, document_id)
+        finally:
+            self._active.discard((job_id, document_id))
+
+    async def _execute(self, job_id: int, document_id: int) -> Outcome:
         sent = False
         acknowledged = False
+        edit = False
         try:
             owner_id, client, registry = self._credential_for(job_id)
             with session_scope() as session:
@@ -480,6 +637,7 @@ class JobEngine:
                 assert target is not None and target.preview_json is not None
                 staged = PreviewRow.model_validate_json(target.preview_json)
                 job = require_job(session, job_id)
+                edit = job.type == JobType.EDIT
                 if job.owner_id != owner_id:
                     raise PaperWrenchError(
                         "Job credential ownership changed before execution.",
@@ -593,15 +751,29 @@ class JobEngine:
         except Held:
             self._release_unsent(job_id, document_id, interrupt=False)
             return Outcome(TargetStatus.PENDING)
-        except (asyncio.CancelledError, OwnershipLost):
+        except StorageFault:
+            raise
+        except (asyncio.CancelledError, OwnershipLost) as exc:
             if sent:
                 self._finish(
                     job_id, document_id, TargetStatus.AMBIGUOUS, error="PROCESS_INTERRUPTED"
                 )
             else:
-                self._release_unsent(job_id, document_id, interrupt=True)
+                self._release_unsent(
+                    job_id, document_id, interrupt=not isinstance(exc, OwnershipStale)
+                )
             raise
+        except SQLAlchemyError as exc:
+            # Raised before the request leaves: the target returns to the queue.
+            self._faulted = True
+            self.wake.set()
+            raise StorageFault(sent=sent) from exc
         except Exception as exc:
+            cause = suspension_cause(exc)
+            if cause is not None and not sent and not edit:
+                self._release_unsent(job_id, document_id, interrupt=True, cause=cause)
+                logger.warning("job_interrupted", job_id=job_id, cause=cause)
+                return Outcome(TargetStatus.PENDING, error=exc)
             code = str(exc.code) if isinstance(exc, PaperWrenchError) else "INTERNAL_FAILURE"
             upstream = (
                 (exc.details or {}).get("upstream_status")
@@ -619,5 +791,7 @@ class JobEngine:
                 status = TargetStatus.CONFLICT
             else:
                 status = TargetStatus.FAILED
-            self._finish(job_id, document_id, status, error=code, http_status=upstream)
+            self._finish(
+                job_id, document_id, status, error=code, http_status=upstream, suspend=cause
+            )
             return Outcome(status, error=exc)

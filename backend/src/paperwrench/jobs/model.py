@@ -59,6 +59,13 @@ class JobView(BaseModel):
     created_at: datetime
     started_at: datetime | None
     finished_at: datetime | None
+    #: Why the job stopped by itself, when the connection or session was the cause.
+    interrupted_by: str | None = None
+    retry_of_job_id: int | None = None
+    #: Latest job created from this one's failures.
+    retry_job_id: int | None = None
+    #: Failed or conflicting documents a retry would take.
+    retryable: int = 0
     resumable: bool
     pausable: bool
     stoppable: bool

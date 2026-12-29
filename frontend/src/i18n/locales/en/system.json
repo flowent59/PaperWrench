@@ -26,5 +26,11 @@
   "checkPaperless": "Paperless is unreachable. Check that it is running, then retry.",
   "checkVersion": "The Paperless API is incompatible. Ask the operator to check the installed version.",
   "checkAgain": "Check connection again",
-  "cancelEdit": "Cancel"
+  "cancelEdit": "Cancel",
+  "engine": {
+    "jobsStopped": "The job engine has stopped: no change can be applied. Restart PaperWrench.",
+    "jobsRecovering": "PaperWrench's database is temporarily unavailable. Jobs will continue by themselves.",
+    "scheduler": "Scheduled rules are not running at the moment. If this message stays, restart PaperWrench.",
+    "degraded": "PaperWrench is running in a degraded state. Check the server logs."
+  }
 }

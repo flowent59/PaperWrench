@@ -98,5 +98,11 @@
   },
   "csvSource": "Les valeurs viennent d'un fichier CSV importé. Le fichier n'est pas conservé ; ses valeurs figurent avec chaque document.",
   "editSource": "Un document modifié dans l'Inspecteur.",
-  "aiSource": "Les valeurs ont été proposées par un modèle d'IA et acceptées à la main, document par document."
+  "aiSource": "Les valeurs ont été proposées par un modèle d'IA et acceptées à la main, document par document.",
+  "causes": {
+    "PAPERLESS_UNREACHABLE": "Interrompue : Paperless ne répond plus. Les documents restants n'ont pas été envoyés. Reprenez la tâche quand Paperless sera de nouveau joignable.",
+    "PAPERLESS_UNAUTHORIZED": "Interrompue : Paperless a refusé votre jeton. Les documents restants n'ont pas été envoyés. Reconnectez-vous avec un jeton valide, puis reprenez la tâche.",
+    "PAPERLESS_NOT_CONFIGURED": "Interrompue : votre session a été fermée. Les documents restants n'ont pas été envoyés. Vous pouvez reprendre la tâche maintenant.",
+    "AUTH_REQUIRED": "Interrompue : votre session a été fermée. Les documents restants n'ont pas été envoyés. Vous pouvez reprendre la tâche maintenant."
+  }
 }

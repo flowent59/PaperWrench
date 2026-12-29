@@ -251,6 +251,10 @@ class Job(Base):
         ForeignKey("jobs.id", ondelete="SET NULL")
     )
 
+    #: The job whose failed documents this one takes again. No FK: it stays true
+    #: even once that job is gone.
+    retry_of_job_id: Mapped[int | None] = mapped_column(Integer, index=True)
+
     total_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     succeeded_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     failed_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)

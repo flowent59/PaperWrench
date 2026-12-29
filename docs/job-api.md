@@ -66,6 +66,30 @@ nothing; an impossible one returns 409 `JOB_NOT_CONTROLLABLE`. `pausable`,
 `stoppable` and `resumable` tell which actions apply. `schedule_id` names the
 schedule that started the Job; stopping the Job leaves that schedule enabled.
 
+## Interruption by an outage
+
+When Paperless cannot be reached, answers 429/502/503/504, refuses the token, or
+the session that started the Job is closed, the Job becomes `interrupted` instead
+of failing every remaining document. `interrupted_by` gives the cause
+(`PAPERLESS_UNREACHABLE`, `PAPERLESS_UNAUTHORIZED`, `AUTH_REQUIRED`), or null after
+a restart. Unsent targets stay `pending`; a sent one keeps its evidence and is
+never repeated. The owner resumes explicitly. See
+[ADR-0025](decisions/0025-outages-interrupt-jobs.md).
+
+## Retry failed documents
+
+| Endpoint | Result |
+| --- | --- |
+| `POST /jobs/{id}/retry-preview` | 201, a preview of the failed and conflicting documents, read again |
+| `POST /jobs/{id}/retry` | 201, a new Job; same body as a rollback confirmation |
+
+`retryable` counts the documents concerned on a finished `transform` Job. Uncertain,
+denied and missing documents are left out. Each document keeps the operations it
+had, including CSV and AI values. Documents still in error do not block the others:
+they enter the new Job closed, with their reason. A document taken by a retry is
+retried from that retry, never again from the original. `retry_of_job_id` and
+`retry_job_id` link both Jobs.
+
 ## Inspector edits
 
 `PATCH /documents/{id}` records a Job of type `edit` before it writes, and returns

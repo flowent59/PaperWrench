@@ -6,6 +6,7 @@ from typing import Literal
 
 from fastapi import APIRouter
 from fastapi import Depends
+from fastapi import Request
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -31,6 +32,9 @@ class HealthResponse(BaseModel):
     status: Literal["ok", "degraded"]
     version: str
     database: Literal["ok", "error"]
+    #: ``recovering`` retries by itself; ``stopped`` needs a restart.
+    jobs: Literal["ok", "recovering", "stopped"]
+    scheduler: Literal["ok", "error", "stopped"]
 
 
 class InfoResponse(BaseModel):
@@ -48,8 +52,8 @@ class InfoResponse(BaseModel):
     max_concurrency: int
 
 
-@router.get("/health", response_model=HealthResponse, summary="Liveness and DB check")
-def health(db: Session = Depends(get_db)) -> HealthResponse:
+@router.get("/health", response_model=HealthResponse, summary="Liveness, DB and background work")
+def health(request: Request, db: Session = Depends(get_db)) -> HealthResponse:
     database: Literal["ok", "error"] = "ok"
     try:
         db.execute(text("SELECT 1"))
@@ -57,10 +61,14 @@ def health(db: Session = Depends(get_db)) -> HealthResponse:
         logger.error("health_db_check_failed", error=str(exc))
         database = "error"
 
+    jobs = request.app.state.jobs.state
+    scheduler = request.app.state.schedules.state
     return HealthResponse(
-        status="ok" if database == "ok" else "degraded",
+        status="ok" if database == jobs == scheduler == "ok" else "degraded",
         version=__version__,
         database=database,
+        jobs=jobs,
+        scheduler=scheduler,
     )
 
 

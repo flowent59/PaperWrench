@@ -103,3 +103,12 @@ def test_lan_http_cross_origin_mutation_is_rejected(client: TestClient, origin: 
     )
     assert response.status_code == 403
     assert response.json()["error"]["code"] == "FORBIDDEN_ORIGIN"
+
+
+def test_health_reports_stopped_background_work(client: TestClient) -> None:
+    healthy = client.get("/api/v1/system/health").json()
+    assert (healthy["jobs"], healthy["scheduler"]) == ("ok", "ok")
+    client.app.state.jobs.stopped = True  # type: ignore[attr-defined]
+    stopped = client.get("/api/v1/system/health")
+    assert stopped.status_code == 200
+    assert stopped.json()["status"] == "degraded" and stopped.json()["jobs"] == "stopped"

@@ -58,6 +58,9 @@ from paperwrench.suggestions.service import SuggestionService
 
 logger = get_logger(__name__)
 
+#: After a failed heartbeat, well before the lock looks abandoned.
+HEARTBEAT_RETRY_SECONDS = 5
+
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 _HTTP_ERROR_CODES = {
@@ -71,22 +74,37 @@ _HTTP_ERROR_CODES = {
 
 async def _heartbeat_loop(instance_id: str, jobs: JobEngine, sessions: SessionStore) -> None:
     """Keep the runtime lock fresh so a crash is detectable."""
-    while True:  # pragma: no cover - background task
-        await asyncio.sleep(HEARTBEAT_INTERVAL_SECONDS)
+    delay = HEARTBEAT_INTERVAL_SECONDS
+    while True:
+        await asyncio.sleep(delay)
+        delay = HEARTBEAT_INTERVAL_SECONDS
         try:
-            await sessions.cleanup_expired()
-            cleanup_previews()
-            cleanup_scans()
-            cleanup_csv_exports()
             with session_scope() as session:
-                if not refresh_lock(session, instance_id):
-                    logger.error("runtime_lock_lost", instance_id=instance_id)
-                    jobs.stop_scheduling()
-                    return
+                owned = refresh_lock(session, instance_id)
         except Exception as exc:
-            jobs.stop_scheduling()
-            logger.warning("runtime_lock_heartbeat_failed", error=str(exc))
+            # A busy database is not a lost lock. Until a heartbeat goes through,
+            # a late one makes the engine refuse work by itself.
+            logger.warning("runtime_lock_heartbeat_failed", error=type(exc).__name__)
+            delay = HEARTBEAT_RETRY_SECONDS
+            continue
+        if not owned:
+            logger.error("runtime_lock_lost", instance_id=instance_id)
+            jobs.stop_after_loss()
             return
+        await _housekeeping(sessions)
+
+
+async def _housekeeping(sessions: SessionStore) -> None:
+    """Expire what has expired. One failing step never blocks the others."""
+    try:
+        await sessions.cleanup_expired()
+    except Exception as exc:
+        logger.warning("housekeeping_failed", step="sessions", error=type(exc).__name__)
+    for step in (cleanup_previews, cleanup_scans, cleanup_csv_exports):
+        try:
+            step()
+        except Exception as exc:
+            logger.warning("housekeeping_failed", step=step.__module__, error=type(exc).__name__)
 
 
 class OriginGuardMiddleware(BaseHTTPMiddleware):
