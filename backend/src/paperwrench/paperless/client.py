@@ -28,6 +28,7 @@ from collections.abc import AsyncGenerator
 from collections.abc import Callable
 from copy import deepcopy
 from typing import Any
+from typing import NoReturn
 from typing import Self
 from typing import TypeGuard
 from urllib.parse import urlsplit
@@ -37,6 +38,7 @@ import structlog
 from pydantic import SecretStr
 
 from paperwrench.config import Settings
+from paperwrench.errors import ErrorCode
 from paperwrench.errors import PaperlessForbiddenError
 from paperwrench.errors import PaperlessIncompatibleError
 from paperwrench.errors import PaperlessNotConfiguredError
@@ -95,6 +97,15 @@ def _redact(url: str) -> str:
     return f"{parts.scheme}://{netloc}{parts.path}"
 
 
+def _session_closed() -> PaperWrenchError:
+    """The user signed out, or the session expired, while its client was in use."""
+    return PaperWrenchError(
+        "The session behind this request was closed.",
+        status_code=401,
+        code=ErrorCode.AUTH_REQUIRED,
+    )
+
+
 class PaperlessClient:
     """Async client for a single Paperless-ngx instance.
 
@@ -115,6 +126,7 @@ class PaperlessClient:
         self._client = http_client
         self._api_version: str | None = None
         self._paperless_version: str | None = None
+        self._revoked = False
 
     # ------------------------------------------------------------------ setup
     @property
@@ -189,6 +201,8 @@ class PaperlessClient:
 
     async def invalidate_credentials(self) -> None:
         """Close the transport and make a revoked session credential unusable."""
+        # First: a request interrupted by the close must know why.
+        self._revoked = True
         await self.aclose()
         object.__setattr__(self._settings, "paperless_token", SecretStr(""))
 
@@ -205,26 +219,35 @@ class PaperlessClient:
 
         No caller outside this module ever sees an ``httpx`` exception.
         """
+        if self._revoked:
+            raise _session_closed()
         if self._client is None:
             self._client = self._build_client()
 
         try:
             response = await self._client.request(method, path, params=params, json=json)
-        except httpx.TimeoutException as exc:
-            raise PaperlessUnreachableError(
-                f"Paperless did not respond in time ({method} {path}).",
-                details={"reason": "timeout"},
-            ) from exc
-        except httpx.TransportError as exc:
-            # DNS failure, refused connection, TLS failure...
-            raise PaperlessUnreachableError(
-                f"Cannot reach Paperless at {_redact(self.base_url)}.",
-                details={"reason": type(exc).__name__},
-            ) from exc
+        except (httpx.HTTPError, RuntimeError) as exc:
+            if self._revoked:
+                raise _session_closed() from exc
+            if not isinstance(exc, httpx.TransportError):
+                raise
+            self._raise_unreachable(exc, method, path)
 
         self._remember_versions(response)
         self._raise_for_status(response, method, path)
         return response
+
+    def _raise_unreachable(self, exc: httpx.TransportError, method: str, path: str) -> NoReturn:
+        if isinstance(exc, httpx.TimeoutException):
+            raise PaperlessUnreachableError(
+                f"Paperless did not respond in time ({method} {path}).",
+                details={"reason": "timeout"},
+            ) from exc
+        # DNS failure, refused connection, TLS failure...
+        raise PaperlessUnreachableError(
+            f"Cannot reach Paperless at {_redact(self.base_url)}.",
+            details={"reason": type(exc).__name__},
+        ) from exc
 
     def _remember_versions(self, response: httpx.Response) -> None:
         api_version = response.headers.get("x-api-version")

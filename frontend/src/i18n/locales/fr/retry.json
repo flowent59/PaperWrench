@@ -1,0 +1,16 @@
+{
+  "title": "Relancer les documents en échec",
+  "description": "PaperWrench relit ces documents, puis vous montre un nouvel aperçu. Rien n'est envoyé avant votre confirmation.",
+  "count": "Documents en échec ou en conflit : {count}",
+  "uncertainExcluded": "Documents incertains, non repris ici : {count}. Vérifiez-les dans Paperless.",
+  "showUncertain": "Voir les documents incertains",
+  "preview": "Préparer un nouvel aperçu",
+  "again": "Refaire l'aperçu",
+  "none": "Aucun de ces documents ne peut être modifié pour le moment.",
+  "skipped": "Documents encore en erreur, qui ne seront pas envoyés : {count}. Leur raison restera dans l'historique.",
+  "acknowledge": "J'ai vérifié les nouvelles valeurs de ces documents.",
+  "confirm": "Relancer ces documents",
+  "uncertain": "Le résultat de la confirmation est inconnu. Vérifiez l'Historique avant de continuer.",
+  "original": "Relance de la tâche",
+  "linked": "Tâche de relance"
+}

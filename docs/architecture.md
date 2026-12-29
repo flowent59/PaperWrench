@@ -384,7 +384,7 @@ any cached copy of Paperless data that could drift, and plaintext API tokens.
 ```
 PENDING -> RUNNING -> COMPLETED | PARTIAL | FAILED
               |
-              +-----> INTERRUPTED  (process died mid-job)
+              +-----> INTERRUPTED  (process died, Paperless or the session went away)
               +-----> PAUSING  -> PAUSED     (resumable)
               +-----> STOPPING -> CANCELLED  (final)
 ```

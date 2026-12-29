@@ -5,6 +5,7 @@ occurrence; writes retain the job engine's verification and manual recovery.
 """
 
 import asyncio
+from typing import Literal
 
 from pydantic import SecretStr
 from sqlalchemy import select
@@ -55,6 +56,13 @@ class ScheduleEngine:
         self.bindings: dict[int, str] = {}
         self.task: asyncio.Task[None] | None = None
         self.tick_lock = asyncio.Lock()
+        self._failing = False
+
+    @property
+    def state(self) -> Literal["ok", "error", "stopped"]:
+        if self.task is not None and self.task.done():
+            return "stopped"
+        return "error" if self._failing else "ok"
 
     def bind(self, schedule_id: int, session_id: str) -> None:
         self.bindings[schedule_id] = session_id
@@ -92,7 +100,9 @@ class ScheduleEngine:
             await asyncio.sleep(5)
             try:
                 await self.tick()
+                self._failing = False
             except Exception:
+                self._failing = True
                 logger.error("schedule_tick_failed", reason="internal_failure")
 
     def reconcile(self) -> None:
