@@ -138,6 +138,11 @@
     "CLEANUP_IN_TRASH": "Un document de la corbeille utilise encore cet élément. Videz la corbeille de Paperless ou restaurez ce document d'abord.",
     "CLEANUP_IN_WORKFLOW": "Un workflow ou une règle de courrier de Paperless utilise cet élément.",
     "CLEANUP_HAS_CHILDREN": "Cette étiquette a des sous-étiquettes, que Paperless supprimerait aussi.",
-    "CLEANUP_INBOX_TAG": "Une étiquette de boîte de réception est normalement vide : elle est conservée."
+    "CLEANUP_INBOX_TAG": "Une étiquette de boîte de réception est normalement vide : elle est conservée.",
+    "WEBHOOKS_UNAVAILABLE": "Cette fonction n'est pas disponible sur ce serveur.",
+    "NOTIFICATION_ADDRESS_INVALID": "Cette adresse ne convient pas. Indiquez une adresse http ou https complète ; pour ntfy, elle se termine par le nom du sujet.",
+    "NOTIFICATION_UNREACHABLE": "L'adresse de notification n'a pas répondu.",
+    "NOTIFICATION_REFUSED": "L'adresse de notification a répondu, mais a refusé le message.",
+    "RATE_LIMITED": "Trop de demandes. Réessayez dans une minute."
   }
 }

@@ -275,6 +275,12 @@ against Paperless, and normal session expiry, CSRF and periodic revalidation sti
 apply. Login attempts are limited to ten per minute per direct client address;
 behind a proxy, clients may share this limit.
 
+Users can have PaperWrench send notifications to an address they choose, and give
+an approved rule a secret address that Paperless calls. See
+[schedules](automation-schedules.md#received-documents). Notification addresses may
+be on the local network, so PaperWrench can be made to send a fixed message there;
+its answer is never shown. Set `PAPERWRENCH_WEBHOOKS=false` to turn both off.
+
 Optional AI suggestions use the `PAPERWRENCH_AI_*` variables described in
 [AI suggestions](ai-suggestions.md). They are off when left empty.
 

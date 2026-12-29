@@ -11,6 +11,8 @@
 
 import type {
   BackupFile,
+  NotificationChoices,
+  NotificationState,
   StorageView,
   CorrespondentDefinition,
   CustomFieldDefinition,
@@ -247,6 +249,16 @@ export const maintenanceApi = {
     apiFetch<unknown>('/maintenance/retention', {
       method: 'PUT', body: JSON.stringify({ days, expected_jobs: expectedJobs }),
     }),
+}
+
+export const notificationsApi = {
+  read: () => apiFetch<NotificationState>('/notifications'),
+  /** Without an address, the one already saved is kept. */
+  save: (choices: NotificationChoices, url: string | null) => apiFetch<NotificationState>('/notifications', {
+    method: 'PUT', body: JSON.stringify({ ...choices, url }),
+  }),
+  remove: () => apiFetch<unknown>('/notifications', { method: 'DELETE' }),
+  test: () => apiFetch<{ error_code: string | null }>('/notifications/test', { method: 'POST' }),
 }
 
 export const analyticsApi = {
@@ -587,7 +599,7 @@ export const suggestionsApi = {
 }
 
 export const schedulesApi = {
-  options: () => apiFetch<{ autonomous_available: boolean }>('/schedules/options'),
+  options: () => apiFetch<{ autonomous_available: boolean; triggers_available: boolean }>('/schedules/options'),
   list: () => apiFetch<import('./types').RuleSchedule[]>('/schedules'),
   approve: (ruleId: number, recurrence: import('./types').ScheduleRecurrence,
     preview: CreatedPreview, transformation: Transformation, race: boolean, autonomous = false) =>
@@ -598,6 +610,9 @@ export const schedulesApi = {
         version: preview.version, acknowledge: true, acknowledge_external_race: race },
     }) }),
   disable: (id: number) => apiFetch<import('./types').RuleSchedule>(`/schedules/${id}/disable`, { method: 'POST' }),
+  createTrigger: (id: number) =>
+    apiFetch<{ path: string }>(`/schedules/${id}/trigger`, { method: 'POST' }),
+  revokeTrigger: (id: number) => apiFetch<unknown>(`/schedules/${id}/trigger`, { method: 'DELETE' }),
   acknowledge: (id: number) => apiFetch<import('./types').RuleSchedule>(`/schedules/${id}/acknowledge`, { method: 'POST' }),
   runs: (id: number, before?: number) => apiFetch<import('./types').ScheduleRun[]>(
     `/schedules/${id}/runs${before ? `?before=${before}` : ''}`),

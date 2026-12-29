@@ -37,6 +37,9 @@ edited: a new record supersedes it, and the old one is marked accordingly.
 | [0027](0027-explicit-exclusion-of-errors.md) | Documents in error can be left aside, never silently | Accepted; amends 0013 |
 | [0028](0028-documents-shown-through-paperwrench.md) | Documents are shown through PaperWrench, with the reader's rights | Accepted |
 | [0029](0029-cleanup-merges-are-jobs.md) | Merging items is a Job, deleting one is refused in doubt | Accepted |
+| [0030](0030-only-readings-are-tried-again.md) | Only readings are tried again | Accepted |
+| [0031](0031-notifications-to-a-chosen-address.md) | Notifications go to an address the user chooses | Accepted |
+| [0032](0032-secret-address-per-approved-rule.md) | An approved rule can have a secret address | Accepted |
 
 ## Format
 

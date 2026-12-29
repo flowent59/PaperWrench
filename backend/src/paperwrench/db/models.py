@@ -768,10 +768,47 @@ class RuleSchedule(Base):
     recurrence_json: Mapped[str] = mapped_column(Text, nullable=False)
     autonomous: Mapped[bool] = mapped_column(default=False, server_default="0", nullable=False)
     enabled: Mapped[bool] = mapped_column(default=False, nullable=False)
-    next_run_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, index=True)
+    #: Null when the rule only runs for documents received at its address.
+    next_run_at: Mapped[datetime | None] = mapped_column(UtcDateTime, index=True)
+    #: SHA-256 of the secret address. Null: the rule has none.
+    trigger_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    trigger_created_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     acknowledge_external_race: Mapped[bool] = mapped_column(default=False, nullable=False)
     status: Mapped[str] = mapped_column(String(40), default="disabled", nullable=False)
     notification: Mapped[str | None] = mapped_column(String(80))
+
+
+class NotificationSettings(Base):
+    """Where an owner is told about finished jobs. No row: nowhere."""
+
+    __tablename__ = "notification_settings"
+
+    owner_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    #: The address is a secret by itself: encrypted, and never shown again.
+    encrypted_url: Mapped[str] = mapped_column(Text, nullable=False)
+    host: Mapped[str] = mapped_column(String(255), nullable=False)
+    on_finished: Mapped[bool] = mapped_column(nullable=False)
+    on_failed: Mapped[bool] = mapped_column(nullable=False)
+    on_approval: Mapped[bool] = mapped_column(nullable=False)
+    last_sent_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    last_error: Mapped[str | None] = mapped_column(String(80))
+
+
+class NotificationEvent(Base):
+    """A notification waiting to be sent, written with the change it announces."""
+
+    __tablename__ = "notification_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    owner_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    event: Mapped[str] = mapped_column(String(40), nullable=False)
+    data_json: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, nullable=False)
+    attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    next_attempt_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utcnow, nullable=False, index=True
+    )
 
 
 class ScheduleRun(Base):
@@ -782,6 +819,11 @@ class ScheduleRun(Base):
     schedule_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
     owner_id: Mapped[int] = mapped_column(Integer, nullable=False)
     scheduled_for: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
+    #: The only document this run may touch. Null for a calendar run.
+    document_id: Mapped[int | None] = mapped_column(Integer)
+    #: Readings so far. A run with a job is never started again.
+    attempts: Mapped[int] = mapped_column(Integer, default=1, server_default="1", nullable=False)
+    retry_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     started_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, nullable=False)
     finished_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     rule_revision: Mapped[int] = mapped_column(Integer, nullable=False)

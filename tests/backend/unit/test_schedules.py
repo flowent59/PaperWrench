@@ -46,7 +46,11 @@ def setup_rule(client: TestClient, auth: AuthSession) -> tuple[int, dict[str, An
     preview = client.post(f"/api/v1/rules/{rule_id}/preview").json()
     body = {
         "rule_id": rule_id, "acknowledge_unattended": True,
-        "recurrence": {"timezone": "Europe/Paris", "frequency": "daily", "hour": 9, "minute": 0},
+        # Far from now, so that a new attempt always fits before the next occurrence.
+        "recurrence": {
+            "timezone": "Europe/Paris", "frequency": "daily",
+            "hour": (utcnow() + timedelta(hours=12)).hour, "minute": 0,
+        },
         "preview": {
             "preview_id": preview["id"], **confirmation(preview, preview["transformation"]),
         },
@@ -154,10 +158,12 @@ def test_failures_never_write(
     due(schedule_id)
     tick(client)
     schedule = client.get("/api/v1/schedules").json()[0]
-    assert schedule["notification"]
+    # Paperless being away is not a failure yet: the reading is tried again.
+    assert bool(schedule["notification"]) == (failure != "downtime")
     assert schedule["enabled"] == (failure == "downtime")
     runs = client.get(f"/api/v1/schedules/{schedule_id}/runs").json()
-    assert runs[0]["status"] == "failed" and runs[0]["job_id"] is None
+    assert runs[0]["status"] == ("retrying" if failure == "downtime" else "failed")
+    assert runs[0]["job_id"] is None
     with session_scope() as db:
         assert db.scalar(select(func.count()).select_from(Job)) == 0
 
@@ -337,6 +343,7 @@ def test_autonomous_occurrence_after_restart(
         tick(client)
         assert writes.call_count == 1
     else:
-        assert run["status"] == "failed" and not writes.called
+        assert run["status"] == ("retrying" if failure == "downtime" else "failed")
+        assert not writes.called
     row = client.get("/api/v1/schedules").json()[0]
     assert row["enabled"] == (failure in {"none", "downtime"})

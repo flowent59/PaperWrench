@@ -46,6 +46,7 @@ from paperwrench.jobs.model import JobView
 from paperwrench.jobs.model import OperationView
 from paperwrench.jobs.model import RollbackCounts
 from paperwrench.jobs.model import TargetView
+from paperwrench.notifications.events import job_event
 from paperwrench.previews.model import PAGE_SIZE
 from paperwrench.previews.model import PreviewRow
 from paperwrench.previews.model import PreviewSummary
@@ -441,7 +442,10 @@ def settle(session: Session, job_id: int) -> None:
     )
     job.failed_count = counts[TargetStatus.FAILED] + counts[TargetStatus.AMBIGUOUS]
     job.error = None
+    announced = job.finished_at is not None
     job.finished_at = utcnow()
+    if not announced:
+        job_event(session, job)
 
 
 def pause(job_id: int, owner_id: int | object | None = UNSCOPED_OWNER) -> None:

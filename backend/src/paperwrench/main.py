@@ -59,10 +59,12 @@ from paperwrench.logging import register_secret
 from paperwrench.maintenance.backup import BackupError
 from paperwrench.maintenance.backup import BackupService
 from paperwrench.maintenance.retention import purge as purge_history
+from paperwrench.notifications.service import NotificationService
 from paperwrench.previews.service import PreviewService
 from paperwrench.previews.service import cleanup as cleanup_previews
 from paperwrench.scans.service import cleanup as cleanup_scans
 from paperwrench.schedules.engine import ScheduleEngine
+from paperwrench.schedules.triggers import Triggers
 from paperwrench.suggestions.service import SuggestionService
 
 logger = get_logger(__name__)
@@ -339,7 +341,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.jobs.start()
         app.state.schedules = ScheduleEngine(app.state.jobs, app.state.sessions, app.state.previews,
                                              app.state.credential_vault)
+        app.state.triggers = Triggers()
         app.state.schedules.start()
+        app.state.notifications = NotificationService(app.state.credential_vault, app.state.jobs)
+        app.state.notifications.start()
 
         heartbeat = asyncio.create_task(
             _heartbeat_loop(instance_id, app.state.jobs, app.state.sessions)
@@ -361,6 +366,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             maintenance.cancel()
             await asyncio.gather(heartbeat, maintenance, return_exceptions=True)
             await app.state.schedules.close()
+            await app.state.notifications.close()
             await app.state.jobs.close()
             await app.state.sessions.close()
             try:

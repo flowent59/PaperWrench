@@ -45,6 +45,7 @@ from paperwrench.jobs.store import encoded
 from paperwrench.jobs.store import require_job
 from paperwrench.jobs.store import settle
 from paperwrench.logging import get_logger
+from paperwrench.notifications.events import job_event
 from paperwrench.paperless import MetadataRegistry
 from paperwrench.paperless import PaperlessClient
 from paperwrench.paperless.errors import PaperlessConflictError
@@ -521,6 +522,7 @@ class JobEngine:
             target.status, target.error, target.http_status = status, error, http_status
             target.finished_at = utcnow()
             job = require_job(session, job_id)
+            before = job.status
             job.heartbeat_at = utcnow()
             if suspend is not None:
                 self._interrupt(job, suspend)
@@ -537,7 +539,7 @@ class JobEngine:
                 operation.finished_at = target.finished_at
                 if written is not None:
                     operation.written_value_json = written[operation.field_key].model_dump_json()
-            settle(session, job_id)
+            self._settle(session, job_id, before)
         self.wake.set()
 
     def _before(
@@ -592,6 +594,14 @@ class JobEngine:
             job.status = JobStatus.INTERRUPTED
             job.error = cause
 
+    @staticmethod
+    def _settle(session: Session, job_id: int, before: JobStatus) -> None:
+        """Settle, and tell the owner when the job now waits for them."""
+        settle(session, job_id)
+        job = require_job(session, job_id)
+        if job.status == JobStatus.INTERRUPTED and before != JobStatus.INTERRUPTED:
+            job_event(session, job)
+
     def _release_unsent(
         self, job_id: int, document_id: int, *, interrupt: bool, cause: str | None = None
     ) -> None:
@@ -603,11 +613,12 @@ class JobEngine:
                 target.status = TargetStatus.PENDING
                 target.execution_owner = None
                 job = require_job(session, job_id)
+                before = job.status
                 if job.type == JobType.EDIT:
                     job.status = JobStatus.STOPPING
                 elif interrupt:
                     self._interrupt(job, cause)
-                settle(session, job_id)
+                self._settle(session, job_id, before)
 
     async def execute_now(
         self, job_id: int, owner_id: int, document_id: int,
