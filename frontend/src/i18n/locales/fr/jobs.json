@@ -101,7 +101,7 @@
   "aiSource": "Les valeurs ont été proposées par un modèle d'IA et acceptées à la main, document par document.",
   "causes": {
     "PAPERLESS_UNREACHABLE": "Interrompue : Paperless ne répond plus. Les documents restants n'ont pas été envoyés. Reprenez la tâche quand Paperless sera de nouveau joignable.",
-    "PAPERLESS_UNAUTHORIZED": "Interrompue : Paperless a refusé votre jeton. Les documents restants n'ont pas été envoyés. Reconnectez-vous avec un jeton valide, puis reprenez la tâche.",
+    "PAPERLESS_UNAUTHORIZED": "Interrompue : Paperless a refusé votre jeton. Les documents restants n'ont pas été envoyés. Saisissez un jeton valide dans Mon compte, puis reprenez la tâche.",
     "PAPERLESS_NOT_CONFIGURED": "Interrompue : votre session a été fermée. Les documents restants n'ont pas été envoyés. Vous pouvez reprendre la tâche maintenant.",
     "AUTH_REQUIRED": "Interrompue : votre session a été fermée. Les documents restants n'ont pas été envoyés. Vous pouvez reprendre la tâche maintenant."
   },

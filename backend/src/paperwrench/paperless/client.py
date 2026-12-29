@@ -536,8 +536,8 @@ class PaperlessClient:
             except PaperlessUnauthorizedError:
                 raise
             except (PaperWrenchError, ValueError):
-                # Missing UI permission/endpoint must not break token-only login.
-                # Enrollment requires a verified identity and fails explicitly.
+                # Creating an account requires a verified identity and fails
+                # explicitly; sessions already open keep working.
                 pass
         verified = _valid_identity(identity)
         if verified:

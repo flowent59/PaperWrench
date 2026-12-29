@@ -3,7 +3,7 @@
   "approveTitle": "Planifier cette règle vérifiée",
   "help": "Pour planifier une règle ou changer sa planification, ouvrez la règle et vérifiez un nouvel aperçu. La désactivation arrête les prochains passages ; les tâches passées restent disponibles.",
   "policy": "En mode session uniquement : Les passages nécessitent cette session de connexion active (8 heures par défaut, durée configurable par l’administrateur). Déconnexion, expiration ou redémarrage imposent une nouvelle approbation. Chaque passage vérifie les droits et recalcule un aperçu de la règle approuvée. Toute modification de règle ou de collection nécessite une approbation. Les passages manqués sont ignorés ; les échecs apparaissent ici. Si Paperless ne répond pas, la lecture est retentée jusqu’à trois fois. Une écriture échouée n’est jamais relancée automatiquement.",
-  "autonomous": "J’autorise ce planning à utiliser mon jeton mémorisé après déconnexion, expiration et redémarrage, jusqu’à sa désactivation.",
+  "autonomous": "J’autorise ce planning à utiliser mon jeton enregistré après déconnexion, expiration et redémarrage, jusqu’à sa désactivation.",
   "autonomousActive": "Autorisé à fonctionner hors session",
   "consent": "J’autorise les écritures sans intervention de cette version de règle, y compris sur les futurs documents correspondant au filtre, selon la récurrence choisie. J’ai vérifié les opérations et les éventuels effacements de valeurs.",
   "timezone": "Fuseau horaire (IANA)",
@@ -87,6 +87,6 @@
     "copied": "Copié",
     "setup": "Dans Paperless, créez un workflow avec le déclencheur « Document ajouté » et une action « Webhook » vers cette adresse. Activez les paramètres et ajoutez document_id avec la valeur {placeholder}. N’incluez pas le document.",
     "network": "Paperless doit pouvoir joindre PaperWrench à cette adresse : adaptez le début si les deux communiquent autrement.",
-    "session": "Cette règle dépend de votre session : après une déconnexion, les appels n’auront plus d’effet. Mémorisez un jeton et approuvez le fonctionnement hors session pour un usage durable."
+    "session": "Cette règle dépend de votre session : après une déconnexion, les appels n’auront plus d’effet. Approuvez le fonctionnement hors session pour un usage durable."
   }
 }

@@ -46,6 +46,17 @@ export interface StorageView {
   }
 }
 
+export interface AuthOptions {
+  /** False without a master key on the server: nobody can sign in. */
+  accounts_available: boolean
+  registration_open: boolean
+}
+
+export interface RegistrationSetting {
+  open: boolean
+  can_change: boolean
+}
+
 export interface AuthSession {
   user_id: number
   username: string
@@ -53,7 +64,6 @@ export interface AuthSession {
   expires_at: string
   csrf_token: string
   locale: 'en' | 'fr' | null
-  remembered?: boolean
 }
 
 /**

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { messages, type Locale } from '@/i18n/messages'
 import { NotificationSettings } from './notification-settings'
+import { RegistrationSettings } from './registration-settings'
 import { StorageSettings } from './storage-settings'
 
 export function SettingsPage() {
@@ -75,6 +76,7 @@ export function SettingsPage() {
           {m.checkAgain}
         </Button>
       </section>
+      <RegistrationSettings />
       <NotificationSettings />
       <StorageSettings />
     </div>

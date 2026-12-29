@@ -25,6 +25,7 @@ from paperwrench.errors import PaperWrenchError
 from paperwrench.logging import register_secret
 from paperwrench.paperless import MetadataRegistry
 from paperwrench.paperless import PaperlessClient
+from paperwrench.paperless.errors import PaperlessValidationError
 
 SESSION_COOKIE = "paperwrench_session"
 
@@ -77,6 +78,15 @@ class SessionStore:
                 "Paperless rejected this API token.",
                 status_code=401,
                 code=ErrorCode.AUTH_INVALID_CREDENTIALS,
+            ) from exc
+        except PaperlessValidationError as exc:
+            # Reading a profile sends no data to validate. Django answers 400
+            # to a host name missing from PAPERLESS_ALLOWED_HOSTS.
+            await client.aclose()
+            raise PaperWrenchError(
+                "Paperless refused the request itself: check PAPERLESS_ALLOWED_HOSTS.",
+                status_code=502,
+                code=ErrorCode.PAPERLESS_BAD_REQUEST,
             ) from exc
         except BaseException:
             await client.aclose()

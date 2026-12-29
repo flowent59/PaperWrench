@@ -9,6 +9,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from sqlalchemy.orm import Session
@@ -99,7 +100,10 @@ def unauthenticated_client(settings: Settings) -> Iterator[TestClient]:
     """A real app with no dependency bypass, used by authentication tests."""
     from paperwrench.main import create_app
 
-    app = create_app(settings.model_copy(update={"paperless_token": SecretStr("")}))
+    app = create_app(settings.model_copy(update={
+        "paperless_token": SecretStr(""),
+        "credential_key": SecretStr(Fernet.generate_key().decode()),
+    }))
     with TestClient(app) as test_client:
         yield test_client
     dispose_engine()

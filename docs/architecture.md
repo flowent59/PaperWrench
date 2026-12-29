@@ -551,7 +551,7 @@ before deploying it.
 The properties it does guarantee:
 
 - Plaintext tokens stay in the backend process, never in logs or response bodies.
-  Optional remembered credentials use authenticated encryption and a separately
+  Local accounts use authenticated encryption and a separately
   supplied master key (ADR-0019).
 - Same-origin by construction; CORS is empty by default and an origin guard
   rejects cross-origin state-changing requests. Mutations also require a

@@ -13,7 +13,7 @@
     "PAPERLESS_INCOMPATIBLE": "Cette version de l'API Paperless-ngx n'est pas prise en charge.",
     "PAPERLESS_ERROR": "Paperless-ngx a refusé la requête.",
     "AUTH_REQUIRED": "Connectez-vous pour continuer.",
-    "AUTH_INVALID_CREDENTIALS": "Connexion refusée. Vérifiez vos identifiants ou fournissez un nouveau jeton Paperless valide.",
+    "AUTH_INVALID_CREDENTIALS": "Connexion refusée. Vérifiez votre saisie. Si votre jeton Paperless a été révoqué, utilisez « Mot de passe oublié ou jeton révoqué ? ».",
     "AUTH_SESSION_EXPIRED": "Votre session a expiré. Reconnectez-vous.",
     "AUTH_SESSION_REVOKED": "Votre session a été révoquée. Reconnectez-vous.",
     "CSRF_FAILED": "Le jeton de sécurité n'est pas valide. Rechargez la page et réessayez.",
@@ -65,8 +65,8 @@
     "INTERNAL_FAILURE": "La tâche a échoué à cause d'une erreur interne.",
     "READBACK_DISAGREES": "Le document enregistré diffère de la réponse d'écriture confirmée.",
     "PROCESS_INTERRUPTED": "Le processus s'est arrêté alors que le résultat de l'écriture était inconnu.",
-    "AUTH_STORAGE_UNAVAILABLE": "La mémorisation est indisponible sur ce serveur. Utilisez un jeton Paperless.",
-    "AUTH_IDENTITY_UNSUPPORTED": "Paperless n’a pas fourni d’identité stable. Vérifiez la permission de consultation des paramètres d’interface, ou décochez « Mémoriser mon jeton Paperless » pour vous connecter.",
+    "AUTH_STORAGE_UNAVAILABLE": "Les comptes sont indisponibles sur ce serveur : PAPERWRENCH_CREDENTIAL_KEY n’est pas définie, ou le secret enregistré n’est plus lisible.",
+    "AUTH_IDENTITY_UNSUPPORTED": "Paperless n’a pas fourni d’identité stable. Donnez à votre compte Paperless la permission de consulter les paramètres d’interface, puis réessayez.",
     "AUTH_IDENTITY_CONFLICT": "Ces identifiants appartiennent à une autre identité ou instance Paperless.",
     "AUTH_RATE_LIMITED": "Trop de tentatives de connexion. Réessayez dans une minute.",
     "INVALID_PATTERN": "Ce motif n'est pas valide. Les assertions avant/arrière et les références arrière ne sont pas prises en charge, et le groupe de capture doit exister.",
@@ -143,6 +143,9 @@
     "NOTIFICATION_ADDRESS_INVALID": "Cette adresse ne convient pas. Indiquez une adresse http ou https complète ; pour ntfy, elle se termine par le nom du sujet.",
     "NOTIFICATION_UNREACHABLE": "L'adresse de notification n'a pas répondu.",
     "NOTIFICATION_REFUSED": "L'adresse de notification a répondu, mais a refusé le message.",
-    "RATE_LIMITED": "Trop de demandes. Réessayez dans une minute."
+    "RATE_LIMITED": "Trop de demandes. Réessayez dans une minute.",
+    "PAPERLESS_BAD_REQUEST": "Paperless a refusé la requête (erreur 400). Il manque probablement dans son réglage PAPERLESS_ALLOWED_HOSTS le nom d’hôte utilisé dans PAPERLESS_URL.",
+    "AUTH_REGISTRATION_CLOSED": "La création de compte est fermée sur ce serveur. Demandez à un administrateur Paperless de la rouvrir.",
+    "AUTH_NOT_ADMIN": "Seul un administrateur Paperless peut modifier ce réglage."
   }
 }

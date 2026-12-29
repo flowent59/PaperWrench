@@ -12,6 +12,7 @@ import respx
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+PASSWORD = "alice-local-long-password"
 PROFILE = {
     "id": 42,
     "username": "alice",
@@ -29,7 +30,9 @@ def test_login_sets_http_only_cookie_and_never_returns_token(
         return_value=httpx.Response(200, json=PROFILE)
     )
 
-    response = unauthenticated_client.post("/api/v1/auth/login", json={"token": token})
+    response = unauthenticated_client.post(
+        "/api/v1/auth/register", json={"token": token, "password": PASSWORD}
+    )
 
     assert response.status_code == 200
     assert response.json()["username"] == "alice"
@@ -46,7 +49,7 @@ def test_login_normalizes_the_real_paperless_321_profile_without_disclosure(
     unauthenticated_client: TestClient,
 ) -> None:
     token = "paperless-321-profile-token-secret"
-    respx.get("http://paperless.test/api/ui_settings/").respond(403)
+    respx.get("http://paperless.test/api/ui_settings/").respond(json={"user": PROFILE})
     respx.get("http://paperless.test/api/profile/").mock(
         return_value=httpx.Response(
             200,
@@ -60,13 +63,17 @@ def test_login_normalizes_the_real_paperless_321_profile_without_disclosure(
         )
     )
 
-    first = unauthenticated_client.post("/api/v1/auth/login", json={"token": token})
-    second = unauthenticated_client.post("/api/v1/auth/login", json={"token": token})
+    first = unauthenticated_client.post(
+        "/api/v1/auth/register", json={"token": token, "password": PASSWORD}
+    )
+    second = unauthenticated_client.post(
+        "/api/v1/auth/register", json={"token": token, "password": PASSWORD}
+    )
 
     assert first.status_code == second.status_code == 200
     assert first.json()["user_id"] == second.json()["user_id"]
     assert first.json()["user_id"] > 0
-    assert first.json()["username"] == "alice@example.test"
+    assert first.json()["username"] == "alice"
     assert first.json()["display_name"] == "Alice Example"
     assert token not in first.text
 
@@ -77,7 +84,7 @@ def test_invalid_token_is_rejected_without_a_session(
 ) -> None:
     respx.get("http://paperless.test/api/profile/").mock(return_value=httpx.Response(401))
     response = unauthenticated_client.post(
-        "/api/v1/auth/login", json={"token": "invalid-token-secret"}
+        "/api/v1/auth/register", json={"token": "invalid-token-secret", "password": PASSWORD}
     )
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "AUTH_INVALID_CREDENTIALS"
@@ -92,7 +99,7 @@ def test_logout_revokes_session_and_requires_csrf(
         return_value=httpx.Response(200, json=PROFILE)
     )
     login = unauthenticated_client.post(
-        "/api/v1/auth/login", json={"token": "logout-token-secret"}
+        "/api/v1/auth/register", json={"token": "logout-token-secret", "password": PASSWORD}
     )
     csrf = login.json()["csrf_token"]
 
@@ -113,7 +120,7 @@ def test_expired_session_is_removed(unauthenticated_client: TestClient) -> None:
         return_value=httpx.Response(200, json=PROFILE)
     )
     unauthenticated_client.post(
-        "/api/v1/auth/login", json={"token": "expired-token-secret"}
+        "/api/v1/auth/register", json={"token": "expired-token-secret", "password": PASSWORD}
     )
     session_id = unauthenticated_client.cookies["paperwrench_session"]
     app = cast(FastAPI, unauthenticated_client.app)
@@ -132,7 +139,7 @@ def test_revoked_token_invalidates_session(unauthenticated_client: TestClient) -
         side_effect=[httpx.Response(200, json=PROFILE), httpx.Response(401)]
     )
     unauthenticated_client.post(
-        "/api/v1/auth/login", json={"token": "revoked-token-secret"}
+        "/api/v1/auth/register", json={"token": "revoked-token-secret", "password": PASSWORD}
     )
     session_id = unauthenticated_client.cookies["paperwrench_session"]
     app = cast(FastAPI, unauthenticated_client.app)
@@ -144,6 +151,19 @@ def test_revoked_token_invalidates_session(unauthenticated_client: TestClient) -
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "AUTH_SESSION_REVOKED"
     assert session_id not in app.state.sessions._sessions
+
+
+@respx.mock
+def test_a_host_refused_by_paperless_is_not_reported_as_invalid_input(
+    unauthenticated_client: TestClient,
+) -> None:
+    respx.get("http://paperless.test/api/profile/").respond(400, html="<h1>Bad Request (400)</h1>")
+    response = unauthenticated_client.post(
+        "/api/v1/auth/register", json={"token": "good-token-secret", "password": PASSWORD}
+    )
+    assert response.status_code == 502
+    assert response.json()["error"]["code"] == "PAPERLESS_BAD_REQUEST"
+    assert "paperwrench_session" not in response.cookies
 
 
 def test_protected_api_requires_login(unauthenticated_client: TestClient) -> None:
@@ -161,8 +181,8 @@ def test_locale_is_created_updated_and_reused_per_paperless_user(
     )
 
     login = unauthenticated_client.post(
-        "/api/v1/auth/login",
-        json={"token": "alice-locale-token", "locale": "fr"},
+        "/api/v1/auth/register",
+        json={"token": "alice-locale-token", "password": PASSWORD, "locale": "fr"},
     )
     assert login.status_code == 200
     assert login.json()["locale"] == "fr"
@@ -181,8 +201,8 @@ def test_locale_is_created_updated_and_reused_per_paperless_user(
         "/api/v1/auth/logout", headers={"X-CSRF-Token": csrf}
     ).status_code == 204
     second = unauthenticated_client.post(
-        "/api/v1/auth/login",
-        json={"token": "alice-new-token", "locale": "fr"},
+        "/api/v1/auth/register",
+        json={"token": "alice-new-token", "password": PASSWORD, "locale": "fr"},
     )
     assert second.status_code == 200
     assert second.json()["locale"] == "en"
@@ -196,7 +216,8 @@ def test_locale_rejects_unsupported_values_and_requires_csrf(
         return_value=httpx.Response(200, json=PROFILE)
     )
     login = unauthenticated_client.post(
-        "/api/v1/auth/login", json={"token": "alice-locale-token", "locale": "en"}
+        "/api/v1/auth/register",
+        json={"token": "alice-locale-token", "password": PASSWORD, "locale": "en"},
     )
     assert login.status_code == 200
 

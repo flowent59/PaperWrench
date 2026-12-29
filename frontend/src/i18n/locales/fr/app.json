@@ -5,5 +5,6 @@
   "loadingPage": "Chargement de la page…",
   "pageFailed": "Cette page n'a pas pu s'afficher. PaperWrench a peut-être été mis à jour.",
   "reload": "Recharger",
-  "close": "Fermer"
+  "close": "Fermer",
+  "version": "Version {version}"
 }

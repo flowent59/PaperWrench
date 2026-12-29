@@ -2,6 +2,7 @@
 
 ## Status
 
+Amended by [ADR-0033](0033-local-accounts-only.md): accounts are no longer optional.
 Accepted for issue #64; qualifies ADR-0016's prohibition on persisted credentials.
 
 ## Context

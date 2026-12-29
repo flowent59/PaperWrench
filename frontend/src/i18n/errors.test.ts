@@ -14,7 +14,7 @@ describe('coded error translations', () => {
       message: '<script>server text must never be rendered</script>',
     })
 
-    expect(errorMessage(error)).toBe('Sign-in failed. Check your credentials or supply a new valid Paperless token.')
+    expect(errorMessage(error)).toBe('Sign-in failed. Check what you entered. If your Paperless token was revoked, use “Forgotten password or revoked token?”.')
     expect(errorMessage(error)).not.toContain('server text')
   })
 

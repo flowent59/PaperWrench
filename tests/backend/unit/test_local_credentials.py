@@ -20,6 +20,7 @@ from sqlalchemy import select
 
 from paperwrench.config import Settings
 from paperwrench.db.engine import get_session_factory
+from paperwrench.db.models import AppSettings
 from paperwrench.db.models import LocalCredential
 from paperwrench.db.models import PaperlessIdentity
 from paperwrench.db.models import UserPreference
@@ -29,6 +30,7 @@ TOKEN = "alice-paperless-private-token"
 PASSWORD = "alice-local-long-password"
 PROFILE = {"id": 42, "username": "alice", "first_name": "Alice"}
 PROFILE_URL = "http://paperless.test/api/profile/"
+UI_SETTINGS_URL = "http://paperless.test/api/ui_settings/"
 
 
 @pytest.fixture
@@ -44,10 +46,9 @@ def vault_client(credential_settings: Settings) -> Iterator[TestClient]:
 
 def enroll(client: TestClient, token: str = TOKEN, password: str = PASSWORD) -> httpx.Response:
     response: httpx.Response = client.post(
-        "/api/v1/auth/login",
+        "/api/v1/auth/register",
         json={
             "token": token,
-            "remember": True,
             "password": password,
             "locale": "fr",
         },
@@ -57,7 +58,7 @@ def enroll(client: TestClient, token: str = TOKEN, password: str = PASSWORD) -> 
 
 def login(client: TestClient, username: str = "alice", password: str = PASSWORD) -> httpx.Response:
     response: httpx.Response = client.post(
-        "/api/v1/auth/password-login",
+        "/api/v1/auth/login",
         json={
             "username": username,
             "password": password,
@@ -69,11 +70,12 @@ def login(client: TestClient, username: str = "alice", password: str = PASSWORD)
 @respx.mock
 def test_enrollment_encrypts_token_and_hashes_password(vault_client: TestClient) -> None:
     respx.get(PROFILE_URL).respond(200, json=PROFILE)
-    assert vault_client.get("/api/v1/auth/options").json() == {"remember_available": True}
+    assert vault_client.get("/api/v1/auth/options").json() == {
+        "accounts_available": True, "registration_open": True,
+    }
     response = enroll(vault_client)
     assert response.status_code == 200
     assert response.json()["username"] == "alice"
-    assert response.json()["remembered"] is True
     assert TOKEN not in response.text and PASSWORD not in response.text
     with get_session_factory()() as db:
         credential = db.get(LocalCredential, 42)
@@ -143,35 +145,80 @@ def test_revoked_token_can_be_replaced_without_old_local_password(vault_client: 
 
 
 @respx.mock
-def test_ephemeral_and_globally_disabled_storage(vault_client: TestClient) -> None:
+def test_a_token_alone_never_opens_a_session(vault_client: TestClient) -> None:
     respx.get(PROFILE_URL).respond(200, json=PROFILE)
-    response = vault_client.post("/api/v1/auth/login", json={"token": TOKEN, "remember": False})
-    assert response.status_code == 200 and response.json()["remembered"] is False
+    for path in ("login", "register"):
+        response = vault_client.post(f"/api/v1/auth/{path}", json={"token": TOKEN})
+        assert response.status_code == 422 and TOKEN not in response.text
     with get_session_factory()() as db:
         assert db.scalar(select(LocalCredential)) is None
-    assert enroll(vault_client).status_code == 200
-    app = cast(FastAPI, vault_client.app)
-    app.state.credential_vault.settings.remember_tokens = False
-    assert vault_client.get("/api/v1/auth/options").json() == {"remember_available": False}
-    assert enroll(vault_client).status_code == 503
-    assert login(vault_client).status_code == 503
-    assert vault_client.post("/api/v1/auth/login", json={"token": TOKEN}).status_code == 200
-    # Disabling does not trap existing encrypted credentials: deletion still works.
-    csrf = vault_client.get("/api/v1/auth/me").json()["csrf_token"]
-    assert (
-        vault_client.delete("/api/v1/auth/credentials", headers={"X-CSRF-Token": csrf}).status_code
-        == 204
-    )
 
 
 @respx.mock
-def test_missing_key_preserves_token_login(unauthenticated_client: TestClient) -> None:
+def test_without_a_key_nobody_signs_in(settings: Settings) -> None:
+    route = respx.get(PROFILE_URL).respond(200, json=PROFILE)
+    with TestClient(create_app(settings)) as client:
+        assert client.get("/api/v1/auth/options").json()["accounts_available"] is False
+        for response in (enroll(client), login(client)):
+            assert response.status_code == 503
+            assert response.json()["error"]["code"] == "AUTH_STORAGE_UNAVAILABLE"
+    assert route.call_count == 0
+
+
+def _admin(value: bool) -> None:
+    respx.get(UI_SETTINGS_URL).respond(200, json={"user": {**PROFILE, "is_superuser": value}})
+
+
+@respx.mock
+def test_only_an_administrator_changes_registration(vault_client: TestClient) -> None:
     respx.get(PROFILE_URL).respond(200, json=PROFILE)
-    assert unauthenticated_client.get("/api/v1/auth/options").json()["remember_available"] is False
-    assert enroll(unauthenticated_client).status_code == 503
-    assert (
-        unauthenticated_client.post("/api/v1/auth/login", json={"token": TOKEN}).status_code == 200
-    )
+    headers = {"X-CSRF-Token": enroll(vault_client).json()["csrf_token"]}
+    path = "/api/v1/auth/registration"
+    _admin(False)
+    assert vault_client.get(path).json() == {"open": True, "can_change": False}
+    refused = vault_client.put(path, json={"open": False}, headers=headers)
+    assert refused.status_code == 403
+    assert refused.json()["error"]["code"] == "AUTH_NOT_ADMIN"
+    _admin(True)
+    assert vault_client.put(path, json={"open": False}).status_code == 403  # No CSRF token.
+    assert vault_client.get(path).json() == {"open": True, "can_change": True}
+    for value in (False, True, False):
+        changed = vault_client.put(path, json={"open": value}, headers=headers)
+        assert changed.json() == {"open": value, "can_change": True}
+    vault_client.cookies.clear()
+    assert vault_client.get("/api/v1/auth/options").json()["registration_open"] is False
+    assert vault_client.get(path).status_code == 401
+    assert vault_client.put(path, json={"open": True}).status_code == 401
+
+
+@respx.mock
+def test_closed_registration_refuses_newcomers_only(vault_client: TestClient) -> None:
+    route = respx.get(PROFILE_URL).respond(200, json=PROFILE)
+    assert enroll(vault_client).status_code == 200
+    with get_session_factory()() as db:
+        db.add(AppSettings(id=1, registration_open=False))
+        db.commit()
+    vault_client.cookies.clear()
+    _admin(False)
+    # The person who has an account signs in, and recovers it with a token.
+    assert login(vault_client).status_code == 200
+    assert enroll(vault_client, "new-alice-token", "new-local-password").status_code == 200
+    vault_client.cookies.clear()
+
+    route.respond(200, json={"id": 99, "username": "bob"})
+    refused = enroll(vault_client, "bob-token")
+    assert refused.status_code == 403
+    assert refused.json()["error"]["code"] == "AUTH_REGISTRATION_CLOSED"
+    assert "paperwrench_session" not in refused.cookies
+    app = cast(FastAPI, vault_client.app)
+    assert {s.username for s in app.state.sessions._sessions.values()} == {"alice"}
+    with get_session_factory()() as db:
+        assert db.get(LocalCredential, 99) is None
+        assert db.get(PaperlessIdentity, 99) is None
+        assert db.get(UserPreference, 99) is None
+    # Closing registration never locks an administrator out.
+    _admin(True)
+    assert enroll(vault_client, "bob-token").status_code == 200
 
 
 @respx.mock
@@ -193,7 +240,6 @@ def test_fabricated_identity_cannot_enroll(
     assert rejected.status_code == 409
     assert rejected.json()["error"]["code"] == "AUTH_IDENTITY_UNSUPPORTED"
     assert not cast(FastAPI, vault_client.app).state.sessions._sessions
-    assert vault_client.post("/api/v1/auth/login", json={"token": TOKEN}).status_code == 200
 
 
 @respx.mock
@@ -201,10 +247,9 @@ def test_username_is_server_assigned_and_cannot_transfer_identity(vault_client: 
     route = respx.get(PROFILE_URL).respond(200, json=PROFILE)
     assert (
         vault_client.post(
-            "/api/v1/auth/login",
+            "/api/v1/auth/register",
             json={
                 "token": TOKEN,
-                "remember": True,
                 "password": PASSWORD,
                 "username": "chosen",
             },
@@ -327,7 +372,7 @@ def test_password_attempts_are_bounded(vault_client: TestClient) -> None:
 def test_cross_origin_and_invalid_passwords_never_enroll(vault_client: TestClient) -> None:
     assert (
         vault_client.post(
-            "/api/v1/auth/password-login",
+            "/api/v1/auth/login",
             json={
                 "username": "alice",
                 "password": PASSWORD,
@@ -339,8 +384,6 @@ def test_cross_origin_and_invalid_passwords_never_enroll(vault_client: TestClien
     response = enroll(vault_client, password="tiny-pw")
     assert response.status_code == 422
     assert "tiny-pw" not in response.text and TOKEN not in response.text
-    response = vault_client.post("/api/v1/auth/login", json={"token": TOKEN, "remember": True})
-    assert response.status_code == 422
 
 
 def test_key_file_precedence_and_safe_configuration_errors(tmp_path: Path) -> None:
@@ -411,10 +454,9 @@ def test_321_identity_preserves_existing_owner_across_rotation_and_forgetting(
     )
     assert deleted.status_code == 204
     vault_client.cookies.clear()
-    ephemeral = vault_client.post("/api/v1/auth/login", json={"token": "different-paperless-token"})
-    assert ephemeral.status_code == 200
-    assert ephemeral.json()["user_id"] == legacy_owner
-    assert ephemeral.json()["remembered"] is False
+    created_again = enroll(vault_client, "different-paperless-token")
+    assert created_again.status_code == 200
+    assert created_again.json()["user_id"] == legacy_owner
     assert identity.call_count >= 5
 
 
@@ -437,10 +479,11 @@ def test_321_recovery_token_cannot_rebind_another_users_account(vault_client: Te
 
 @respx.mock
 @pytest.mark.parametrize("status", [403, 404, 500])
-def test_321_unavailable_identity_keeps_ephemeral_login(
+def test_321_unavailable_identity_refuses_the_account(
     vault_client: TestClient, status: int
 ) -> None:
     respx.get(PROFILE_URL).respond(200, json={"email": "alice@example.test"})
     respx.get("http://paperless.test/api/ui_settings/").respond(status)
-    assert enroll(vault_client).status_code == 409
-    assert vault_client.post("/api/v1/auth/login", json={"token": TOKEN}).status_code == 200
+    refused = enroll(vault_client)
+    assert refused.status_code == 409
+    assert refused.json()["error"]["code"] == "AUTH_IDENTITY_UNSUPPORTED"

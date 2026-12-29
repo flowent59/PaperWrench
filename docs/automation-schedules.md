@@ -21,17 +21,16 @@ require another reviewed approval. There is no account-wide or cross-user schedu
 Session-bound execution is the default. The session that approved the schedule must
 still be active when it runs. Logout, expiry and restart require a fresh approval.
 
-For autonomous execution, remember a token in Account settings, review the rule
-preview and grant the additional consent on that schedule. This uses the encrypted
+For autonomous execution, review the rule preview and grant the additional consent on that schedule. This uses the encrypted
 credential vault and the verified Paperless identity. Authorization covers future
 matching documents until disabled. After restart, only future occurrences run.
-Replacing or deleting the remembered credential pauses its autonomous schedules.
+Replacing the token or deleting the account pauses its autonomous schedules.
 A rejected credential pauses execution and appears in the owner's notifications.
 Disable a schedule to revoke future execution while retaining its job history.
 
 Operators can set `PAPERWRENCH_AUTONOMOUS_SCHEDULES=false` and restart to disable
 this mode globally. The schedule API accepts `autonomous: true` only with the
-usual approval and a remembered credential. Existing schedules use session mode.
+usual approval. Existing schedules use session mode.
 
 ## Recurrence and failures
 
@@ -146,7 +145,7 @@ Approval accepts `rule_id`, `recurrence` (`timezone`, `frequency`, `hour`, `minu
 `CreateJob` confirmation. No write occurs during approval. Reusing the preview,
 changing its transformation, or approving another owner's rule is rejected.
 
-Open **Settings → Account** to manage a remembered token. **Settings** also
+Open **Settings → Account** to replace your token or password. **Settings** also
 reports the Paperless connection result and provides a manual retry.
 Language follows your signed-in account. Theme follows the browser.
 The Paperless address and credential vault are configured by the operator.

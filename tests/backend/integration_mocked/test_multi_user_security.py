@@ -16,6 +16,7 @@ from typing import cast
 
 import httpx
 import respx
+from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
@@ -48,7 +49,9 @@ def _token(request: httpx.Request) -> str:
 
 
 def _login(client: TestClient, token: str) -> dict[str, Any]:
-    response = client.post("/api/v1/auth/login", json={"token": token})
+    response = client.post(
+        "/api/v1/auth/register", json={"token": token, "password": "multi-user-password"}
+    )
     assert response.status_code == 200, response.text
     return cast(dict[str, Any], response.json())
 
@@ -75,7 +78,10 @@ def test_two_sessions_reject_idor_and_revoke_only_the_affected_identity(
 
     from paperwrench.main import create_app
 
-    app = create_app(settings.model_copy(update={"paperless_token": SecretStr("")}))
+    app = create_app(settings.model_copy(update={
+        "paperless_token": SecretStr(""),
+        "credential_key": SecretStr(Fernet.generate_key().decode()),
+    }))
     # One lifespan owns SQLite and the worker.  The two clients deliberately
     # have independent cookie jars while sharing that running application.
     with TestClient(app) as owner_a:

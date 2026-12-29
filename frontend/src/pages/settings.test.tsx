@@ -16,7 +16,7 @@ it('uses codes for safe diagnostics and reports failed language saves', async ()
     requested_api_version: null, document_count: null,
     error_code: 'PAPERLESS_UNAUTHORIZED', error_message: 'private-server-response',
   })
-  vi.spyOn(authApi, 'options').mockResolvedValue({ remember_available: false })
+  vi.spyOn(authApi, 'registration').mockResolvedValue({ open: true, can_change: false })
   const changeLocale = vi.fn().mockRejectedValue(new Error('private-save-error'))
   render(<QueryClientProvider client={new QueryClient()}>
     <AuthContext.Provider value={{
