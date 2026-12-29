@@ -145,7 +145,8 @@ export function JobPage() {
           !isFinished(item.status)) ?? false} />}
       {job.type === 'edit' && <p>{m.editSource}</p>}
       {job.source_kind === 'csv' && <p>{m.csvSource}</p>}
-      {job.type !== 'edit' && job.source_kind !== 'csv' && <>
+      {job.source_kind === 'ai' && <p>{m.aiSource}</p>}
+      {job.type !== 'edit' && job.source_kind !== 'csv' && job.source_kind !== 'ai' && <>
       <details><summary>{m.transformation}</summary>
         <pre className="overflow-x-auto rounded bg-muted p-3 text-xs">{JSON.stringify(job.operations, null, 2)}</pre></details>
       <details><summary>{m.source}</summary>{job.source_kind === 'ids' ? <p>{m.explicit}</p>

@@ -830,7 +830,7 @@ export interface JobView {
   total: number
   processed: number
   counts: Record<TargetStatus, number>
-  source_kind: 'ids' | 'dataset' | 'rollback' | 'csv' | null
+  source_kind: 'ids' | 'dataset' | 'rollback' | 'csv' | 'ai' | null
   dataset_query: Extract<Transformation['targets'], { source: 'dataset' }>['query'] | null
   operations: TransformationOperation[]
   preview: PreviewSummary | null
@@ -889,6 +889,45 @@ export interface CsvImportReport {
   issues: CsvIssue[]
   issue_count: number
   preview: CreatedPreview | null
+}
+export interface SuggestionStatus {
+  enabled: boolean
+  host: string | null
+  model: string | null
+  masking: boolean
+  max_characters: number
+  remaining_today: number
+}
+export interface SuggestionCandidate {
+  document_id: number
+  title: string | null
+  field_ids: number[]
+  /** Exactly what would be sent about this document. */
+  text: string
+  shortened: boolean
+  masked: number
+}
+export interface SuggestionCandidates {
+  total: number
+  examined: number
+  items: SuggestionCandidate[]
+}
+export interface Suggestion {
+  field_id: number
+  value: string | number | boolean | null
+  evidence: string | null
+  literal: boolean
+  rejection: 'not_found' | 'no_evidence' | 'invalid_value' | 'mismatch' | null
+}
+export interface DocumentSuggestions {
+  document_id: number
+  revision: string
+  items: Suggestion[]
+}
+export interface AcceptedDocument {
+  document_id: number
+  revision: string
+  values: { field_id: number; value: string | number | boolean }[]
 }
 export interface RollbackCandidate {
   document_id: number

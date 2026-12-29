@@ -504,6 +504,14 @@ export const jobsApi = {
   stop: (id: number) => apiFetch<import('./types').JobView>(`/jobs/${id}/stop`, { method: 'POST' }),
 }
 
+function applyStaged(path: string, preview: CreatedPreview, acknowledgeExternalRace: boolean) {
+  return apiFetch<import('./types').JobView>(path, { method: 'POST', body: JSON.stringify({
+    preview_id: preview.id, preview_token: preview.preview_token,
+    target_fingerprint: preview.target_fingerprint, result_fingerprint: preview.result_fingerprint,
+    version: preview.version, acknowledge: true, acknowledge_external_race: acknowledgeExternalRace,
+  }) })
+}
+
 export const correctionsApi = {
   exports: () => apiFetch<CsvExportView[]>('/corrections/exports'),
   export: (request: CsvExportRequest) => apiDownload('/corrections/exports', {
@@ -516,11 +524,27 @@ export const correctionsApi = {
       method: 'POST', body: file, headers: { 'Content-Type': 'text/csv' },
     }),
   apply: (preview: CreatedPreview, acknowledgeExternalRace: boolean) =>
-    apiFetch<import('./types').JobView>('/corrections/apply', { method: 'POST', body: JSON.stringify({
-      preview_id: preview.id, preview_token: preview.preview_token,
-      target_fingerprint: preview.target_fingerprint, result_fingerprint: preview.result_fingerprint,
-      version: preview.version, acknowledge: true, acknowledge_external_race: acknowledgeExternalRace,
-    }) }),
+    applyStaged('/corrections/apply', preview, acknowledgeExternalRace),
+}
+
+/** AI suggestions. Only `ask` makes the server contact the provider. */
+export const suggestionsApi = {
+  status: () => apiFetch<import('./types').SuggestionStatus>('/suggestions/status'),
+  candidates: (query: import('./types').DatasetQuery, fieldIds: number[]) =>
+    apiFetch<import('./types').SuggestionCandidates>('/suggestions/candidates', {
+      method: 'POST',
+      body: JSON.stringify({ targets: { source: 'dataset', query }, field_ids: fieldIds }),
+    }),
+  ask: (documentId: number, fieldIds: number[], host: string, model: string) =>
+    apiFetch<import('./types').DocumentSuggestions>(`/suggestions/documents/${documentId}`, {
+      method: 'POST', body: JSON.stringify({ field_ids: fieldIds, host, model }),
+    }),
+  preview: (documents: import('./types').AcceptedDocument[]) =>
+    apiFetch<CreatedPreview>('/suggestions/previews', {
+      method: 'POST', body: JSON.stringify({ documents }),
+    }),
+  apply: (preview: CreatedPreview, acknowledgeExternalRace: boolean) =>
+    applyStaged('/suggestions/apply', preview, acknowledgeExternalRace),
 }
 
 export const schedulesApi = {

@@ -220,6 +220,36 @@ def claim_staged(
     return preview, summary
 
 
+def create_staged_job(
+    request: CreateRollback, owner_id: int, *, title: str, source_kind: Literal["csv", "ai"]
+) -> int:
+    """An ordinary Job from a reviewed preview whose rows carry their own operations."""
+    with session_scope() as session:
+        session.execute(text("BEGIN IMMEDIATE"))
+        preview, summary = claim_staged(session, request, owner_id)
+        origin = summary.csv_export_id if source_kind == "csv" else summary.ai_model
+        if origin is None or summary.errors:
+            raise stale("Confirmation does not match this kind of preview.")
+        if summary.requires_external_race_ack and not request.acknowledge_external_race:
+            raise limit("Custom writes require acknowledgement of the external-writer race.")
+        refuse_overlap(session, preview.id, only_rules=True)
+        preview.confirmed = True
+        job = Job(
+            owner_id=owner_id,
+            type=JobType.TRANSFORM,
+            title=title,
+            preview_id=preview.id,
+            preview_summary_json=summary.model_copy(update={"confirmed": True}).model_dump_json(),
+            source_kind=source_kind,
+            total_count=summary.evaluated,
+            acknowledge_external_race=request.acknowledge_external_race,
+        )
+        session.add(job)
+        session.flush()
+        adopt_targets(session, job, preview.id, summary.evaluated)
+        return job.id
+
+
 def adopt_targets(session: Session, job: Job, preview_id: str, expected: int) -> None:
     """Copy the exact reviewed rows into a job, page by page."""
     position = -1

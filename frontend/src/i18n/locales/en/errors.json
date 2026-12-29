@@ -117,6 +117,16 @@
     "CSV_INVALID_DATE": "The date does not follow the chosen format.",
     "CSV_UNKNOWN_REFERENCE": "No item has this name or ID.",
     "CSV_AMBIGUOUS_REFERENCE": "Several items have this name. Add the ID, for example: Name [#12].",
-    "CSV_REFERENCE_MISMATCH": "The name and the ID designate different items."
+    "CSV_REFERENCE_MISMATCH": "The name and the ID designate different items.",
+    "AI_DISABLED": "No AI provider is configured.",
+    "AI_PROVIDER_CHANGED": "The AI provider or model changed. Reload the page and agree again.",
+    "AI_BUSY": "Another AI request is running on this server. Try again in a moment.",
+    "AI_DAILY_LIMIT": "The daily limit of documents sent to the AI is reached.",
+    "AI_UNREACHABLE": "The AI provider did not answer in time.",
+    "AI_REFUSED": "The AI provider refused the configured key.",
+    "AI_RATE_LIMITED": "The AI provider limits requests or the quota is used up. Try again later.",
+    "AI_ERROR": "The AI provider returned an error. Check the model name and that it supports structured answers.",
+    "AI_INVALID_ANSWER": "The model gave no usable answer for this document.",
+    "AI_SUGGESTION_OUTDATED": "A document changed since its suggestion, or a value no longer suits it. Search for documents again."
   }
 }

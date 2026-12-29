@@ -18,5 +18,6 @@ export function jobTitle(job: Pick<JobView, 'type' | 'source_kind' | 'rule_id' |
   if (job.type === 'rollback') return messages.rollback.linked
   if (job.type === 'edit') return titles.edit
   if (job.source_kind === 'csv') return titles.csv
+  if (job.source_kind === 'ai') return titles.ai
   return job.title === DEFAULT_TITLE && job.rule_id == null ? titles.transform : job.title
 }

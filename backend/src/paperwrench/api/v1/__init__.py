@@ -29,6 +29,7 @@ from paperwrench.api.v1 import rules
 from paperwrench.api.v1 import scans
 from paperwrench.api.v1 import schedules
 from paperwrench.api.v1 import schemas
+from paperwrench.api.v1 import suggestions
 from paperwrench.api.v1 import system
 from paperwrench.api.v1 import transformations
 from paperwrench.api.v1 import views
@@ -49,6 +50,7 @@ protected.include_router(transformations.router)
 protected.include_router(previews.router)
 protected.include_router(jobs.router)
 protected.include_router(corrections.router)
+protected.include_router(suggestions.router)
 protected.include_router(schemas.router)
 protected.include_router(quality.router)
 protected.include_router(scans.router)

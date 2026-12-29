@@ -17,5 +17,6 @@
   "sectionOperations": "Operations",
   "sectionSystem": "System",
   "expectations": "Expected documents",
-  "corrections": "CSV corrections"
+  "corrections": "CSV corrections",
+  "suggestions": "AI suggestions"
 }

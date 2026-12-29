@@ -18,6 +18,7 @@ import { CollectionsPage, CollectionPage } from '@/pages/collections'
 import { AnalyticsPage } from '@/pages/analytics'
 
 import { CorrectionsPage } from '@/pages/corrections'
+import { SuggestionsPage } from '@/pages/suggestions'
 import { DuplicatesPage } from '@/pages/duplicates'
 import { ExpectationsPage } from '@/pages/expectations'
 import { ExtractionPage } from '@/pages/extraction'
@@ -61,6 +62,7 @@ createRoot(container).render(
               <Route path="duplicates" element={<DuplicatesPage />} />
               <Route path="expectations" element={<ExpectationsPage />} />
               <Route path="corrections" element={<CorrectionsPage />} />
+              <Route path="suggestions" element={<SuggestionsPage />} />
               <Route path="collections" element={<CollectionsPage />} />
               <Route path="collections/:collectionId" element={<CollectionPage />} />
               <Route path="analytics" element={<AnalyticsPage />} />

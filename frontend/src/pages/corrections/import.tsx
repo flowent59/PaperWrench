@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { correctionsApi, previewsApi } from '@/api/client'
 import { useCustomFields } from '@/api/queries'
 import type { CsvDateFormat, CsvImportReport } from '@/api/types'
+import { StagedReview } from '@/components/scans/staged-review'
 import { inputClass } from '@/components/scans/styles'
 import { keyLabel } from '@/components/scans/values'
 import { Button } from '@/components/ui/button'
@@ -13,7 +14,6 @@ import { errorMessage, issueMessage } from '@/i18n/errors'
 import { fillIn, formatNumber } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
 
-import { Review } from './review'
 
 const MAX_BYTES = 10 * 1024 * 1024
 const DATE_FORMATS: readonly CsvDateFormat[] = ['iso', 'dmy', 'mdy']
@@ -73,7 +73,10 @@ export function ImportCard() {
       {error && <p role="alert" className="text-destructive">{error}</p>}
       {report && <Report report={report} />}
     </CardContent></Card>
-    {report?.preview && <Review key={round} report={report} preview={report.preview}
+    {report?.preview && <StagedReview key={round} copy={m} preview={report.preview}
+      summary={fillIn(m.summary, { changed: formatNumber(report.changed),
+        unchanged: formatNumber(report.unchanged), rows: formatNumber(report.rows) })}
+      onApply={correctionsApi.apply}
       onApplied={() => { retained.current = null }} onDiscard={reset} />}
   </>
 }

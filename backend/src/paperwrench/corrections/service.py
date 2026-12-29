@@ -16,7 +16,6 @@ from sqlalchemy import delete
 from sqlalchemy import func
 from sqlalchemy import insert
 from sqlalchemy import select
-from sqlalchemy import text
 
 from paperwrench.corrections import cells
 from paperwrench.corrections import table
@@ -39,8 +38,6 @@ from paperwrench.corrections.table import FileRejected
 from paperwrench.db.base import utcnow
 from paperwrench.db.models import CsvExport
 from paperwrench.db.models import CsvExportDocument
-from paperwrench.db.models import Job
-from paperwrench.db.models import JobType
 from paperwrench.db.session import session_scope
 from paperwrench.errors import ErrorCode
 from paperwrench.errors import NotFoundError
@@ -49,9 +46,7 @@ from paperwrench.filters.model import CoreFieldRef
 from paperwrench.filters.model import CustomFieldRef
 from paperwrench.filters.model import DatasetPageRequest
 from paperwrench.filters.model import FieldRef
-from paperwrench.jobs.store import adopt_targets
-from paperwrench.jobs.store import claim_staged
-from paperwrench.jobs.store import refuse_overlap
+from paperwrench.jobs.store import create_staged_job
 from paperwrench.paperless import MetadataRegistry
 from paperwrench.paperless import PaperlessClient
 from paperwrench.paperless.models import CustomField
@@ -249,6 +244,8 @@ class _Nothing(Exception):
 class _Import:
     """The rows of one file, turned into preview rows as documents are read."""
 
+    ai_model = None
+
     def __init__(
         self, data: bytes, owner_id: int, date_format: DateFormat,
         client: PaperlessClient, registry: MetadataRegistry,
@@ -427,26 +424,4 @@ async def read_import(
 
 def create_import_job(request: ApplyImport, owner_id: int) -> int:
     """Turn a reviewed import into an ordinary Job. The file is not involved any more."""
-    with session_scope() as session:
-        session.execute(text("BEGIN IMMEDIATE"))
-        preview, summary = claim_staged(session, request, owner_id)
-        if summary.csv_export_id is None or summary.errors:
-            raise stale("Confirmation does not match a CSV import.")
-        if summary.requires_external_race_ack and not request.acknowledge_external_race:
-            raise limit("Custom writes require acknowledgement of the external-writer race.")
-        refuse_overlap(session, preview.id, only_rules=True)
-        preview.confirmed = True
-        job = Job(
-            owner_id=owner_id,
-            type=JobType.TRANSFORM,
-            title="CSV corrections",
-            preview_id=preview.id,
-            preview_summary_json=summary.model_copy(update={"confirmed": True}).model_dump_json(),
-            source_kind="csv",
-            total_count=summary.evaluated,
-            acknowledge_external_race=request.acknowledge_external_race,
-        )
-        session.add(job)
-        session.flush()
-        adopt_targets(session, job, preview.id, summary.evaluated)
-        return job.id
+    return create_staged_job(request, owner_id, title="CSV corrections", source_kind="csv")

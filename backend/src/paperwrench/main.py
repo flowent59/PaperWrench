@@ -54,6 +54,7 @@ from paperwrench.previews.service import PreviewService
 from paperwrench.previews.service import cleanup as cleanup_previews
 from paperwrench.scans.service import cleanup as cleanup_scans
 from paperwrench.schedules.engine import ScheduleEngine
+from paperwrench.suggestions.service import SuggestionService
 
 logger = get_logger(__name__)
 
@@ -232,6 +233,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(level=settings.log_level, fmt=settings.log_format)
     register_secret(settings.paperless_token.get_secret_value())
+    register_secret(settings.ai_api_key.get_secret_value())
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -250,6 +252,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.credential_vault = CredentialVault(settings)
         cleanup_previews(startup=True)
         app.state.previews = PreviewService()
+        app.state.suggestions = SuggestionService(settings)
         recover()
         app.state.jobs = JobEngine(None, None, settings, instance_id)
         app.state.jobs.start()
