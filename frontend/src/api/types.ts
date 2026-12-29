@@ -850,6 +850,23 @@ export type JobStatus = 'pending' | 'running' | 'completed' | 'partial' | 'faile
   | 'pausing' | 'paused' | 'stopping'
 export type TargetStatus = 'pending' | 'reading' | 'writing' | 'succeeded' | 'unchanged' | 'conflict' | 'permission' | 'missing' | 'failed' | 'ambiguous' | 'cancelled'
 export type JobType = 'transform' | 'edit' | 'rollback'
+export type CleanupKind = 'tags' | 'correspondents' | 'document-types'
+export interface CleanupItem {
+  id: number
+  name: string
+  document_count: number | null
+  user_can_change: boolean | null
+  is_inbox_tag: boolean
+  has_children: boolean
+  automatic: boolean
+}
+export interface CleanupView {
+  counts_complete: boolean
+  items: CleanupItem[]
+  unused: number[]
+  close: number[][]
+}
+
 export type JobScope = 'bulk' | 'edits' | 'all'
 export type JobState = 'all' | 'active' | 'finished'
 export interface JobView {

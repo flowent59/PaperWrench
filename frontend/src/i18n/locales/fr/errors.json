@@ -131,6 +131,13 @@
     "BACKUP_BUSY": "Une sauvegarde est en cours ou vient d'être faite. Réessayez dans un instant.",
     "BACKUP_FAILED": "La sauvegarde a échoué. Vérifiez que le dossier de données est accessible en écriture, puis consultez les journaux du serveur.",
     "BACKUP_NO_SPACE": "Il n'y a pas assez d'espace libre pour une sauvegarde.",
-    "FILE_NOT_VIEWABLE": "Ce type de fichier ne peut pas être affiché ici. Ouvrez-le dans Paperless."
+    "FILE_NOT_VIEWABLE": "Ce type de fichier ne peut pas être affiché ici. Ouvrez-le dans Paperless.",
+    "CLEANUP_NOT_ADMIN": "Seul un compte administrateur de Paperless voit tous les documents : la suppression n'est pas possible avec le vôtre.",
+    "CLEANUP_CHANGED": "Cet élément a été renommé. Vérifiez la liste actualisée.",
+    "CLEANUP_STILL_USED": "Des documents utilisent encore cet élément.",
+    "CLEANUP_IN_TRASH": "Un document de la corbeille utilise encore cet élément. Videz la corbeille de Paperless ou restaurez ce document d'abord.",
+    "CLEANUP_IN_WORKFLOW": "Un workflow ou une règle de courrier de Paperless utilise cet élément.",
+    "CLEANUP_HAS_CHILDREN": "Cette étiquette a des sous-étiquettes, que Paperless supprimerait aussi.",
+    "CLEANUP_INBOX_TAG": "Une étiquette de boîte de réception est normalement vide : elle est conservée."
   }
 }

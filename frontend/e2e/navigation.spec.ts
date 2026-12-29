@@ -25,7 +25,7 @@ for (const locale of ['en', 'fr'] as const) {
     await open.focus()
     await page.keyboard.press('Enter')
     await expect(menu).toBeVisible()
-    await expect(menu.getByRole('link')).toHaveCount(17)
+    await expect(menu.getByRole('link')).toHaveCount(18)
     // Whatever the number of steps, the keyboard never reaches the page behind.
     for (let step = 0; step < 25; step += 1) {
       await page.keyboard.press('Tab')

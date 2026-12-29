@@ -32,6 +32,10 @@ function materialize(catalog: RawCatalog, locale: Locale) {
         page, total: Math.max(1, total),
       }),
     },
+    cleanup: {
+      ...catalog.cleanup,
+      documents: (count: number) => plural(catalog.cleanup.documents, count, locale, { count }),
+    },
     scans: {
       ...catalog.scans,
       complete: (count: number, shown: string, date: string) =>

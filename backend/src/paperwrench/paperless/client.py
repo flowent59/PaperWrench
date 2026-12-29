@@ -24,6 +24,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json as json_module
+import re
 import types
 from collections.abc import AsyncGenerator
 from collections.abc import AsyncIterator
@@ -63,7 +64,9 @@ from paperwrench.paperless.models import CustomField
 from paperwrench.paperless.models import CustomFieldValue
 from paperwrench.paperless.models import Document
 from paperwrench.paperless.models import DocumentType
+from paperwrench.paperless.models import MetadataKind
 from paperwrench.paperless.models import Page
+from paperwrench.paperless.models import ReferenceItem
 from paperwrench.paperless.models import StoragePath
 from paperwrench.paperless.models import Tag
 from paperwrench.paperless.models import merge_custom_fields
@@ -121,6 +124,33 @@ def _session_closed() -> PaperWrenchError:
         status_code=401,
         code=ErrorCode.AUTH_REQUIRED,
     )
+
+
+_REFERENCE_PATHS = {
+    MetadataKind.TAG: "/api/tags/",
+    MetadataKind.CORRESPONDENT: "/api/correspondents/",
+    MetadataKind.DOCUMENT_TYPE: "/api/document_types/",
+}
+
+
+def _mentions(value: Any, kind: MetadataKind, item_id: int) -> bool:
+    """Whether a workflow or mail rule names the item, at any depth.
+
+    VERIFIED_SOURCE (3.6.3): ids sit under ``filter_has_*``, ``assign_*`` and
+    ``remove_*`` keys that end with the kind, singular or plural.
+    """
+    if isinstance(value, list):
+        return any(_mentions(item, kind, item_id) for item in value)
+    if not isinstance(value, dict):
+        return False
+    for key, content in value.items():
+        if re.fullmatch(rf"(filter_has|assign|remove)_(\w+_)?{kind.value}s?", key):
+            ids = content if isinstance(content, list) else [content]
+            if any(type(item) is int and item == item_id for item in ids):
+                return True
+        elif _mentions(content, kind, item_id):
+            return True
+    return False
 
 
 @dataclass(frozen=True, slots=True)
@@ -685,6 +715,43 @@ class PaperlessClient:
     async def list_storage_paths(self) -> list[StoragePath]:
         raw = await self.iter_pages("/api/storage_paths/")
         return [StoragePath.model_validate(item) for item in raw]
+
+    # --------------------------------------------------------------- cleanup
+    async def list_reference_items(self, kind: MetadataKind) -> list[ReferenceItem]:
+        raw = await self.iter_pages(_REFERENCE_PATHS[kind])
+        return [ReferenceItem.model_validate(item) for item in raw]
+
+    async def get_reference_item(self, kind: MetadataKind, item_id: int) -> ReferenceItem:
+        response = await self._request("GET", f"{_REFERENCE_PATHS[kind]}{item_id}/")
+        return ReferenceItem.model_validate(response.json())
+
+    async def is_superuser(self) -> bool:
+        """Whether this account sees every document. When in doubt, no."""
+        try:
+            payload = (await self._request("GET", "/api/ui_settings/")).json()
+        except (PaperlessForbiddenError, PaperlessNotFoundError):
+            return False
+        user = payload.get("user") if isinstance(payload, dict) else None
+        return isinstance(user, dict) and user.get("is_superuser") is True
+
+    async def reference_in_trash(self, kind: MetadataKind, item_id: int) -> bool:
+        """A document restored from the trash would come back without the item."""
+        for document in await self.iter_pages("/api/trash/"):
+            value = document.get("tags" if kind is MetadataKind.TAG else kind.value)
+            if item_id in value if isinstance(value, list) else value == item_id:
+                return True
+        return False
+
+    async def reference_in_automation(self, kind: MetadataKind, item_id: int) -> bool:
+        """Paperless would silently drop the item from the workflow or mail rule."""
+        for path in ("/api/workflows/", "/api/mail_rules/"):
+            if _mentions(await self.iter_pages(path), kind, item_id):
+                return True
+        return False
+
+    async def delete_reference_item(self, kind: MetadataKind, item_id: int) -> None:
+        """Sent once. The caller has checked that nothing uses the item."""
+        await self._request("DELETE", f"{_REFERENCE_PATHS[kind]}{item_id}/")
 
     async def update_document(self, document_id: int, payload: dict[str, Any]) -> Document:
         """Core-only low-level write. Reject every non-allowlisted key before I/O.

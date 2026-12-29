@@ -9,6 +9,7 @@ import enAuth from './locales/en/auth.json'
 import enCollections from './locales/en/collections.json'
 import enDashboard from './locales/en/dashboard.json'
 import enDocumentPreview from './locales/en/documentPreview.json'
+import enCleanup from './locales/en/cleanup.json'
 import enErrors from './locales/en/errors.json'
 import enExplorer from './locales/en/explorer.json'
 import enExtraction from './locales/en/extraction.json'
@@ -42,6 +43,7 @@ import frAuth from './locales/fr/auth.json'
 import frCollections from './locales/fr/collections.json'
 import frDashboard from './locales/fr/dashboard.json'
 import frDocumentPreview from './locales/fr/documentPreview.json'
+import frCleanup from './locales/fr/cleanup.json'
 import frErrors from './locales/fr/errors.json'
 import frExplorer from './locales/fr/explorer.json'
 import frExtraction from './locales/fr/extraction.json'
@@ -72,7 +74,7 @@ export const rawCatalogs = {
     auth: enAuth, analytics: enAnalytics, collections: enCollections, quality: enQuality, schemas: enSchemas,
     transformations: enTransformations, preview: enPreview, rollback: enRollback, retry: enRetry, rules: enRules,
     jobs: enJobs, inspector: enInspector, app: enApp, nav: enNav, status: enStatus,
-    documentPreview: enDocumentPreview,
+    cleanup: enCleanup, documentPreview: enDocumentPreview,
     storage: enStorage, system: enSystem, dashboard: enDashboard, placeholder: enPlaceholder, filters: enFilters,
     explorer: enExplorer, safety: enSafety, locale: enLocale, theme: enTheme, errors: enErrors,
   },
@@ -82,7 +84,7 @@ export const rawCatalogs = {
     auth: frAuth, analytics: frAnalytics, collections: frCollections, quality: frQuality, schemas: frSchemas,
     transformations: frTransformations, preview: frPreview, rollback: frRollback, retry: frRetry, rules: frRules,
     jobs: frJobs, inspector: frInspector, app: frApp, nav: frNav, status: frStatus,
-    documentPreview: frDocumentPreview,
+    cleanup: frCleanup, documentPreview: frDocumentPreview,
     storage: frStorage, system: frSystem, dashboard: frDashboard, placeholder: frPlaceholder, filters: frFilters,
     explorer: frExplorer, safety: frSafety, locale: frLocale, theme: frTheme, errors: frErrors,
   },

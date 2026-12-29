@@ -23,6 +23,7 @@ from pydantic import BaseModel
 from pydantic import ConfigDict
 from pydantic import Field
 from pydantic import field_validator
+from pydantic import model_validator
 
 T = TypeVar("T")
 
@@ -299,6 +300,40 @@ class Tag(BaseModel):
     owner: int | None = None
     user_can_change: bool | None = None
     document_count: int | None = None
+
+
+class ReferenceItem(BaseModel):
+    """A tag, correspondent or document type, seen as something to tidy up.
+
+    VERIFIED_LIVE (3.6.3): ``document_count`` covers the documents the account
+    may see, outside the trash. Deleting a tag deletes its sub-tags.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    id: int
+    name: str
+    #: Missing is not zero: an item is only unused when Paperless says so.
+    document_count: int | None = None
+    user_can_change: bool | None = None
+    is_inbox_tag: bool = False
+    has_children: bool = False
+    #: Paperless assigns it by itself, from a rule that goes with the item.
+    automatic: bool = False
+
+    @model_validator(mode="before")
+    @classmethod
+    def _read(cls, value: Any) -> Any:
+        if not isinstance(value, dict) or "matching_algorithm" not in value:
+            return value
+        algorithm = value["matching_algorithm"]
+        return {
+            **value,
+            "is_inbox_tag": bool(value.get("is_inbox_tag")),
+            "has_children": bool(value.get("children")),
+            # 0: none, 6: learnt from the documents, others: from a text.
+            "automatic": algorithm == 6 or (algorithm != 0 and bool(value.get("match"))),
+        }
 
 
 class Correspondent(BaseModel):
