@@ -248,7 +248,7 @@ test('compiled MVP: authenticated Explorer → preview → Job → rollback → 
     'JSON.stringify({local: {...localStorage}, session: {...sessionStorage}})',
   )).not.toContain(token)
   await page.getByLabel('Language').selectOption('fr')
-  await expect(page.getByRole('navigation', { name: 'Tableau de bord' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Menu principal' })).toBeVisible()
   await expect.poll(async () => (await (await app.get('/api/v1/auth/me')).json()).locale).toBe('fr')
   await page.getByRole('button', { name: 'Se déconnecter' }).click()
   await expect(page.getByRole('heading', { name: 'Se connecter à PaperWrench' })).toBeVisible()
@@ -259,7 +259,7 @@ test('compiled MVP: authenticated Explorer → preview → Job → rollback → 
   await page.getByLabel('Langue').selectOption('en')
   await page.getByLabel('Paperless API token').fill(token)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page.getByRole('navigation', { name: 'Tableau de bord' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Menu principal' })).toBeVisible()
   expect((await (await app.get('/api/v1/auth/me')).json()).locale).toBe('fr')
   await page.getByRole('button', { name: 'Se déconnecter' }).click()
   await expect(page.getByRole('heading', { name: 'Se connecter à PaperWrench' })).toBeVisible()
