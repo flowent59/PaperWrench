@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.11.0](https://github.com/flowent59/PaperWrench/compare/v0.10.0...v0.11.0) (2026-12-29)
+
+
+### Features
+
+* **automation:** run rules on reception, try readings again and notify ([#175](https://github.com/flowent59/PaperWrench/issues/175)) ([1a0da86](https://github.com/flowent59/PaperWrench/commit/1a0da86a4af6b6baee20ed2782e0a53e1fa89ca7))
+* **cleanup:** find, merge and delete unused or close items ([#174](https://github.com/flowent59/PaperWrench/issues/174)) ([85459d3](https://github.com/flowent59/PaperWrench/commit/85459d32251ae298f01411811e6731240bf6611d)), closes [#165](https://github.com/flowent59/PaperWrench/issues/165)
+* **jobs:** survive outages and retry failed documents ([#169](https://github.com/flowent59/PaperWrench/issues/169)) ([1a33e67](https://github.com/flowent59/PaperWrench/commit/1a33e6770951b2aba9c090d85b1569c30f13b0b4))
+* **system:** back up on schedule, limit history and load faster ([#171](https://github.com/flowent59/PaperWrench/issues/171)) ([d4fb3cd](https://github.com/flowent59/PaperWrench/commit/d4fb3cd077df73b71ab98ade4da9c1f1ab8404c1))
+* **transformations:** name references in templates and exclude errors ([#172](https://github.com/flowent59/PaperWrench/issues/172)) ([f6ce8a9](https://github.com/flowent59/PaperWrench/commit/f6ce8a988e05488f476c78f2c3f89364640f96dd))
+* **ux:** show documents, open the menu on phones and separate rules ([#173](https://github.com/flowent59/PaperWrench/issues/173)) ([9049c3d](https://github.com/flowent59/PaperWrench/commit/9049c3d8b3212ce69b1a38f8e5df4f290739296e))
+
+
+### Performance Improvements
+
+* **paperless:** read documents by batches and without their text ([#170](https://github.com/flowent59/PaperWrench/issues/170)) ([aeb46b0](https://github.com/flowent59/PaperWrench/commit/aeb46b022bfcc2cacae47e0155ff38d052317a49))
+
 ## [0.10.0](https://github.com/flowent59/PaperWrench/compare/v0.9.0...v0.10.0) (2026-12-29)
 
 
