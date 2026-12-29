@@ -430,6 +430,12 @@ export const schemasApi = {
 // definitions) is small, changes rarely and is only used to build the
 // Explorer's column definitions and filter dropdowns - never a document
 // list itself, so no pagination parameters here.
+export const cleanupApi = {
+  view: (kind: import('./types').CleanupKind) => apiFetch<import('./types').CleanupView>(`/cleanup/${kind}`),
+  remove: (kind: import('./types').CleanupKind, id: number, name: string) =>
+    apiFetch<void>(`/cleanup/${kind}/${id}/delete`, { method: 'POST', body: JSON.stringify({ name }) }),
+}
+
 export const metadataApi = {
   tags: () => apiFetch<TagDefinition[]>('/metadata/tags'),
   correspondents: () => apiFetch<CorrespondentDefinition[]>('/metadata/correspondents'),

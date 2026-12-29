@@ -17,6 +17,7 @@ const InspectorPage = lazy(async () => ({ default: (await import('@/pages/inspec
 const JobsPage = lazy(async () => ({ default: (await import('@/pages/jobs')).JobsPage }))
 const JobPage = lazy(async () => ({ default: (await import('@/pages/jobs')).JobPage }))
 const TransformationsRoute = lazy(async () => ({ default: (await import('@/pages/transformations')).TransformationsRoute }))
+const CleanupPage = lazy(async () => ({ default: (await import('@/pages/cleanup')).CleanupPage }))
 const RulesPage = lazy(async () => ({ default: (await import('@/pages/rules')).RulesPage }))
 const SchedulesPage = lazy(async () => ({ default: (await import('@/pages/schedules')).SchedulesPage }))
 const NotFoundPage = lazy(async () => ({ default: (await import('@/pages/not-found')).NotFoundPage }))
@@ -63,6 +64,7 @@ createRoot(container).render(
               <Route path="documents/:documentId" element={<InspectorPage />} />
               <Route path="transformations" element={<TransformationsRoute />} />
               <Route path="jobs" element={<JobsPage />} />
+              <Route path="cleanup" element={<CleanupPage />} />
               <Route path="rules" element={<RulesPage />} />
               <Route path="schedules" element={<SchedulesPage />} />
               {/* Addresses of earlier versions. */}

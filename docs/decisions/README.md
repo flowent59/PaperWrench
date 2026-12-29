@@ -36,6 +36,7 @@ edited: a new record supersedes it, and the old one is marked accordingly.
 | [0026](0026-backups-and-history-retention.md) | Backups stay on the server, retention belongs to each user | Accepted; extends 0006 and 0014 |
 | [0027](0027-explicit-exclusion-of-errors.md) | Documents in error can be left aside, never silently | Accepted; amends 0013 |
 | [0028](0028-documents-shown-through-paperwrench.md) | Documents are shown through PaperWrench, with the reader's rights | Accepted |
+| [0029](0029-cleanup-merges-are-jobs.md) | Merging items is a Job, deleting one is refused in doubt | Accepted |
 
 ## Format
 

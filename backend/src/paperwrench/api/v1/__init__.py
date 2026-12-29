@@ -12,6 +12,7 @@ from fastapi import Depends
 from paperwrench.api.deps import require_session
 from paperwrench.api.v1 import analytics
 from paperwrench.api.v1 import auth
+from paperwrench.api.v1 import cleanup
 from paperwrench.api.v1 import collections
 from paperwrench.api.v1 import corrections
 from paperwrench.api.v1 import documents
@@ -42,6 +43,7 @@ protected = APIRouter(dependencies=[Depends(require_session)])
 protected.include_router(analytics.router)
 protected.include_router(metadata.router)
 protected.include_router(documents.router)
+protected.include_router(cleanup.router)
 protected.include_router(collections.router)
 protected.include_router(filters.router)
 protected.include_router(filter_library.router)

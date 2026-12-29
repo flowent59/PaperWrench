@@ -131,6 +131,13 @@
     "BACKUP_BUSY": "A backup is running or was just made. Try again in a moment.",
     "BACKUP_FAILED": "The backup failed. Check that the data folder is writable, then read the server logs.",
     "BACKUP_NO_SPACE": "There is not enough free space for a backup.",
-    "FILE_NOT_VIEWABLE": "This kind of file cannot be shown here. Open it in Paperless."
+    "FILE_NOT_VIEWABLE": "This kind of file cannot be shown here. Open it in Paperless.",
+    "CLEANUP_NOT_ADMIN": "Only a Paperless administrator sees every document: deleting is not possible with your account.",
+    "CLEANUP_CHANGED": "This item was renamed. Check the refreshed list.",
+    "CLEANUP_STILL_USED": "Documents still use this item.",
+    "CLEANUP_IN_TRASH": "A document in the trash still uses this item. Empty the Paperless trash or restore that document first.",
+    "CLEANUP_IN_WORKFLOW": "A Paperless workflow or mail rule uses this item.",
+    "CLEANUP_HAS_CHILDREN": "This tag has sub-tags, which Paperless would delete too.",
+    "CLEANUP_INBOX_TAG": "An inbox tag is normally empty: it is kept."
   }
 }

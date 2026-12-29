@@ -21,5 +21,6 @@
   "menu": "Main menu",
   "openMenu": "Open the menu",
   "rules": "Rules",
-  "schedules": "Schedules"
+  "schedules": "Schedules",
+  "cleanup": "Cleanup"
 }
