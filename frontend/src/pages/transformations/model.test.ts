@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { CustomFieldDefinition } from '@/api/types'
 
-import { emptyOperation, placeholders, serializeOperation, serializeTransformation } from './model'
+import { dateExample, emptyOperation, placeholders, serializeOperation, serializeTransformation } from './model'
 
 const fields: CustomFieldDefinition[] = [
   { id: 7, name: 'Période concernée', data_type: 'string', extra_data: {} },
@@ -25,6 +25,17 @@ describe('M6 authoring serialization', () => {
         source: 'custom_field', field_id: 7, display_name: 'Période concernée',
       } },
     })
+  })
+
+  it('writes only the options that differ from the default', () => {
+    const draft = { ...emptyOperation(), operation: 'template' as const, template: '{d} {n}',
+      bindings: { d: 'core:created', n: 'custom_field:7' },
+      options: { d: { dateFormat: 'YYYY-MM' as const }, n: { dateFormat: 'YYYY' as const, fallback: '' } } }
+    expect(serializeOperation(draft, fields)).toMatchObject({
+      options: { d: { date_format: 'YYYY-MM' }, n: { fallback: '' } } })
+    const plain = serializeOperation({ ...draft, options: { d: { dateFormat: 'YYYY-MM-DD' } } }, fields)
+    expect(plain).not.toHaveProperty('options')
+    expect(dateExample('DD/MM/YYYY')).toBe('29/12/2026')
   })
 
   it('keeps false, money strings and select IDs intact', () => {

@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 from collections.abc import AsyncIterator
 
+from pydantic import TypeAdapter
 from sqlalchemy import select
 from sqlalchemy import text
 
@@ -23,6 +24,7 @@ from paperwrench.jobs.store import claim_staged
 from paperwrench.jobs.store import refuse_overlap
 from paperwrench.jobs.store import require_job
 from paperwrench.jobs.store import retryable_targets
+from paperwrench.paperless import MetadataRegistry
 from paperwrench.paperless import PaperlessClient
 from paperwrench.paperless.models import CustomField
 from paperwrench.previews.model import PAGE_SIZE
@@ -35,14 +37,19 @@ from paperwrench.previews.service import limit
 from paperwrench.previews.service import stale
 from paperwrench.scans.service import read_visible
 from paperwrench.transformations.model import ExplicitTargets
+from paperwrench.transformations.model import Operation
 from paperwrench.transformations.model import Transformation
+from paperwrench.transformations.names import reference_names
 
 
 class RetryRows:
     """The unfinished documents of one Job, with the operations it had for each."""
 
-    def __init__(self, job_id: int, owner_id: int, client: PaperlessClient) -> None:
+    def __init__(
+        self, job_id: int, owner_id: int, client: PaperlessClient, registry: MetadataRegistry
+    ) -> None:
         self.client = client
+        self.registry = registry
         self.retry_of_job_id = job_id
         with session_scope() as session:
             job = require_job(session, job_id, owner_id)
@@ -61,6 +68,9 @@ class RetryRows:
     async def preview_rows(
         self, fields: dict[int, CustomField]
     ) -> AsyncIterator[list[PreviewRow]]:
+        # A template is shared by the whole Job: rows of their own never quote one.
+        shared = TypeAdapter(list[Operation]).validate_json(self.shared_operations or "[]")
+        names = await reference_names(shared, self.registry, refresh=True)
         for start in range(0, len(self.document_ids), PAGE_SIZE):
             batch = self.document_ids[start:start + PAGE_SIZE]
             specs = self._specs(batch)
@@ -78,7 +88,7 @@ class RetryRows:
                     continue
                 spec = specs[document_id]
                 rows.append(
-                    _row(document, spec, fields).model_copy(update={"document_spec": spec})
+                    _row(document, spec, fields, names).model_copy(update={"document_spec": spec})
                 )
             yield rows
 

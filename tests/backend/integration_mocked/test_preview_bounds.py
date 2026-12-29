@@ -32,6 +32,7 @@ from paperwrench.previews import service
 from paperwrench.previews.service import PreviewService
 from paperwrench.transformations import Transformation
 from paperwrench.transformations import evaluate
+from paperwrench.transformations.engine import ReferenceNames
 from paperwrench.transformations.model import EvaluationResult
 
 
@@ -87,10 +88,11 @@ async def test_large_target_documents_release_prior_pages(
     previous: list[weakref.ReferenceType[Document]] = []
 
     def tracked(
-        document: Document, transformation: Transformation, fields: dict[int, CustomField]
+        document: Document, transformation: Transformation, fields: dict[int, CustomField],
+        names: ReferenceNames,
     ) -> EvaluationResult:
         previous.append(weakref.ref(document))
-        return evaluate(document, transformation, fields)
+        return evaluate(document, transformation, fields, names)
 
     monkeypatch.setattr(service, "evaluate", tracked)
 

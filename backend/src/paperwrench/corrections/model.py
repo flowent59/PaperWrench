@@ -12,7 +12,7 @@ from pydantic import Field
 from pydantic import model_validator
 
 from paperwrench.filters.model import FieldRef
-from paperwrench.jobs.model import CreateRollback
+from paperwrench.jobs.model import ApplyStaged
 from paperwrench.previews.model import CreatedPreview
 from paperwrench.transformations.model import Targets
 
@@ -105,5 +105,5 @@ class ImportReport(BaseModel):
     preview: CreatedPreview | None = None
 
 
-class ApplyImport(CreateRollback):
+class ApplyImport(ApplyStaged):
     """Same confirmation as a rollback: a staged preview, never caller-supplied values."""

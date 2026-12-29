@@ -7,6 +7,7 @@ import { Link } from 'react-router'
 import { ApiError, previewsApi, type suggestionsApi } from '@/api/client'
 import { useCustomFields } from '@/api/queries'
 import type { CreatedPreview } from '@/api/types'
+import { ExcludeErrors } from './exclude-errors'
 import { refKey, useFieldOptions } from './fields'
 import { Pager } from './pager'
 import { keyLabel, storedValueText } from './values'
@@ -34,6 +35,7 @@ export function StagedReview({ copy: m, summary, preview, onApply, onApplied, on
   const [page, setPage] = useState(1)
   const [reviewed, setReviewed] = useState(false)
   const [race, setRace] = useState(false)
+  const [excludeErrors, setExcludeErrors] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [expired, setExpired] = useState(false)
@@ -53,7 +55,7 @@ export function StagedReview({ copy: m, summary, preview, onApply, onApplied, on
   async function apply() {
     setBusy(true); setError('')
     try {
-      const job = await onApply(preview, race)
+      const job = await onApply(preview, race, excludeErrors)
       onApplied()
       setJobId(job.id)
     } catch (cause) {
@@ -89,6 +91,8 @@ export function StagedReview({ copy: m, summary, preview, onApply, onApplied, on
       })}
     </li>)}</ul>
     <Pager page={page} pages={rows.data?.page_count ?? 1} onChange={setPage} />
+    {preview.errors > 0 && <ExcludeErrors count={preview.errors} checked={excludeErrors} disabled={busy}
+      onChange={setExcludeErrors} />}
     <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={reviewed}
       onChange={event => setReviewed(event.target.checked)} />{m.acknowledge}</label>
     {preview.requires_external_race_ack && <div className="space-y-2 rounded border border-amber-500 p-3 text-sm">
@@ -101,6 +105,7 @@ export function StagedReview({ copy: m, summary, preview, onApply, onApplied, on
       <Link className="text-primary underline" to="/history">{messages.jobs.open}</Link></p>}
     <div className="flex flex-wrap gap-3">
       <Button disabled={busy || !reviewed || expired || uncertain || !rows.data ||
+        (preview.errors > 0 && !excludeErrors) ||
         (preview.requires_external_race_ack === true && !race)} onClick={() => void apply()}>
         {busy ? m.applying : m.apply}</Button>
       <Button variant="outline" disabled={busy} onClick={onDiscard}>{m.discard}</Button>

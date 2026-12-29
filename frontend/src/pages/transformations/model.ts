@@ -1,6 +1,6 @@
 import type {
   CustomFieldDefinition, FillState, Normalization, FieldRef, FilterSet, SearchSpec, Transformation,
-  TransformationOperation,
+  TemplateDateFormat, TemplateSourceOptions, TransformationOperation,
 } from '@/api/types'
 import { messages } from '@/i18n/messages'
 
@@ -16,6 +16,8 @@ export interface OperationDraft {
   replacement: string
   template: string
   bindings: Record<string, string>
+  /** By placeholder. An undefined fallback leaves the document in error. */
+  options: Record<string, { dateFormat: TemplateDateFormat; fallback?: string | undefined }>
   normalize: Normalization
   copySource: string
   when: FillState[]
@@ -25,7 +27,7 @@ export interface OperationDraft {
 
 export function emptyOperation(fieldKey = 'core:title'): OperationDraft {
   return { operation: 'set', fieldKey, value: '', clearState: 'absent', find: '',
-    replacement: '', template: '', bindings: {}, normalize: 'spaces', copySource: '',
+    replacement: '', template: '', bindings: {}, options: {}, normalize: 'spaces', copySource: '',
     when: [], addTags: [], removeTags: [] }
 }
 
@@ -50,6 +52,19 @@ export function fieldRef(key: string, fields: CustomFieldDefinition[]): FieldRef
   const definition = fields.find((field) => field.id === fieldId)
   if (!key.startsWith('custom_field:') || !definition) throw new Error(messages.transformations.unknownField)
   return { source: 'custom_field', field_id: fieldId, display_name: definition.name }
+}
+
+export const DATE_FORMATS: TemplateDateFormat[] = ['YYYY-MM-DD', 'YYYY-MM', 'YYYY', 'YYYYMMDD',
+  'DD/MM/YYYY', 'MM/YYYY', 'DD-MM-YYYY', 'DD.MM.YYYY']
+
+export function isDateSource(key: string, fields: CustomFieldDefinition[]): boolean {
+  return ['core:created', 'core:added', 'core:modified'].includes(key)
+    || fields.some((field) => key === `custom_field:${field.id}` && field.data_type === 'date')
+}
+
+/** What a format gives for one day, clearer than its letters. */
+export function dateExample(format: TemplateDateFormat): string {
+  return format.replace('YYYY', '2026').replace('MM', '12').replace('DD', '29')
 }
 
 export function placeholders(template: string): string[] {
@@ -92,7 +107,19 @@ export function serializeOperation(
       if (!draft.bindings[name]) throw new Error(messages.transformations.chooseBinding.replace('{name}', name))
       bindings[name] = fieldRef(draft.bindings[name], fields)
     }
-    return { operation: 'template', field, template: draft.template, bindings }
+    const options: Record<string, TemplateSourceOptions> = {}
+    for (const name of Object.keys(bindings)) {
+      const chosen = draft.options[name]
+      if (!chosen) continue
+      const date = isDateSource(draft.bindings[name]!, fields)
+      const written: TemplateSourceOptions = {
+        ...(date && chosen.dateFormat !== 'YYYY-MM-DD' ? { date_format: chosen.dateFormat } : {}),
+        ...(chosen.fallback === undefined ? {} : { fallback: chosen.fallback }),
+      }
+      if (Object.keys(written).length) options[name] = written
+    }
+    return { operation: 'template', field, template: draft.template, bindings,
+      ...(Object.keys(options).length ? { options } : {}) }
   }
   if (draft.operation === 'normalize') return { operation: 'normalize', field, mode: draft.normalize }
   if (draft.operation === 'copy') {

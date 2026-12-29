@@ -46,5 +46,8 @@
     "change": "Serait modifié",
     "unchanged": "Inchangé",
     "error": "Erreur"
-  }
+  },
+  "errorsFound": "Documents en erreur : {count}. Corrigez-les et relancez la simulation, ou continuez sans eux.",
+  "excludeErrors": "Exclure ces documents. Ils ne seront pas modifiés, et leur raison restera dans l'Historique.",
+  "scheduleStrict": "Une planification ne peut pas être approuvée tant qu'il reste des erreurs."
 }

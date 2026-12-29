@@ -57,10 +57,12 @@ from paperwrench.paperless.mutations import MutationResult
 from paperwrench.paperless.mutations import revision
 from paperwrench.previews.model import PreviewRow
 from paperwrench.transformations import evaluate
+from paperwrench.transformations.engine import ReferenceNames
 from paperwrench.transformations.model import FieldValue
 from paperwrench.transformations.model import ProposedChange
 from paperwrench.transformations.model import ResultStatus
 from paperwrench.transformations.model import Transformation
+from paperwrench.transformations.names import reference_names
 
 logger = get_logger(__name__)
 
@@ -118,6 +120,7 @@ class Outcome:
 class _Definitions:
     read_at: float
     fields: dict[int, CustomField] | None = None
+    names: ReferenceNames = field(default_factory=dict)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
 
@@ -641,9 +644,9 @@ class JobEngine:
             self._active.discard((job_id, document_id))
 
     async def _definitions_for(
-        self, job_id: int, registry: MetadataRegistry
-    ) -> dict[int, CustomField]:
-        """Custom fields as Paperless defines them now, shared by nearby targets.
+        self, job_id: int, registry: MetadataRegistry, spec: Transformation
+    ) -> tuple[dict[int, CustomField], ReferenceNames]:
+        """Custom fields and quoted names as they are now, shared by nearby targets.
 
         The first target of a job always reads them, whatever the preview cached.
         """
@@ -657,9 +660,10 @@ class JobEngine:
         async with held.lock:
             if held.fields is None or monotonic() - held.read_at > DEFINITIONS_SECONDS:
                 await registry.refresh(MetadataKind.CUSTOM_FIELD)
+                held.names = await reference_names(spec.operations, registry, refresh=True)
                 held.fields = {field.id: field for field in await registry.all_custom_fields()}
                 held.read_at = monotonic()
-            return held.fields
+            return held.fields, held.names
 
     async def _execute(self, job_id: int, document_id: int) -> Outcome:
         sent = False
@@ -694,13 +698,13 @@ class JobEngine:
                 )
                 assert spec is not None
                 race_ack = job.acknowledge_external_race
-            definitions = await self._definitions_for(job_id, registry)
+            definitions, names = await self._definitions_for(job_id, registry, spec)
             if catalog_revision(list(definitions.values())) != staged.catalog_revision:
                 raise PaperlessConflictError("Metadata changed since preview.")
 
             def prepare(current: Document) -> MutationPlan | None:
                 nonlocal sent, acknowledged
-                fresh = evaluate(current, spec, definitions)
+                fresh = evaluate(current, spec, definitions, names)
                 # Already at the reviewed target is a no-write observation, never
                 # a claim that this runtime performed an earlier unknown write.
                 if not rollback and all(
@@ -761,8 +765,8 @@ class JobEngine:
                 self._finish(job_id, document_id, TargetStatus.UNCHANGED)
                 return Outcome(TargetStatus.UNCHANGED)
             assert result.response is not None
-            response_values = evaluate(result.response, spec, definitions).changes
-            readback_values = evaluate(result.written, spec, definitions).changes
+            response_values = evaluate(result.response, spec, definitions, names).changes
+            readback_values = evaluate(result.written, spec, definitions, names).changes
             if (
                 result.response.id != document_id
                 or result.written.id != document_id

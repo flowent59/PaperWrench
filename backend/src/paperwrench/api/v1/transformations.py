@@ -14,6 +14,7 @@ from paperwrench.transformations import evaluate
 from paperwrench.transformations import validate
 from paperwrench.transformations.model import EvaluationResult
 from paperwrench.transformations.model import TransformationIssue
+from paperwrench.transformations.names import reference_names
 
 router = APIRouter(prefix="/transformations", tags=["transformations"])
 
@@ -44,4 +45,5 @@ async def evaluate_document(
     """Compute intended values from one GET and one metadata snapshot. No writes."""
     document = await client.get_document(document_id)
     definitions = {field.id: field for field in await registry.all_custom_fields()}
-    return evaluate(document, transformation, definitions)
+    names = await reference_names(transformation.operations, registry)
+    return evaluate(document, transformation, definitions, names)

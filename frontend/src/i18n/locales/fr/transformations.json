@@ -90,5 +90,10 @@
       "core:modified": "Date de modification",
       "core:archive_serial_number": "Numéro d'archive"
     }
-  }
+  },
+  "templateHelp": "Écrivez un nom entre accolades pour chaque valeur à insérer, par exemple {date} – {type}. Choisissez ensuite le champ correspondant.",
+  "templateSource": "Champ",
+  "dateFormat": "Format",
+  "useFallback": "Remplacer si vide",
+  "fallback": "Valeur de remplacement"
 }

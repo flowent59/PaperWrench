@@ -18,6 +18,8 @@ from paperwrench.previews.model import ConfirmPreview
 class CreateJob(ConfirmPreview):
     preview_id: str = Field(pattern=r"^[0-9a-f]{32}$")
     acknowledge_external_race: bool = False
+    #: Leave documents in error aside. They enter history with their reason.
+    exclude_errors: bool = False
 
 
 class CreateRollback(BaseModel):
@@ -29,6 +31,12 @@ class CreateRollback(BaseModel):
     version: Literal[1]
     acknowledge: Literal[True]
     acknowledge_external_race: bool = False
+
+
+class ApplyStaged(CreateRollback):
+    """A reviewed preview whose rows carry their own values (CSV, AI)."""
+
+    exclude_errors: bool = False
 
 
 class RollbackCounts(BaseModel):

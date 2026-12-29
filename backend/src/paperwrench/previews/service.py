@@ -61,11 +61,13 @@ from paperwrench.previews.model import PreviewPage
 from paperwrench.previews.model import PreviewRow
 from paperwrench.previews.model import PreviewSummary
 from paperwrench.transformations import evaluate
+from paperwrench.transformations.engine import ReferenceNames
 from paperwrench.transformations.model import DatasetTargets
 from paperwrench.transformations.model import ExtractOperation
 from paperwrench.transformations.model import ResultStatus
 from paperwrench.transformations.model import Transformation
 from paperwrench.transformations.model import TransformationIssue
+from paperwrench.transformations.names import reference_names
 
 
 def canonical(value: Any) -> bytes:
@@ -133,8 +135,11 @@ def cleanup(*, startup: bool = False) -> None:
         session.execute(delete(Preview).where(condition))
 
 
-def _row(document: Document, spec: Transformation, fields: dict[int, CustomField]) -> PreviewRow:
-    result = evaluate(document, spec, fields)
+def _row(
+    document: Document, spec: Transformation, fields: dict[int, CustomField],
+    names: ReferenceNames | None = None,
+) -> PreviewRow:
+    result = evaluate(document, spec, fields, names or {})
     issue = None
     if document.user_can_change is not True or document.deleted_at is not None:
         issue = TransformationIssue(
@@ -168,6 +173,7 @@ def _read_row(
     found: Document | PaperlessNotFoundError | PaperlessForbiddenError | ValidationError,
     spec: Transformation,
     fields: dict[int, CustomField],
+    names: ReferenceNames,
 ) -> PreviewRow:
     if isinstance(found, PaperlessNotFoundError):
         return _error_row(
@@ -181,7 +187,7 @@ def _read_row(
         return _error_row(document_id, "DOCUMENT_INVALID", "Document response is invalid.")
     if found.id != document_id:
         raise stale("Paperless returned a different document ID.")
-    return _row(found, spec, fields)
+    return _row(found, spec, fields, names)
 
 
 class RowSource(Protocol):
@@ -337,6 +343,11 @@ class PreviewService:
         if rollback_of_job_id is not None or source is not None:
             await registry.refresh(MetadataKind.CUSTOM_FIELD)
         fields = {field.id: field for field in await registry.all_custom_fields()}
+        # Fresh, because the Job compares with the names of the day it runs.
+        names = (
+            await reference_names(spec.operations, registry, refresh=True)
+            if spec is not None else {}
+        )
         params: dict[str, Any] = {}
         if spec is not None and isinstance(spec.targets, DatasetTargets):
             params = await build_query_params(
@@ -445,7 +456,8 @@ class PreviewService:
                 documents = await client.read_documents(
                     wanted[start:start + PAGE_SIZE], text=spec.reads_text
                 )
-                stage([_read_row(key, item, spec, fields) for key, item in documents.items()])
+                stage([_read_row(key, item, spec, fields, names)
+                       for key, item in documents.items()])
         else:
             assert spec is not None
             page = 1
@@ -467,7 +479,7 @@ class PreviewService:
                     raise stale("Dataset pagination changed while reading; run a new preview.")
                 if not batch.results and batch.next:
                     raise stale("Dataset returned an empty intermediate page.")
-                stage([_row(document, spec, fields) for document in batch.results])
+                stage([_row(document, spec, fields, names) for document in batch.results])
                 if evaluated > matched or (batch.next and evaluated >= matched):
                     raise stale("Dataset pagination is inconsistent; run a new preview.")
                 if not batch.next:
@@ -579,9 +591,13 @@ class PreviewService:
         preview_id: str,
         request: ConfirmPreview,
         owner_id: int | None = None,
-        *, allow_unchanged: bool = False,
+        *, allow_unchanged: bool = False, exclude_errors: bool = False,
     ) -> PreviewSummary:
-        """Consume inside the caller's transaction; never commit here."""
+        """Consume inside the caller's transaction; never commit here.
+
+        ``exclude_errors`` is the user's explicit choice to leave documents in
+        error aside. The caller must then record them.
+        """
         preview = session.get(Preview, preview_id)
         if (
             preview is None
@@ -600,7 +616,7 @@ class PreviewService:
             or summary.retry_of_job_id is not None
             or summary.csv_export_id is not None
             or summary.ai_model is not None
-            or summary.errors
+            or (summary.errors and not exclude_errors)
             or (not summary.changed and not allow_unchanged)
             or selection != summary.selection_fingerprint
             or spec_hash != summary.spec_fingerprint

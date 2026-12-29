@@ -46,5 +46,8 @@
     "change": "Would change",
     "unchanged": "Unchanged",
     "error": "Error"
-  }
+  },
+  "errorsFound": "Documents in error: {count}. Fix them and preview again, or go on without them.",
+  "excludeErrors": "Exclude these documents. They will not be changed, and their reason will stay in History.",
+  "scheduleStrict": "A schedule cannot be approved while errors remain."
 }

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from enum import StrEnum
 from typing import Annotated
 from typing import Any
@@ -11,9 +12,12 @@ from typing import Union
 from pydantic import BaseModel
 from pydantic import ConfigDict
 from pydantic import Field
+from pydantic import SerializerFunctionWrapHandler
+from pydantic import model_serializer
 from pydantic import model_validator
 
 from paperwrench.extraction.model import ExtractionPattern
+from paperwrench.filters.model import CoreFieldRef
 from paperwrench.filters.model import DatasetQuery
 from paperwrench.filters.model import FieldRef
 from paperwrench.paperless.models import CustomFieldValueKind
@@ -72,6 +76,22 @@ class ReplaceOperation(BaseModel):
     replacement: str
 
 
+DateFormat = Literal[
+    "YYYY-MM-DD", "YYYY-MM", "YYYY", "YYYYMMDD",
+    "DD/MM/YYYY", "MM/YYYY", "DD-MM-YYYY", "DD.MM.YYYY",
+]
+
+
+class SourceOptions(BaseModel):
+    """How one placeholder is written."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    date_format: DateFormat | None = None
+    #: Written when the source is absent, null or empty. An empty text drops it.
+    fallback: str | None = Field(default=None, max_length=255)
+
+
 class TemplateOperation(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
@@ -79,6 +99,17 @@ class TemplateOperation(BaseModel):
     field: FieldRef
     template: str
     bindings: dict[str, FieldRef]
+    #: By placeholder. Those left out use the ISO date and accept no missing value.
+    options: dict[str, SourceOptions] = Field(default_factory=dict)
+
+    @model_serializer(mode="wrap")
+    def _omit_unused_options(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        # Approved schedules compare the exact text of an operation. One written
+        # before options existed must still read the same.
+        data: dict[str, Any] = handler(self)
+        if not self.options:
+            data.pop("options", None)
+        return data
 
 
 TagId = Annotated[int, Field(gt=0)]
@@ -158,6 +189,20 @@ Operation = Annotated[
     | TagOperation | NormalizeOperation | CopyOperation | FillOperation | ExtractOperation,
     Field(discriminator="operation"),
 ]
+
+
+#: Core fields that hold an ID, quoted by name.
+REFERENCE_FIELDS = frozenset({"correspondent", "document_type", "storage_path"})
+
+
+def quoted_references(operations: Iterable[Operation]) -> set[str]:
+    """Reference fields whose names some template needs."""
+    return {
+        source.name.value
+        for operation in operations if isinstance(operation, TemplateOperation)
+        for source in operation.bindings.values()
+        if isinstance(source, CoreFieldRef) and source.name.value in REFERENCE_FIELDS
+    }
 
 
 class Transformation(BaseModel):

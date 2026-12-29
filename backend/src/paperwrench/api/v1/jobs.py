@@ -151,7 +151,8 @@ async def retry_preview(
 ) -> CreatedPreview:
     """Read the failed and conflicting documents again. Writes nothing."""
     return await previews.create(
-        None, client, registry, owner_id=owner_id, source=RetryRows(job_id, owner_id, client),
+        None, client, registry, owner_id=owner_id,
+        source=RetryRows(job_id, owner_id, client, registry),
     )
 
 
