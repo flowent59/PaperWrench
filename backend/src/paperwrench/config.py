@@ -146,6 +146,11 @@ class Settings(BaseSettings):
     autonomous_schedules: bool = Field(
         default=True, validation_alias="PAPERWRENCH_AUTONOMOUS_SCHEDULES"
     )
+    webhooks: bool = Field(
+        default=True,
+        validation_alias="PAPERWRENCH_WEBHOOKS",
+        description="Allow notifications to user-chosen addresses and secret rule addresses.",
+    )
     remember_tokens: bool = Field(default=True, validation_alias="PAPERWRENCH_REMEMBER_TOKENS")
     credential_key: SecretStr = Field(
         default=SecretStr(""), validation_alias="PAPERWRENCH_CREDENTIAL_KEY"

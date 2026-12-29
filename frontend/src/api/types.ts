@@ -1025,10 +1025,12 @@ export interface OperationView {
 export interface HistoryPage<T> { items: T[]; page: number; page_size: number; total: number; page_count: number }
 export interface ScheduleRecurrence {
   timezone: string
-  frequency: 'daily' | 'weekly'
+  /** `trigger`: no calendar, only documents received at the secret address. */
+  frequency: 'hourly' | 'daily' | 'weekly' | 'monthly' | 'trigger'
   hour: number
   minute: number
   weekday: number
+  monthday: number
 }
 
 export interface RuleSchedule {
@@ -1038,7 +1040,8 @@ export interface RuleSchedule {
   rule_revision: number
   approved_at: string
   enabled: boolean
-  next_run_at: string
+  next_run_at: string | null
+  trigger_created_at: string | null
   status: string
   notification: string | null
   recurrence: ScheduleRecurrence
@@ -1052,7 +1055,22 @@ export interface ScheduleRun {
   rule_revision: number
   status: string
   error_code: string | null
+  document_id: number | null
+  attempts: number
+  retry_at: string | null
   job_id: number | null
+}
+
+export interface NotificationChoices {
+  kind: 'json' | 'ntfy'
+  on_finished: boolean
+  on_failed: boolean
+  on_approval: boolean
+}
+
+export interface NotificationState {
+  available: boolean
+  settings: (NotificationChoices & { host: string; last_sent_at: string | null; last_error: string | null }) | null
 }
 
 export interface FilterLibraryInput {

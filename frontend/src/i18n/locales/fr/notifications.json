@@ -1,0 +1,23 @@
+{
+  "title": "Notifications",
+  "help": "PaperWrench envoie un message à l’adresse de votre choix. Il contient le numéro et l’état de la tâche, le nombre de documents et le nom de la règle, jamais le titre ni le contenu d’un document.",
+  "unavailable": "Les notifications demandent une clé de chiffrement (PAPERWRENCH_CREDENTIAL_KEY) et l’accord de l’administrateur du serveur.",
+  "kind": "Service",
+  "json": "Home Assistant, n8n ou autre webhook (JSON)",
+  "ntfy": "ntfy",
+  "address": "Adresse",
+  "addressHelp": "Exemple : {example}",
+  "keep": "Adresse enregistrée sur {host}. Laissez vide pour la garder.",
+  "secret": "L’adresse est chiffrée et ne sera plus affichée.",
+  "when": "M’avertir",
+  "finished": "quand une tâche est terminée",
+  "failed": "quand une tâche ou un passage planifié échoue ou s’interrompt",
+  "approval": "quand une règle attend une nouvelle approbation",
+  "save": "Enregistrer",
+  "saved": "Notifications enregistrées.",
+  "test": "Envoyer un test",
+  "testSent": "Test envoyé.",
+  "remove": "Supprimer",
+  "lastSent": "Dernier envoi réussi : {date}",
+  "lastError": "Dernier envoi en échec :"
+}

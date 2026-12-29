@@ -1,15 +1,20 @@
 """Single-instance dispatcher. Durable claims and jobs share one occurrence.
 
-No occurrence is replayed after a crash. Read failures skip to the next calendar
-occurrence; writes retain the job engine's verification and manual recovery.
+No occurrence is replayed after a crash. A run that could not read Paperless has
+written nothing and is tried a few more times; once a job exists, only its owner
+can take it again.
 """
 
 import asyncio
+from datetime import timedelta
+from time import monotonic
 from typing import Literal
 
 from pydantic import SecretStr
 from sqlalchemy import select
 from sqlalchemy import text
+from sqlalchemy import update
+from sqlalchemy.orm import aliased
 
 from paperwrench.auth.credentials import CredentialVault
 from paperwrench.auth.credentials import invalid_credentials
@@ -32,13 +37,25 @@ from paperwrench.jobs import store
 from paperwrench.jobs.engine import JobEngine
 from paperwrench.jobs.model import CreateJob
 from paperwrench.logging import get_logger
+from paperwrench.notifications.events import approval_event
+from paperwrench.notifications.events import run_failed_event
 from paperwrench.paperless import MetadataRegistry
 from paperwrench.paperless import PaperlessClient
 from paperwrench.previews.service import PreviewService
 from paperwrench.previews.service import stale
 from paperwrench.schedules.recurrence import Recurrence
+from paperwrench.schedules.triggers import WAITING
 
 logger = get_logger(__name__)
+
+#: Before giving a failed reading up. A calendar run stops at its next occurrence.
+RETRY_DELAYS = (timedelta(minutes=5), timedelta(minutes=15), timedelta(minutes=45))
+UNREADABLE = frozenset({ErrorCode.PAPERLESS_UNREACHABLE, ErrorCode.PAPERLESS_ERROR})
+
+#: Received documents go one after another, for this long before the calendar.
+QUEUE_SECONDS = 20
+#: How long to wait for the job of one document before leaving it to the next tick.
+SETTLE_SECONDS = 5
 
 UNSAFE_TARGETS = (
     TargetStatus.CONFLICT, TargetStatus.PERMISSION, TargetStatus.MISSING,
@@ -75,11 +92,12 @@ class ScheduleEngine:
             for schedule in db.scalars(select(RuleSchedule).where(RuleSchedule.enabled.is_(True))):
                 if (schedule.autonomous and self.vault and self.vault.settings.autonomous_schedules
                         and self.vault.settings.credential_storage_available):
-                    if schedule.next_run_at <= utcnow():
+                    if schedule.next_run_at is not None and schedule.next_run_at <= utcnow():
                         schedule.next_run_at = Recurrence.model_validate_json(
                             schedule.recurrence_json,
                         ).next_after(utcnow())
                     continue
+                approval_event(db, schedule, "AUTH_REQUIRED")
                 schedule.enabled = False
                 schedule.status = "needs_approval"
                 schedule.notification = "AUTH_REQUIRED"
@@ -129,6 +147,7 @@ class ScheduleEngine:
                     and job.status != JobStatus.COMPLETED
                     and not stopped_cleanly
                 ):
+                    approval_event(db, schedule, "JOB_REQUIRES_ATTENTION")
                     schedule.notification = "JOB_REQUIRES_ATTENTION"
                     # Never start another automatic write after uncertain/partial failure.
                     schedule.enabled = False
@@ -147,6 +166,79 @@ class ScheduleEngine:
                 run_id = self.claim(schedule_id)
                 if run_id is not None:
                     await self.execute(run_id)
+            self.cancel_waiting()
+            await self.drain()
+
+    def cancel_waiting(self) -> None:
+        """An approval covers its own runs: a pause or a new one ends those that wait."""
+        with session_scope() as db:
+            db.execute(text("BEGIN IMMEDIATE"))
+            self.jobs.ensure_owner(db)
+            db.execute(
+                update(ScheduleRun)
+                .where(
+                    ScheduleRun.status.in_(WAITING),
+                    ~select(RuleSchedule.id).where(
+                        RuleSchedule.id == ScheduleRun.schedule_id,
+                        RuleSchedule.enabled.is_(True),
+                        RuleSchedule.approval_preview_id == ScheduleRun.approval_preview_id,
+                    ).exists(),
+                )
+                .values(status="cancelled", error_code="APPROVAL_CHANGED", retry_at=None,
+                        finished_at=utcnow()),
+                execution_options={"synchronize_session": False},
+            )
+
+    async def drain(self) -> None:
+        """Received documents and new attempts, oldest first, one at a time per rule."""
+        end = monotonic() + QUEUE_SECONDS
+        while monotonic() < end:
+            run_id = self.claim_waiting()
+            if run_id is None:
+                return
+            await self.execute(run_id)
+            settled = monotonic() + SETTLE_SECONDS
+            # A failed write pauses the rule before its next document is prepared.
+            while self.running(run_id) and monotonic() < settled:
+                await asyncio.sleep(0.1)
+                self.reconcile()
+            await self.jobs.release_finished_clients()
+
+    @staticmethod
+    def running(run_id: int) -> bool:
+        with session_scope() as db:
+            run = db.get(ScheduleRun, run_id)
+            return run is not None and run.status == "running"
+
+    def claim_waiting(self) -> int | None:
+        with session_scope() as db:
+            db.execute(text("BEGIN IMMEDIATE"))
+            self.jobs.ensure_owner(db)
+            now = utcnow()
+            other = aliased(ScheduleRun)
+            run = db.scalar(
+                select(ScheduleRun)
+                .join(RuleSchedule, RuleSchedule.id == ScheduleRun.schedule_id)
+                .where(
+                    RuleSchedule.enabled.is_(True),
+                    RuleSchedule.approval_preview_id == ScheduleRun.approval_preview_id,
+                    (ScheduleRun.status == "queued")
+                    | ((ScheduleRun.status == "retrying") & (ScheduleRun.retry_at <= now)),
+                    ~select(other.id).where(
+                        other.schedule_id == ScheduleRun.schedule_id,
+                        other.status.in_(("preparing", "running")),
+                    ).exists(),
+                )
+                .order_by(ScheduleRun.id).limit(1)
+            )
+            if run is None:
+                return None
+            run.status = "preparing"
+            run.attempts += 1
+            run.retry_at = None
+            run.error_code = None
+            run.started_at = now
+            return run.id
 
     def claim(self, schedule_id: int) -> int | None:
         with session_scope() as db:
@@ -154,12 +246,24 @@ class ScheduleEngine:
             self.jobs.ensure_owner(db)
             schedule = db.get(RuleSchedule, schedule_id)
             now = utcnow()
-            if schedule is None or not schedule.enabled or schedule.next_run_at > now:
+            if (schedule is None or not schedule.enabled or schedule.next_run_at is None
+                    or schedule.next_run_at > now):
                 return None
-            previous = db.scalar(select(ScheduleRun.id).where(
+            open_runs = select(ScheduleRun.id).where(
                 ScheduleRun.schedule_id == schedule_id,
                 ScheduleRun.status.in_(("preparing", "running")),
-            ).limit(1))
+            )
+            # One received document only delays the calendar, it does not replace it.
+            if db.scalar(open_runs.where(ScheduleRun.document_id.is_not(None)).limit(1)):
+                return None
+            previous = db.scalar(open_runs.limit(1))
+            # A new occurrence reads everything the late one would have read.
+            db.execute(
+                update(ScheduleRun)
+                .where(ScheduleRun.schedule_id == schedule_id, ScheduleRun.status == "retrying",
+                       ScheduleRun.document_id.is_(None))
+                .values(status="failed", retry_at=None, finished_at=now)
+            )
             run = ScheduleRun(
                 schedule_id=schedule_id, owner_id=schedule.owner_id,
                 scheduled_for=schedule.next_run_at, rule_revision=schedule.rule_revision,
@@ -191,6 +295,7 @@ class ScheduleEngine:
             rule_id, approved_spec = schedule.rule_id, schedule.approved_spec_json
             race = schedule.acknowledge_external_race
             autonomous = schedule.autonomous
+            received = run.document_id
         ciphertext: str | None = None
         private_client: PaperlessClient | None = None
         try:
@@ -230,12 +335,14 @@ class ScheduleEngine:
                     raise stale("Collection changed; a new approval is required.")
             result = await build_rule_preview(
                 rule_id, self.previews, client, registry, owner_id, scheduled=True,
+                only_document_id=received,
             )
             preview_id = result.id
             if result.transformation.model_dump_json() != approved_spec or result.errors:
                 raise stale("Fresh preview no longer matches the approval or contains errors.")
             if not result.changed:
-                self.finish(run_id, "unchanged")
+                missed = received is not None and not result.evaluated
+                self.finish(run_id, "not_targeted" if missed else "unchanged")
                 return
             # Recheck logout/expiry after potentially long read-only preparation.
             if not autonomous:
@@ -265,6 +372,8 @@ class ScheduleEngine:
             pause = exc.code not in {
                 ErrorCode.PAPERLESS_UNREACHABLE, ErrorCode.PAPERLESS_ERROR, ErrorCode.CONFLICT,
             }
+            if exc.code in UNREADABLE and self.retry_later(run_id, str(exc.code)):
+                return
             self.finish(run_id, "failed", str(exc.code), pause=pause)
         except Exception:
             logger.error("schedule_occurrence_failed", run_id=run_id, reason="internal_failure")
@@ -274,6 +383,26 @@ class ScheduleEngine:
                 await private_client.invalidate_credentials()
             if preview_id is not None:
                 self.previews.discard(preview_id, owner_id)
+
+    def retry_later(self, run_id: int, error: str) -> bool:
+        """Plan another reading, only while nothing can have been written."""
+        with session_scope() as db:
+            db.execute(text("BEGIN IMMEDIATE"))
+            self.jobs.ensure_owner(db)
+            run = db.get(ScheduleRun, run_id)
+            assert run is not None
+            schedule = db.get(RuleSchedule, run.schedule_id)
+            if (run.job_id is not None or run.attempts > len(RETRY_DELAYS)
+                    or schedule is None or not schedule.enabled):
+                return False
+            at = utcnow() + RETRY_DELAYS[run.attempts - 1]
+            if (run.document_id is None and schedule.next_run_at is not None
+                    and at >= schedule.next_run_at):
+                return False
+            run.status = "retrying"
+            run.error_code = error
+            run.retry_at = at
+            return True
 
     def finish(
         self, run_id: int, status: str, error: str | None = None, *, pause: bool = False,
@@ -291,8 +420,13 @@ class ScheduleEngine:
             run.finished_at = utcnow()
             schedule = db.get(RuleSchedule, run.schedule_id)
             if schedule is not None:
+                pausing = pause and schedule.approval_preview_id == run.approval_preview_id
                 if error:
                     schedule.notification = error
-                if pause and schedule.approval_preview_id == run.approval_preview_id:
+                    if pausing:
+                        approval_event(db, schedule, error)
+                    else:
+                        run_failed_event(db, schedule, error)
+                if pausing:
                     schedule.enabled = False
                     schedule.status = "needs_approval"

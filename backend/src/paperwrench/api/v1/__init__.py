@@ -21,10 +21,12 @@ from paperwrench.api.v1 import expectations
 from paperwrench.api.v1 import extraction
 from paperwrench.api.v1 import filter_library
 from paperwrench.api.v1 import filters
+from paperwrench.api.v1 import hooks
 from paperwrench.api.v1 import inspector
 from paperwrench.api.v1 import jobs
 from paperwrench.api.v1 import maintenance
 from paperwrench.api.v1 import metadata
+from paperwrench.api.v1 import notifications
 from paperwrench.api.v1 import previews
 from paperwrench.api.v1 import quality
 from paperwrench.api.v1 import rules
@@ -39,6 +41,7 @@ from paperwrench.api.v1 import views
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(auth.router)
 api_router.include_router(system.router)
+api_router.include_router(hooks.router)
 protected = APIRouter(dependencies=[Depends(require_session)])
 protected.include_router(analytics.router)
 protected.include_router(metadata.router)
@@ -61,6 +64,7 @@ protected.include_router(duplicates.router)
 protected.include_router(expectations.router)
 protected.include_router(views.router)
 protected.include_router(maintenance.router)
+protected.include_router(notifications.router)
 protected.include_router(rules.router)
 protected.include_router(schedules.router)
 api_router.include_router(protected)

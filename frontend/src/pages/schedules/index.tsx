@@ -7,8 +7,11 @@ import { Link } from 'react-router'
 import { rulesApi, schedulesApi } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
-import { formatDateTime } from '@/i18n/format'
+import { fillIn, formatDateTime } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
+
+import { recurrenceText } from './recurrence'
+import { TriggerAddress } from './trigger'
 
 export function SchedulesPage() {
   const m = messages.schedules
@@ -18,6 +21,7 @@ export function SchedulesPage() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const schedules = useQuery({ queryKey: ['schedules'], queryFn: schedulesApi.list, refetchInterval: 5000 })
+  const options = useQuery({ queryKey: ['schedule-options'], queryFn: schedulesApi.options })
   const rules = useQuery({ queryKey: ['saved-rules'], queryFn: rulesApi.list })
   const runs = useQuery({ queryKey: ['schedule-runs', selected, before], enabled: selected !== null,
     queryFn: () => schedulesApi.runs(selected!, before), refetchInterval: 5000 })
@@ -42,12 +46,9 @@ export function SchedulesPage() {
       <p><Link className="text-primary underline" to={`/rules?rule=${item.rule_id}`}>
         {rules.data?.find((rule) => rule.id === item.rule_id)?.name ?? `${m.rule} #${item.rule_id}`}</Link>
         {' · '}{messages.rules.revision} {item.rule_revision} · {status(item.status)}</p>
-      <p>{item.recurrence.frequency === 'daily' ? m.daily : m.weekly}
-        {item.recurrence.frequency === 'weekly' ? ` (${Object.values(m.days)[item.recurrence.weekday]})` : ''}
-        {' '}{String(item.recurrence.hour).padStart(2, '0')}:{String(item.recurrence.minute).padStart(2, '0')}
-        {' '}{item.recurrence.timezone}</p>
+      <p>{recurrenceText(item.recurrence)}</p>
       {item.enabled && item.autonomous && <p>{m.autonomousActive}</p>}
-      {item.enabled && <p>{m.next}: {formatDateTime(item.next_run_at)}</p>}
+      {item.enabled && item.next_run_at && <p>{m.next}: {formatDateTime(item.next_run_at)}</p>}
       {item.notification && <div role="alert" className="rounded border border-destructive p-2">
         <p>{m.failure} ({item.notification})</p>
         <Button disabled={busy} variant="outline" onClick={() => void action(item.id, 'acknowledge')}>{m.dismiss}</Button>
@@ -57,11 +58,16 @@ export function SchedulesPage() {
           onClick={() => void action(item.id, 'disable')}>{m.disable}</Button>
         <Button variant="outline" onClick={() => { setSelected(item.id); setBefore(undefined) }}>{m.history}</Button>
       </div>
+      {(options.data?.triggers_available || item.trigger_created_at) && <TriggerAddress schedule={item} />}
       {selected === item.id && <div>
         {runs.isError && <p role="alert">{errorMessage(runs.error)}</p>}
         {runs.data?.length === 0 && <p>{m.noRuns}</p>}
         <ol className="space-y-2">{runs.data?.map((run) => <li key={run.id}>
           {formatDateTime(run.scheduled_for)} · {status(run.status)}
+          {typeof run.document_id === 'number' && <> · <Link className="text-primary underline"
+            to={`/documents/${run.document_id}`}>{fillIn(m.document, { id: String(run.document_id) })}</Link></>}
+          {run.attempts > 1 && <span> · {fillIn(m.attempt, { count: String(run.attempts) })}</span>}
+          {run.retry_at && <span> · {fillIn(m.retryAt, { date: formatDateTime(run.retry_at) })}</span>}
           {run.error_code && <span> ({run.error_code})</span>}
           {run.job_id !== null && <Link className="ml-2 text-primary underline" to={`/jobs/${run.job_id}`}>{m.openJob}</Link>}
         </li>)}</ol>

@@ -1,0 +1,23 @@
+{
+  "title": "Notifications",
+  "help": "PaperWrench sends a message to the address you choose. It holds the number and state of the job, how many documents, and the name of the rule, never the title or content of a document.",
+  "unavailable": "Notifications need an encryption key (PAPERWRENCH_CREDENTIAL_KEY) and the permission of the server’s administrator.",
+  "kind": "Service",
+  "json": "Home Assistant, n8n or another webhook (JSON)",
+  "ntfy": "ntfy",
+  "address": "Address",
+  "addressHelp": "Example: {example}",
+  "keep": "Address saved on {host}. Leave empty to keep it.",
+  "secret": "The address is encrypted and will not be shown again.",
+  "when": "Tell me",
+  "finished": "when a job is finished",
+  "failed": "when a job or a scheduled run fails or is interrupted",
+  "approval": "when a rule waits for a new approval",
+  "save": "Save",
+  "saved": "Notifications saved.",
+  "test": "Send a test",
+  "testSent": "Test sent.",
+  "remove": "Remove",
+  "lastSent": "Last successful message: {date}",
+  "lastError": "Last message failed:"
+}

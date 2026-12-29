@@ -254,8 +254,12 @@ class PreviewService:
         owner_id: int | None = None,
         source: RowSource | None = None,
         scheduled: bool = False,
+        only_document_id: int | None = None,
     ) -> CreatedPreview:
         """Build and stage a preview.
+
+        With ``only_document_id``, the selection is narrowed to that document, and
+        is empty when the transformation does not target it.
 
         A person waits a few seconds for their previous build. A ``scheduled`` one
         waits for its turn and does not count against the previews they keep.
@@ -266,7 +270,7 @@ class PreviewService:
         async with self._turn(owner_id, TIMEOUT_SECONDS if scheduled else QUEUE_SECONDS):
             return await self._create(
                 spec, client, registry, rollback_of_job_id, owner_id,
-                rollback_document_ids, source, scheduled,
+                rollback_document_ids, source, scheduled, only_document_id,
             )
 
     async def _create(
@@ -279,13 +283,14 @@ class PreviewService:
         rollback_document_ids: list[int] | None,
         source: RowSource | None,
         scheduled: bool,
+        only_document_id: int | None,
     ) -> CreatedPreview:
         preview_id = uuid4().hex
         try:
             async with asyncio.timeout(TIMEOUT_SECONDS):
                 return await self._build(
                     preview_id, spec, client, registry, rollback_of_job_id, owner_id,
-                    rollback_document_ids, source, scheduled,
+                    rollback_document_ids, source, scheduled, only_document_id,
                 )
         except BaseException as exc:
             with session_scope() as session:
@@ -307,6 +312,7 @@ class PreviewService:
         rollback_document_ids: list[int] | None = None,
         source: RowSource | None = None,
         scheduled: bool = False,
+        only_document_id: int | None = None,
     ) -> CreatedPreview:
         # The existing query adapter is re-used verbatim. Import after router
         # assembly to avoid the api.v1 package's eager router imports.
@@ -354,6 +360,10 @@ class PreviewService:
                 DatasetPageRequest(**spec.targets.query.model_dump(), page_size=PAGE_SIZE),
                 registry=registry,
             )
+            if only_document_id is not None:
+                # No compiled filter uses this parameter: it can only narrow.
+                assert "id__in" not in params
+                params["id__in"] = str(only_document_id)
         if rollback_of_job_id is not None:
             selection = fingerprint({
                 "rollback_of_job_id": rollback_of_job_id,
@@ -450,8 +460,11 @@ class PreviewService:
                 stage(rows)
             matched = evaluated
         elif spec is not None and spec.targets.source == "ids":
-            matched = len(spec.targets.document_ids)
-            wanted = sorted(spec.targets.document_ids)
+            wanted = sorted(
+                key for key in spec.targets.document_ids
+                if only_document_id is None or key == only_document_id
+            )
+            matched = len(wanted)
             for start in range(0, len(wanted), PAGE_SIZE):
                 documents = await client.read_documents(
                     wanted[start:start + PAGE_SIZE], text=spec.reads_text
@@ -479,6 +492,10 @@ class PreviewService:
                     raise stale("Dataset pagination changed while reading; run a new preview.")
                 if not batch.results and batch.next:
                     raise stale("Dataset returned an empty intermediate page.")
+                if only_document_id is not None and any(
+                    document.id != only_document_id for document in batch.results
+                ):
+                    raise stale("Paperless returned a different document ID.")
                 stage([_row(document, spec, fields, names) for document in batch.results])
                 if evaluated > matched or (batch.next and evaluated >= matched):
                     raise stale("Dataset pagination is inconsistent; run a new preview.")

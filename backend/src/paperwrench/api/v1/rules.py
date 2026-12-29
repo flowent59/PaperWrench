@@ -332,6 +332,7 @@ async def preview_rule(
 async def build_rule_preview(
     rule_id: int, service: PreviewService, client: PaperlessClient,
     registry: MetadataRegistry, owner_id: int, *, scheduled: bool = False,
+    only_document_id: int | None = None,
 ) -> RuleCreatedPreview:
     with session_scope() as db:
         row = _row(db, rule_id, owner_id)
@@ -340,7 +341,8 @@ async def build_rule_preview(
         spec = _spec(db, definition, owner_id)
     await _validate_spec(spec, registry)
     result = await service.create(
-        spec, client, registry, owner_id=owner_id, scheduled=scheduled
+        spec, client, registry, owner_id=owner_id, scheduled=scheduled,
+        only_document_id=only_document_id,
     )
     with session_scope() as db:
         row = _row(db, rule_id, owner_id)

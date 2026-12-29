@@ -107,6 +107,9 @@ def configure_logging(level: str = "INFO", fmt: str = "json") -> None:
     )
     # Uvicorn's access log duplicates our own request logging.
     logging.getLogger("uvicorn.access").disabled = True
+    # Every address goes through these, with searches and secret webhook paths.
+    for name in ("httpx", "httpcore"):
+        logging.getLogger(name).setLevel(logging.WARNING)
 
     renderer: structlog.types.Processor = (
         structlog.processors.JSONRenderer()

@@ -138,6 +138,11 @@
     "CLEANUP_IN_TRASH": "A document in the trash still uses this item. Empty the Paperless trash or restore that document first.",
     "CLEANUP_IN_WORKFLOW": "A Paperless workflow or mail rule uses this item.",
     "CLEANUP_HAS_CHILDREN": "This tag has sub-tags, which Paperless would delete too.",
-    "CLEANUP_INBOX_TAG": "An inbox tag is normally empty: it is kept."
+    "CLEANUP_INBOX_TAG": "An inbox tag is normally empty: it is kept.",
+    "WEBHOOKS_UNAVAILABLE": "This feature is not available on this server.",
+    "NOTIFICATION_ADDRESS_INVALID": "This address cannot be used. Enter a complete http or https address; for ntfy, it ends with the topic name.",
+    "NOTIFICATION_UNREACHABLE": "The notification address did not answer.",
+    "NOTIFICATION_REFUSED": "The notification address answered but refused the message.",
+    "RATE_LIMITED": "Too many requests. Try again in a minute."
   }
 }

@@ -13,6 +13,7 @@ from argon2.exceptions import InvalidHashError
 from argon2.exceptions import VerificationError
 from cryptography.fernet import Fernet
 from cryptography.fernet import InvalidToken
+from sqlalchemy import select
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
@@ -22,6 +23,7 @@ from paperwrench.db.models import RuleSchedule
 from paperwrench.errors import ErrorCode
 from paperwrench.errors import PaperWrenchError
 from paperwrench.logging import register_secret
+from paperwrench.notifications.events import approval_event
 
 
 def invalid_credentials() -> PaperWrenchError:
@@ -33,6 +35,11 @@ def invalid_credentials() -> PaperWrenchError:
 
 
 def revoke_autonomous_schedules(db: Session, owner_id: int) -> None:
+    for schedule in db.scalars(select(RuleSchedule).where(
+        RuleSchedule.owner_id == owner_id, RuleSchedule.autonomous.is_(True),
+        RuleSchedule.enabled.is_(True),
+    )):
+        approval_event(db, schedule, "AUTH_REQUIRED")
     db.execute(
         update(RuleSchedule)
         .where(RuleSchedule.owner_id == owner_id, RuleSchedule.autonomous.is_(True))
@@ -97,6 +104,30 @@ class CredentialVault:
         # another row or changing PAPERLESS_URL cannot transfer its authority.
         payload = json.dumps([owner_id, username, self.settings.paperless_url, token])
         return self._cipher.encrypt(payload.encode("utf-8")).decode("ascii")
+
+    def seal(self, purpose: str, owner_id: int, value: str) -> str:
+        """Encrypt another secret of this owner, readable for this purpose only."""
+        self.require_available()
+        assert self._cipher is not None
+        payload = json.dumps([purpose, owner_id, value])
+        return self._cipher.encrypt(payload.encode("utf-8")).decode("ascii")
+
+    def unseal(self, purpose: str, owner_id: int, sealed: str) -> str:
+        self.require_available()
+        assert self._cipher is not None
+        try:
+            payload = json.loads(self._cipher.decrypt(sealed.encode("ascii")))
+        except (InvalidToken, UnicodeError, ValueError):
+            payload = None
+        if (not isinstance(payload, list) or payload[:2] != [purpose, owner_id]
+                or len(payload) != 3 or not isinstance(payload[2], str)):
+            raise PaperWrenchError(
+                "A stored secret can no longer be read; enter it again.",
+                status_code=503, code=ErrorCode.AUTH_STORAGE_UNAVAILABLE,
+            )
+        value: str = payload[2]
+        register_secret(value)
+        return value
 
     def decrypt(self, credential: LocalCredential) -> str:
         self.require_available()
