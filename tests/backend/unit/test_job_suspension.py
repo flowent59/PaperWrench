@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+from collections.abc import Iterator
 from typing import Any
 
 import httpx
@@ -198,7 +199,7 @@ async def test_a_late_heartbeat_refuses_work_until_the_next_one(
 async def test_heartbeat_survives_errors_and_stops_only_for_a_lost_lock(
     harness: Harness, monkeypatch: pytest.MonkeyPatch,  # noqa: F811
 ) -> None:
-    answers = iter([locked(), True, False])
+    answers: Iterator[OperationalError | bool] = iter([locked(), True, False])
 
     def refresh(*_: Any) -> bool:
         answer = next(answers)
