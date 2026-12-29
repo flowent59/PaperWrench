@@ -24,6 +24,10 @@ async def test_golden_period_template_is_read_only(live_client: PaperlessClient)
     without_period = next(
         document for document in page.results if period.id not in document.custom_field_map
     )
+    # Lists leave the extracted text out; a single document carries it.
+    originals = [
+        await live_client.get_document(document.id) for document in (with_period, without_period)
+    ]
     template = Transformation.model_validate({
         "targets": {"source": "ids", "document_ids": [with_period.id, without_period.id]},
         "operations": [{
@@ -44,5 +48,5 @@ async def test_golden_period_template_is_read_only(live_client: PaperlessClient)
     )
     assert absent.status == "error"
     assert absent.issue is not None and absent.issue.code == "TEMPLATE_UNRESOLVED"
-    assert await live_client.get_document(with_period.id) == with_period
-    assert await live_client.get_document(without_period.id) == without_period
+    for original in originals:
+        assert await live_client.get_document(original.id) == original
