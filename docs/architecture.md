@@ -486,7 +486,7 @@ Operation semantics:
 | SET | Set a non-null, type-validated core or supported custom value. Monetary is an exact currency-prefixed string validated with `Decimal`; Select accepts only an option ID. |
 | CLEAR | Custom fields explicitly become ABSENT (detach) or NULL (attached null). Optional core references and archive serial number become NULL; tags become `[]`. Title and dates cannot be cleared. |
 | REPLACE | Literal, case-sensitive, all-occurrences string replacement on present title or supported custom text. No match yields `unchanged`; non-text and non-present values error. |
-| TEMPLATE | Restricted `{placeholder}` substitution into title or supported custom text. Each placeholder must have one explicit `FieldRef` binding. Unknown, absent, null and empty sources error; no expression evaluation or implicit empty substitution. |
+| TEMPLATE | Restricted `{placeholder}` substitution into title or supported custom text. Each placeholder must have one explicit `FieldRef` binding. Correspondent, type and storage path are written by name; dates accept a closed list of formats. Absent, null and empty sources error unless the placeholder has an explicit replacement; no expression evaluation or implicit empty substitution. |
 
 Template rendering uses Unicode text unchanged, ISO dates, `true`/`false`,
 decimal integers, canonical Monetary text and the current Select label. A Select

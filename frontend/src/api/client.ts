@@ -470,11 +470,12 @@ export const rulesApi = {
   revisions: (id: number) => apiFetch<SavedRuleRevision[]>(`/rules/${id}/revisions`),
   preview: (id: number) => apiFetch<RuleCreatedPreview>(`/rules/${id}/preview`, { method: 'POST' }),
   apply: (id: number, preview: CreatedPreview, transformation: Transformation,
-    acknowledgeExternalRace: boolean) => apiFetch<import('./types').JobView>(`/rules/${id}/apply`, {
+    acknowledgeExternalRace: boolean, excludeErrors = false) => apiFetch<import('./types').JobView>(`/rules/${id}/apply`, {
     method: 'POST', body: JSON.stringify({
       preview_id: preview.id, preview_token: preview.preview_token, transformation,
       target_fingerprint: preview.target_fingerprint, result_fingerprint: preview.result_fingerprint,
       version: preview.version, acknowledge: true, acknowledge_external_race: acknowledgeExternalRace,
+      exclude_errors: excludeErrors,
     }),
   }),
 }
@@ -504,11 +505,12 @@ export const jobsApi = {
       target_fingerprint: preview.target_fingerprint, result_fingerprint: preview.result_fingerprint,
       version: preview.version, acknowledge: true, acknowledge_external_race: acknowledgeExternalRace,
     }) }),
-  create: (preview: CreatedPreview, transformation: Transformation, acknowledgeExternalRace: boolean) =>
+  create: (preview: CreatedPreview, transformation: Transformation, acknowledgeExternalRace: boolean, excludeErrors = false) =>
     apiFetch<import('./types').JobView>('/jobs', { method: 'POST', body: JSON.stringify({
       preview_id: preview.id, preview_token: preview.preview_token, transformation,
       target_fingerprint: preview.target_fingerprint, result_fingerprint: preview.result_fingerprint,
       version: preview.version, acknowledge: true, acknowledge_external_race: acknowledgeExternalRace,
+      exclude_errors: excludeErrors,
     }) }),
   list: (page: number, scope: import('./types').JobScope = 'bulk') =>
     apiFetch<import('./types').HistoryPage<import('./types').JobView>>(
@@ -525,11 +527,12 @@ export const jobsApi = {
   stop: (id: number) => apiFetch<import('./types').JobView>(`/jobs/${id}/stop`, { method: 'POST' }),
 }
 
-function applyStaged(path: string, preview: CreatedPreview, acknowledgeExternalRace: boolean) {
+function applyStaged(path: string, preview: CreatedPreview, acknowledgeExternalRace: boolean, excludeErrors = false) {
   return apiFetch<import('./types').JobView>(path, { method: 'POST', body: JSON.stringify({
     preview_id: preview.id, preview_token: preview.preview_token,
     target_fingerprint: preview.target_fingerprint, result_fingerprint: preview.result_fingerprint,
     version: preview.version, acknowledge: true, acknowledge_external_race: acknowledgeExternalRace,
+      exclude_errors: excludeErrors,
   }) })
 }
 
@@ -544,8 +547,8 @@ export const correctionsApi = {
     `/corrections/imports?date_format=${dateFormat}`, {
       method: 'POST', body: file, headers: { 'Content-Type': 'text/csv' },
     }),
-  apply: (preview: CreatedPreview, acknowledgeExternalRace: boolean) =>
-    applyStaged('/corrections/apply', preview, acknowledgeExternalRace),
+  apply: (preview: CreatedPreview, acknowledgeExternalRace: boolean, excludeErrors = false) =>
+    applyStaged('/corrections/apply', preview, acknowledgeExternalRace, excludeErrors),
 }
 
 /** AI suggestions. Only `ask` makes the server contact the provider. */
@@ -564,8 +567,8 @@ export const suggestionsApi = {
     apiFetch<CreatedPreview>('/suggestions/previews', {
       method: 'POST', body: JSON.stringify({ documents }),
     }),
-  apply: (preview: CreatedPreview, acknowledgeExternalRace: boolean) =>
-    applyStaged('/suggestions/apply', preview, acknowledgeExternalRace),
+  apply: (preview: CreatedPreview, acknowledgeExternalRace: boolean, excludeErrors = false) =>
+    applyStaged('/suggestions/apply', preview, acknowledgeExternalRace, excludeErrors),
 }
 
 export const schedulesApi = {

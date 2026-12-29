@@ -38,6 +38,7 @@ from paperwrench.errors import ErrorCode
 from paperwrench.errors import NotFoundError
 from paperwrench.errors import PaperWrenchError
 from paperwrench.filters.model import CustomFieldRef
+from paperwrench.jobs.model import ApplyStaged
 from paperwrench.jobs.model import CreateJob
 from paperwrench.jobs.model import CreateRollback
 from paperwrench.jobs.model import HistoryPage
@@ -107,6 +108,8 @@ def create_job(
     *, schedule_run_id: int | None = None,
 ) -> int:
     spec = request.transformation
+    # Nobody watches a scheduled run: any error blocks it.
+    excluding = request.exclude_errors and schedule_run_id is None
     if (
         any(isinstance(o.field, CustomFieldRef) for o in spec.operations)
         and not request.acknowledge_external_race
@@ -156,7 +159,9 @@ def create_job(
         # BEGIN IMMEDIATE serializes all local apply requests. A target still
         # present in any unfinished job cannot be claimed by another job.
         refuse_overlap(session, request.preview_id, only_rules=rule_id is None)
-        summary = PreviewService().claim(session, request.preview_id, request, owner_id)
+        summary = PreviewService().claim(
+            session, request.preview_id, request, owner_id, exclude_errors=excluding
+        )
         job = Job(
             owner_id=owner_id,
             rule_id=rule_id,
@@ -179,7 +184,9 @@ def create_job(
         if occurrence is not None:
             occurrence.job_id = job.id
             occurrence.status = "running"
-        adopt_targets(session, job, request.preview_id, summary.evaluated)
+        adopt_targets(
+            session, job, request.preview_id, summary.evaluated, record_errors=excluding
+        )
         return job.id
 
 
@@ -233,14 +240,18 @@ def claim_staged(
 
 
 def create_staged_job(
-    request: CreateRollback, owner_id: int, *, title: str, source_kind: Literal["csv", "ai"]
+    request: ApplyStaged, owner_id: int, *, title: str, source_kind: Literal["csv", "ai"]
 ) -> int:
     """An ordinary Job from a reviewed preview whose rows carry their own operations."""
     with session_scope() as session:
         session.execute(text("BEGIN IMMEDIATE"))
         preview, summary = claim_staged(session, request, owner_id)
         origin = summary.csv_export_id if source_kind == "csv" else summary.ai_model
-        if origin is None or summary.errors or summary.retry_of_job_id is not None:
+        if (
+            origin is None
+            or (summary.errors and not request.exclude_errors)
+            or summary.retry_of_job_id is not None
+        ):
             raise stale("Confirmation does not match this kind of preview.")
         if summary.requires_external_race_ack and not request.acknowledge_external_race:
             raise limit("Custom writes require acknowledgement of the external-writer race.")
@@ -258,7 +269,9 @@ def create_staged_job(
         )
         session.add(job)
         session.flush()
-        adopt_targets(session, job, preview.id, summary.evaluated)
+        adopt_targets(
+            session, job, preview.id, summary.evaluated, record_errors=request.exclude_errors
+        )
         return job.id
 
 

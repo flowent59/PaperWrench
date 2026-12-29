@@ -90,5 +90,10 @@
       "core:modified": "Modified date",
       "core:archive_serial_number": "Archive serial number"
     }
-  }
+  },
+  "templateHelp": "Write a name in braces for each value to insert, for example {date} – {type}. Then choose the matching field.",
+  "templateSource": "Field",
+  "dateFormat": "Format",
+  "useFallback": "Replace when empty",
+  "fallback": "Replacement value"
 }

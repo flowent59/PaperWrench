@@ -9,6 +9,7 @@ import { formatDateTime, formatNumber } from '@/i18n/format'
 import { errorMessage, issueMessage } from '@/i18n/errors'
 
 import { valueText } from './value'
+import { ExcludeErrors } from '@/components/scans/exclude-errors'
 import { ScheduleApproval } from './schedules'
 import type { ScheduleRecurrence } from '@/api/types'
 
@@ -30,6 +31,7 @@ export function DryRun({ build, onPreviewCreated, ruleId }: DryRunProps) {
   const [raceAcknowledged, setRaceAcknowledged] = useState(false)
   const [clearAcknowledged, setClearAcknowledged] = useState(false)
   const [jobId, setJobId] = useState<number | null>(null)
+  const [excludeErrors, setExcludeErrors] = useState(false)
   const [scheduleApproved, setScheduleApproved] = useState(false)
   const [uncertainApply, setUncertainApply] = useState(false)
   const customWrite = spec?.operations.some((operation) => operation.field.source === 'custom_field') ?? false
@@ -68,6 +70,7 @@ export function DryRun({ build, onPreviewCreated, ruleId }: DryRunProps) {
     setBusy(true)
     setError('')
     setAcknowledged(false)
+    setExcludeErrors(false)
     setRaceAcknowledged(false)
     setClearAcknowledged(false)
     setJobId(null)
@@ -107,8 +110,8 @@ export function DryRun({ build, onPreviewCreated, ruleId }: DryRunProps) {
     setError('')
     try {
       const result = ruleId === undefined
-        ? await jobsApi.create(preview, spec, raceAcknowledged)
-        : await rulesApi.apply(ruleId, preview, spec, raceAcknowledged)
+        ? await jobsApi.create(preview, spec, raceAcknowledged, excludeErrors)
+        : await rulesApi.apply(ruleId, preview, spec, raceAcknowledged, excludeErrors)
       if (alive.current) {
         setPreview({ ...preview, confirmed: true, preview_token: '' })
         setJobId(result.id)
@@ -204,12 +207,16 @@ export function DryRun({ build, onPreviewCreated, ruleId }: DryRunProps) {
               onClick={() => setPage(page + 1)}>{m.next}</Button>
           </div>
         </>}
-        {preview.errors > 0 && <p role="alert">{m.fixErrors}</p>}
+        {preview.errors > 0 && (preview.changed > 0
+          ? <ExcludeErrors count={preview.errors} checked={excludeErrors} disabled={preview.confirmed || busy}
+              onChange={(value) => { setExcludeErrors(value); if (!value) setAcknowledged(false) }}
+              strict={ruleId !== undefined} />
+          : <p role="alert">{m.fixErrors}</p>)}
         {preview.changed > 0 && <p className="rounded-md border border-primary bg-primary/10 p-3 text-sm">
           {m.confirmScope.replace('{count}', formatNumber(preview.changed))}
         </p>}
         <label className="flex items-center gap-2 text-sm"><input type="checkbox"
-          checked={acknowledged} disabled={preview.confirmed || preview.errors > 0 || (!preview.changed && ruleId === undefined)}
+          checked={acknowledged} disabled={preview.confirmed || (preview.errors > 0 && !excludeErrors) || (!preview.changed && ruleId === undefined)}
           onChange={(event) => setAcknowledged(event.target.checked)} />{m.acknowledge}</label>
         {clearsValues && <label className="flex items-center gap-2 rounded-md border border-amber-600 p-3 text-sm"><input
           type="checkbox" checked={clearAcknowledged} disabled={preview.confirmed || busy}
@@ -222,7 +229,8 @@ export function DryRun({ build, onPreviewCreated, ruleId }: DryRunProps) {
         </div>}
         <Button variant="outline" onClick={confirm} disabled={busy || loading || !rows || !acknowledged ||
           (clearsValues && !clearAcknowledged) ||
-          uncertainApply || (customWrite && !raceAcknowledged) || preview.confirmed || preview.errors > 0 || !preview.changed}>{m.confirm}</Button>
+          uncertainApply || (customWrite && !raceAcknowledged) || preview.confirmed ||
+          (preview.errors > 0 && !excludeErrors) || !preview.changed}>{m.confirm}</Button>
         {preview.confirmed && <p role="status">{scheduleApproved ? messages.schedules.approved : m.confirmed}</p>}
         {ruleId !== undefined && <ScheduleApproval key={preview.id} approve={approveSchedule}
           disabled={busy || loading || !rows || !acknowledged || (clearsValues && !clearAcknowledged) ||

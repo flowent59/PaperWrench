@@ -122,9 +122,33 @@ describe('M7 Dry Run', () => {
       ? errorPage : preview({ errors: 1 }))))
     fireEvent.click(screen.getByRole('button', { name: m.create }))
     await screen.findByText(/A template value could not be resolved\./u)
-    expect(screen.getByText(m.fixErrors)).toBeInTheDocument()
+    expect(screen.getByText(m.errorsFound.replace('{count}', '1'))).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: m.acknowledge })).toBeDisabled()
     expect(screen.getByRole('button', { name: m.confirm })).toBeDisabled()
+  })
+
+  it('goes on without documents in error only after an explicit choice', async () => {
+    const { fetchMock } = setup(preview({ errors: 18 }))
+    fireEvent.click(screen.getByRole('button', { name: m.create }))
+    await screen.findByText('Ancien')
+    const exclude = screen.getByRole('checkbox', { name: m.excludeErrors })
+    fireEvent.click(exclude)
+    fireEvent.click(screen.getByRole('checkbox', { name: m.acknowledge }))
+    fireEvent.click(exclude)
+    expect(screen.getByRole('button', { name: m.confirm })).toBeDisabled()
+    fireEvent.click(exclude)
+    fireEvent.click(screen.getByRole('checkbox', { name: m.acknowledge }))
+    fireEvent.click(screen.getByRole('button', { name: m.confirm }))
+    await screen.findByText(m.confirmed)
+    const call = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/jobs'))
+    expect(JSON.parse(String(call?.[1]?.body)).exclude_errors).toBe(true)
+  })
+
+  it('still asks for a fix when every document is in error', async () => {
+    setup(preview({ errors: 3, changed: 0 }))
+    fireEvent.click(screen.getByRole('button', { name: m.create }))
+    expect(await screen.findByText(m.fixErrors)).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: m.excludeErrors })).not.toBeInTheDocument()
   })
 
   it('refuses expired results locally and a stale confirmation rejected by the server', async () => {

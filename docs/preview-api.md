@@ -26,6 +26,20 @@ parameters belong in its identity. Example:
 }
 ```
 
+A placeholder can also quote `correspondent`, `document_type` or `storage_path`:
+their current name is written, never their ID. The optional `options` object sets,
+by placeholder, a `date_format` (`YYYY-MM-DD`, `YYYY-MM`, `YYYY`, `YYYYMMDD`,
+`DD/MM/YYYY`, `MM/YYYY`, `DD-MM-YYYY`, `DD.MM.YYYY`) and a `fallback` written when
+the source is absent, null or empty:
+
+```json
+"options": {"date": {"date_format": "YYYY-MM"}, "type": {"fallback": "Divers"}}
+```
+
+A value that exists but cannot be read (a deleted Select option, a name this
+account cannot see) stays an error. If an item is renamed between the preview and
+the Job, the documents concerned end in conflict and are not written.
+
 Dataset targets instead use `{"source":"dataset","query":{"search":null,
 "filters":{"root":{"children":[{"kind":"condition","field":{"source":
 "core","name":"document_type"},"operator":"equals","value":3}]}},
@@ -41,8 +55,12 @@ request has no usable partial result. Configure proxy timeouts accordingly.
 the number requested. `evaluated` counts attempted targets, including unavailable
 IDs. `changed + unchanged + errors == evaluated == matched` for every successful
 preview. A document with any error belongs only to `errors`, even if another
-operation would change a field. Confirmation is unavailable when errors exist
-or nothing would change.
+operation would change a field. Confirmation is unavailable when nothing would
+change. When errors exist it needs `"exclude_errors": true` in the body of
+`POST /jobs`, `POST /rules/{id}/apply`, `POST /corrections/apply` or
+`POST /suggestions/apply`: documents in error are not sent, and enter the Job
+already closed with their reason. Schedules never accept a preview with errors,
+at approval or at run time.
 
 Bounds: 100,000 targets, 100 operations from M6, 100 upstream documents/page,
 128 MiB result JSON, 300 seconds/build, four builds at once and one per user, four

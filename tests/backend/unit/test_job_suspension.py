@@ -227,7 +227,7 @@ async def retry_of(harness: Harness, job_id: int) -> CreatedPreview:  # noqa: F8
         job.owner_id = 1
     return await harness.previews.create(
         None, harness.client, harness.registry, owner_id=1,
-        source=RetryRows(job_id, 1, harness.client),
+        source=RetryRows(job_id, 1, harness.client, harness.registry),
     )
 
 
@@ -269,7 +269,7 @@ async def test_retry_takes_failures_and_conflicts_only(
     original = job_view(job_id)
     assert original.retry_job_id == retry_id and original.retryable == 0
     with pytest.raises(PaperWrenchError):
-        RetryRows(job_id, 1, harness.client)
+        RetryRows(job_id, 1, harness.client, harness.registry)
     with pytest.raises(PaperWrenchError) as foreign:
-        RetryRows(job_id, 2, harness.client)
+        RetryRows(job_id, 2, harness.client, harness.registry)
     assert foreign.value.status_code == 404

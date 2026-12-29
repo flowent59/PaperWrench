@@ -699,11 +699,21 @@ export type TransformationTarget =
 export type FillState = 'absent' | 'null' | 'empty_text' | 'no_tags'
 export type Normalization = 'trim' | 'spaces' | 'lower' | 'upper' | 'casefold'
 
+export type TemplateDateFormat = 'YYYY-MM-DD' | 'YYYY-MM' | 'YYYY' | 'YYYYMMDD'
+  | 'DD/MM/YYYY' | 'MM/YYYY' | 'DD-MM-YYYY' | 'DD.MM.YYYY'
+
+export interface TemplateSourceOptions {
+  date_format?: TemplateDateFormat | null
+  /** Written when the source is empty. Without it, the document is in error. */
+  fallback?: string | null
+}
+
 export type TransformationOperation =
   | { operation: 'set'; field: FieldRef; value: unknown }
   | { operation: 'clear'; field: FieldRef; state?: 'absent' | 'null' | null }
   | { operation: 'replace'; field: FieldRef; find: string; replacement: string }
-  | { operation: 'template'; field: FieldRef; template: string; bindings: Record<string, FieldRef> }
+  | { operation: 'template'; field: FieldRef; template: string; bindings: Record<string, FieldRef>
+      options?: Record<string, TemplateSourceOptions> }
   | { operation: 'fill'; field: FieldRef; value: unknown; when: FillState[] }
   | { operation: 'normalize'; field: FieldRef; mode: Normalization }
   | { operation: 'copy'; field: FieldRef; source_field: FieldRef }

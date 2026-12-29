@@ -11,7 +11,7 @@ from pydantic import ConfigDict
 from pydantic import Field
 from pydantic import model_validator
 
-from paperwrench.jobs.model import CreateRollback
+from paperwrench.jobs.model import ApplyStaged
 from paperwrench.transformations.model import Targets
 
 #: Documents proposed for one round. Each one is a separate, stoppable request.
@@ -120,5 +120,5 @@ class AcceptedSuggestions(BaseModel):
         return self
 
 
-class ApplySuggestions(CreateRollback):
+class ApplySuggestions(ApplyStaged):
     """Same confirmation as a rollback: a staged preview, never caller-supplied values."""

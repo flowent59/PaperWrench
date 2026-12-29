@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from datetime import date
 from typing import Any
 
@@ -21,9 +22,11 @@ from paperwrench.paperless.models import TypedCustomFieldValue
 from paperwrench.paperless.mutations import core_payload
 from paperwrench.paperless.value_validation import EDITABLE_CUSTOM_TYPES
 from paperwrench.paperless.value_validation import validate_custom_present
+from paperwrench.transformations.model import REFERENCE_FIELDS
 from paperwrench.transformations.model import ClearOperation
 from paperwrench.transformations.model import CopyOperation
 from paperwrench.transformations.model import CoreValue
+from paperwrench.transformations.model import DateFormat
 from paperwrench.transformations.model import EvaluationResult
 from paperwrench.transformations.model import ExtractOperation
 from paperwrench.transformations.model import FieldValue
@@ -35,6 +38,7 @@ from paperwrench.transformations.model import ProposedChange
 from paperwrench.transformations.model import ReplaceOperation
 from paperwrench.transformations.model import ResultStatus
 from paperwrench.transformations.model import SetOperation
+from paperwrench.transformations.model import SourceOptions
 from paperwrench.transformations.model import TagOperation
 from paperwrench.transformations.model import TemplateOperation
 from paperwrench.transformations.model import Transformation
@@ -53,7 +57,13 @@ _CORE_WRITABLE = frozenset(
         "archive_serial_number",
     }
 )
-_CORE_TEMPLATE = frozenset({"title", "created", "added", "modified", "archive_serial_number"})
+_CORE_DATES = frozenset({"created", "added", "modified"})
+_CORE_TEMPLATE = _CORE_DATES | REFERENCE_FIELDS | {"title", "archive_serial_number"}
+
+#: Names by ID, for each reference field a template quotes.
+ReferenceNames = Mapping[str, Mapping[int, str]]
+_NO_NAMES: ReferenceNames = {}
+_NO_OPTIONS = SourceOptions()
 
 
 # Paperless stores short text fields in 128 characters and refuses longer values.
@@ -140,7 +150,42 @@ def _validate_present(field: FieldRef, value: Any, definition: CustomField | Non
             raise _EvaluationError("INVALID_VALUE", str(exc), field.key) from exc
 
 
-def _render_value(field: FieldRef, document: Document, definitions: dict[int, CustomField]) -> str:
+def _unresolved(message: str, field: FieldRef) -> _EvaluationError:
+    return _EvaluationError("TEMPLATE_UNRESOLVED", message, field.key)
+
+
+def _is_date(field: FieldRef, definition: CustomField | None) -> bool:
+    if definition is not None:
+        return definition.data_type == "date"
+    return isinstance(field, CoreFieldRef) and field.name.value in _CORE_DATES
+
+
+def _format_date(raw: Any, wanted: DateFormat | None, field: FieldRef) -> str:
+    if not isinstance(raw, str):
+        raise _unresolved("Date value is invalid", field)
+    core = isinstance(field, CoreFieldRef)
+    if core and wanted is None:
+        return raw
+    # Core dates may carry a time, in the time zone Paperless writes them in.
+    day = raw[:10] if core else raw
+    try:
+        parsed = date.fromisoformat(day)
+        if parsed.isoformat() != day:
+            raise ValueError
+    except ValueError as exc:
+        raise _unresolved("Date value is invalid", field) from exc
+    text: str = wanted or "YYYY-MM-DD"
+    for token, part in (
+        ("YYYY", f"{parsed.year:04d}"), ("MM", f"{parsed.month:02d}"), ("DD", f"{parsed.day:02d}"),
+    ):
+        text = text.replace(token, part)
+    return text
+
+
+def _render_value(
+    field: FieldRef, document: Document, definitions: dict[int, CustomField],
+    names: ReferenceNames, options: SourceOptions,
+) -> str:
     definition = _definition(field, definitions)
     if isinstance(field, CoreFieldRef) and field.name.value not in _CORE_TEMPLATE:
         raise _EvaluationError(
@@ -148,53 +193,46 @@ def _render_value(field: FieldRef, document: Document, definitions: dict[int, Cu
         )
     value = _read(field, document, definition)
     if value.kind is not Kind.PRESENT or value.raw == "":
-        raise _EvaluationError(
-            "TEMPLATE_UNRESOLVED", "Template source is absent, null or empty", field.key
-        )
+        # Only a missing value is replaced. One that cannot be read stays an error.
+        if options.fallback is not None:
+            return options.fallback
+        raise _unresolved("Template source is absent, null or empty", field)
+    if _is_date(field, definition):
+        return _format_date(value.raw, options.date_format, field)
+    if isinstance(field, CoreFieldRef) and field.name.value in REFERENCE_FIELDS:
+        name = names.get(field.name.value, {}).get(value.raw)
+        if not name:
+            raise _unresolved("The name is not visible to this credential", field)
+        return name
     if definition is not None:
         assert isinstance(value, TypedCustomFieldValue)
         if definition.data_type == "select":
             if value.select_option_id is None:
-                raise _EvaluationError(
-                    "TEMPLATE_UNRESOLVED", "Select option ID is invalid", field.key
-                )
-            label = value.select_label
-            if label is None:
-                raise _EvaluationError(
-                    "TEMPLATE_UNRESOLVED", "Select option no longer exists", field.key
-                )
-            return label
+                raise _unresolved("Select option ID is invalid", field)
+            if value.select_label is None:
+                raise _unresolved("Select option no longer exists", field)
+            return value.select_label
         if definition.data_type == "monetary":
             if value.monetary is None:
-                raise _EvaluationError(
-                    "TEMPLATE_UNRESOLVED", "Monetary value is invalid", field.key
-                )
+                raise _unresolved("Monetary value is invalid", field)
             return str(value.monetary)
-        if definition.data_type == "date":
-            if not isinstance(value.raw, str):
-                raise _EvaluationError("TEMPLATE_UNRESOLVED", "Date value is invalid", field.key)
-            try:
-                if date.fromisoformat(value.raw).isoformat() != value.raw:
-                    raise ValueError
-            except ValueError as exc:
-                raise _EvaluationError(
-                    "TEMPLATE_UNRESOLVED", "Date value is invalid", field.key
-                ) from exc
     if isinstance(value.raw, bool):
         return "true" if value.raw else "false"
     if not isinstance(value.raw, (str, int)):
-        raise _EvaluationError(
-            "TEMPLATE_UNRESOLVED", "Template source has no stable text form", field.key
-        )
+        raise _unresolved("Template source has no stable text form", field)
     return str(value.raw)
 
 
 def _template(
-    operation: TemplateOperation, document: Document, definitions: dict[int, CustomField]
+    operation: TemplateOperation, document: Document, definitions: dict[int, CustomField],
+    names: ReferenceNames,
 ) -> str:
     used = _validate_template_shape(operation)
     rendered = {
-        name: _render_value(operation.bindings[name], document, definitions)
+        name: _render_value(
+            operation.bindings[name], document, definitions, names,
+            operation.options.get(name, _NO_OPTIONS),
+        )
         for name in sorted(used)
     }
     return _TOKEN.sub(lambda match: rendered[match.group(1)], operation.template)
@@ -215,6 +253,8 @@ def _validate_template_shape(operation: TemplateOperation) -> set[str]:
     used = set(tokens)
     if used != set(operation.bindings):
         raise _EvaluationError("INVALID_TEMPLATE", "Bindings must match placeholders exactly")
+    if not used.issuperset(operation.options):
+        raise _EvaluationError("INVALID_TEMPLATE", "Options must name a placeholder")
     return used
 
 
@@ -300,10 +340,15 @@ def _validate_static(
         _validate_text_target(field, definition)
         for name in sorted(_validate_template_shape(operation)):
             source = operation.bindings[name]
-            _definition(source, definitions)
+            source_definition = _definition(source, definitions)
             if isinstance(source, CoreFieldRef) and source.name.value not in _CORE_TEMPLATE:
                 raise _EvaluationError(
                     "UNSUPPORTED_FIELD", "Core field is not a template source", source.key
+                )
+            options = operation.options.get(name, _NO_OPTIONS)
+            if options.date_format is not None and not _is_date(source, source_definition):
+                raise _EvaluationError(
+                    "INVALID_TEMPLATE", "A date format needs a date source", source.key
                 )
 
 
@@ -365,6 +410,7 @@ def _intended(
     definition: CustomField | None,
     document: Document,
     definitions: dict[int, CustomField],
+    names: ReferenceNames,
 ) -> FieldValue:
     field = operation.field
     if isinstance(operation, SetOperation):
@@ -434,15 +480,20 @@ def _intended(
         _validate_present(field, value, definition)
         return _state(field, definition, Kind.PRESENT, value)
     _validate_text_target(field, definition)
-    value = _template(operation, document, definitions)
+    value = _template(operation, document, definitions, names)
     _validate_present(field, value, definition)
     return _state(field, definition, Kind.PRESENT, value)
 
 
 def evaluate(
-    document: Document, transformation: Transformation, definitions: dict[int, CustomField]
+    document: Document, transformation: Transformation, definitions: dict[int, CustomField],
+    names: ReferenceNames = _NO_NAMES,
 ) -> EvaluationResult:
-    """Evaluate every operation against the same unmodified document snapshot."""
+    """Evaluate every operation against the same unmodified document snapshot.
+
+    ``names`` holds what templates quote (see ``reference_names``). A name left
+    out is an error on the documents that need it, never an ID or a blank.
+    """
     changes: list[ProposedChange] = []
     for operation in transformation.operations:
         before: FieldValue = CoreValue(kind=Kind.ABSENT)
@@ -454,7 +505,7 @@ def evaluate(
             )
             before = _read(operation.field, document, definition)
             _definition(operation.field, definitions)
-            intended = _intended(operation, before, definition, document, definitions)
+            intended = _intended(operation, before, definition, document, definitions, names)
             status = ResultStatus.UNCHANGED if before == intended else ResultStatus.CHANGE
             changes.append(
                 ProposedChange(

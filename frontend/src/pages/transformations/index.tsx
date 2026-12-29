@@ -7,7 +7,7 @@ import {
   useCorrespondents, useCustomFields, useDocumentTypes, useFilterCapabilities,
   useFilterValidation, useStoragePaths, useTags,
 } from '@/api/queries'
-import type { EvaluationResult, FilterSet, SearchSpec, Normalization, TransformationOperation, TransformationTarget } from '@/api/types'
+import type { CustomFieldDefinition, TemplateDateFormat, EvaluationResult, FilterSet, SearchSpec, Normalization, TransformationOperation, TransformationTarget } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import { messages } from '@/i18n/messages'
 import { errorMessage, issueMessage } from '@/i18n/errors'
@@ -16,7 +16,7 @@ import { FilterBuilder } from '@/pages/explorer/filter-builder'
 import { emptyFilterSet, isEmpty } from '@/pages/explorer/filter-builder/model'
 
 import {
-  copyType, draftOf, emptyOperation, fillStates, placeholders, serializeTransformation,
+  copyType, DATE_FORMATS, dateExample, draftOf, emptyOperation, fillStates, isDateSource, placeholders, serializeTransformation,
   type OperationDraft, type OperationKind,
 } from './model'
 import { DryRun } from './dry-run'
@@ -34,9 +34,43 @@ const SOURCE_CORE = [
   ['core:title', 'Title'], ['core:created', 'Created date'],
   ['core:added', 'Added date'], ['core:modified', 'Modified date'],
   ['core:archive_serial_number', 'Archive serial number'],
+  ['core:correspondent', 'Correspondent'], ['core:document_type', 'Document type'],
+  ['core:storage_path', 'Storage path'],
 ] as const
 const EDITABLE = new Set(['string', 'longtext', 'monetary', 'select', 'date', 'boolean', 'integer'])
 const STEPS = ['selection', 'changes', 'review', 'preview'] as const
+
+/** The field behind one `{placeholder}`, and how it is written. */
+function PlaceholderSource({ name, draft, sources, fields, onChange }: {
+  name: string
+  draft: OperationDraft
+  sources: (readonly [string, string])[]
+  fields: CustomFieldDefinition[]
+  onChange: (patch: Partial<OperationDraft>) => void
+}) {
+  const m = messages.transformations
+  const source = draft.bindings[name] ?? ''
+  const options = draft.options[name] ?? { dateFormat: 'YYYY-MM-DD' as const }
+  const set = (patch: Partial<typeof options>) =>
+    onChange({ options: { ...draft.options, [name]: { ...options, ...patch } } })
+  return <fieldset className="flex flex-wrap items-center gap-3 rounded-md border p-2">
+    <legend className="px-1 font-mono">{`{${name}}`}</legend>
+    <label>{m.templateSource}<select className={`${INPUT} ml-2`} value={source} aria-label={`{${name}}`}
+      onChange={(event) => onChange({ bindings: { ...draft.bindings, [name]: event.target.value } })}>
+      <option value="">{m.choose}</option>
+      {sources.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+    </select></label>
+    {isDateSource(source, fields) && <label>{m.dateFormat}<select className={`${INPUT} ml-2`}
+      value={options.dateFormat}
+      onChange={(event) => set({ dateFormat: event.target.value as TemplateDateFormat })}>
+      {DATE_FORMATS.map((format) => <option key={format} value={format}>{dateExample(format)}</option>)}
+    </select></label>}
+    <label className="flex items-center gap-2"><input type="checkbox" checked={options.fallback !== undefined}
+      onChange={(event) => set({ fallback: event.target.checked ? '' : undefined })} />{m.useFallback}</label>
+    {options.fallback !== undefined && <label>{m.fallback}<input className={`${INPUT} ml-2`} maxLength={255}
+      value={options.fallback} onChange={(event) => set({ fallback: event.target.value })} /></label>}
+  </fieldset>
+}
 
 export function TransformationsRoute() {
   const location = useLocation()
@@ -348,12 +382,9 @@ export function TransformationsPage({ initialTargets, initialOperations }: {
             <label className="block">{m.template}<input className={`${INPUT} ml-2 w-full max-w-xl`}
               placeholder={m.templateExample}
               value={draft.template} onChange={(event) => update(index, { template: event.target.value })} /></label>
-            {placeholders(draft.template).map((name) => <label key={name} className="block">
-              {`{${name}}`}<select className={`${INPUT} ml-2`} value={draft.bindings[name] ?? ''}
-                onChange={(event) => update(index, { bindings: { ...draft.bindings, [name]: event.target.value } })}>
-                <option value="">{m.choose}</option>
-                {sources.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-              </select></label>)}
+            <p className="text-muted-foreground">{m.templateHelp}</p>
+            {placeholders(draft.template).map((name) => <PlaceholderSource key={name} name={name} draft={draft}
+              sources={sources} fields={fields} onChange={(patch) => update(index, patch)} />)}
           </div>}
         </div>
       })}
