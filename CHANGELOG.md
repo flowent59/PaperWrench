@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.12.0](https://github.com/flowent59/PaperWrench/compare/v0.11.0...v0.12.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* **auth:** signing in with a token alone is removed, so PAPERWRENCH_CREDENTIAL_KEY is now required. PAPERWRENCH_REMEMBER_TOKENS no longer exists.
+
+### Features
+
+* **auth:** sign in with local accounts only and show the version ([#177](https://github.com/flowent59/PaperWrench/issues/177)) ([3ae75ec](https://github.com/flowent59/PaperWrench/commit/3ae75ec45a660db1c00ca247f2f4405bb0c6687e))
+
 ## [0.11.0](https://github.com/flowent59/PaperWrench/compare/v0.10.0...v0.11.0) (2026-12-29)
 
 
