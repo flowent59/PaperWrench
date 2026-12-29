@@ -1,8 +1,8 @@
 {
-  "title": "Historique",
+  "title": "Tâches",
   "detail": "Tâche",
   "empty": "Aucune tâche.",
-  "loading": "Chargement de l'Historique…",
+  "loading": "Chargement des tâches…",
   "progress": "Progression",
   "status": "État",
   "created": "Créée",
@@ -29,8 +29,8 @@
   "provenance": "Écriture confirmée ; restauration possible.",
   "noProvenance": "Aucune preuve d’écriture confirmée. Aucune restauration automatique.",
   "noRollback": "Seules les écritures prouvées peuvent être restaurées. Les conflits et résultats inconnus exigent une vérification manuelle.",
-  "open": "Ouvrir l'Historique",
-  "uncertainApply": "La réponse de création de la tâche a été perdue. Une tâche existe peut-être déjà. Vérifiez l'Historique avant de relancer une simulation.",
+  "open": "Ouvrir les tâches",
+  "uncertainApply": "La réponse de création de la tâche a été perdue. Une tâche existe peut-être déjà. Vérifiez la liste des tâches avant de relancer une simulation.",
   "race": "L'écriture de champs personnalisés remplace la collection complète. Suspendez les autres applications qui écrivent dans Paperless : leurs modifications concurrentes peuvent être perdues.",
   "acknowledgeRace": "Je comprends que les modifications externes simultanées de champs personnalisés peuvent être perdues.",
   "outcomes": {
@@ -104,5 +104,10 @@
     "PAPERLESS_UNAUTHORIZED": "Interrompue : Paperless a refusé votre jeton. Les documents restants n'ont pas été envoyés. Reconnectez-vous avec un jeton valide, puis reprenez la tâche.",
     "PAPERLESS_NOT_CONFIGURED": "Interrompue : votre session a été fermée. Les documents restants n'ont pas été envoyés. Vous pouvez reprendre la tâche maintenant.",
     "AUTH_REQUIRED": "Interrompue : votre session a été fermée. Les documents restants n'ont pas été envoyés. Vous pouvez reprendre la tâche maintenant."
+  },
+  "stateFilter": {
+    "all": "Tous les états",
+    "active": "En cours ou en attente",
+    "finished": "Terminées"
   }
 }

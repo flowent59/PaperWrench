@@ -112,6 +112,14 @@ destroys the session and the user signs in again. The relevant settings are:
 | `PAPERWRENCH_SESSION_REVALIDATE_SECONDS` | `300` | Interval before PaperWrench asks Paperless to validate the token again; `0` checks every request. |
 | `PAPERWRENCH_SESSION_COOKIE_SECURE` | `false` in Compose | Set `true` behind HTTPS when the original scheme is forwarded correctly. Direct application execution auto-detects it when unset. |
 
+## Links to Paperless
+
+Set `PAPERWRENCH_PAPERLESS_PUBLIC_URL` to the address you type in a browser to open
+Paperless, for example `https://paperless.example.org`, then recreate the container.
+Each document then has a link to its Paperless page. `PAPERLESS_URL` stays the
+address the server uses. Without this setting, thumbnails and files still open in
+PaperWrench, only the links are missing.
+
 ## Remembered credentials
 
 ### Enable saved-token sign-in

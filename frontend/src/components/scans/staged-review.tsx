@@ -102,7 +102,7 @@ export function StagedReview({ copy: m, summary, preview, onApply, onApplied, on
     </div>}
     {error && <p role="alert" className="text-destructive">{error}</p>}
     {uncertain && <p role="alert">{messages.jobs.uncertainApply}{' '}
-      <Link className="text-primary underline" to="/history">{messages.jobs.open}</Link></p>}
+      <Link className="text-primary underline" to="/jobs">{messages.jobs.open}</Link></p>}
     <div className="flex flex-wrap gap-3">
       <Button disabled={busy || !reviewed || expired || uncertain || !rows.data ||
         (preview.errors > 0 && !excludeErrors) ||

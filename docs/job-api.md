@@ -66,6 +66,9 @@ nothing; an impossible one returns 409 `JOB_NOT_CONTROLLABLE`. `pausable`,
 `stoppable` and `resumable` tell which actions apply. `schedule_id` names the
 schedule that started the Job; stopping the Job leaves that schedule enabled.
 
+`GET /jobs` accepts `scope` (`all`, `bulk`, `edits`) and `state` (`all`, `active`,
+`finished`). Paused and interrupted Jobs are `active`: they wait for a decision.
+
 ## Interruption by an outage
 
 When Paperless cannot be reached, answers 429/502/503/504, refuses the token, or

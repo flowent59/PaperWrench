@@ -10,7 +10,7 @@ import { errorMessage, issueMessage } from '@/i18n/errors'
 
 import { valueText } from './value'
 import { ExcludeErrors } from '@/components/scans/exclude-errors'
-import { ScheduleApproval } from './schedules'
+import { ScheduleApproval } from '@/pages/schedules/approval'
 import type { ScheduleRecurrence } from '@/api/types'
 
 /** The parent remounts this panel on any spec edit, invalidating the old confirmation. */
@@ -239,6 +239,6 @@ export function DryRun({ build, onPreviewCreated, ruleId }: DryRunProps) {
     </>}
     {jobId !== null && <a className="text-primary underline" href={`/jobs/${jobId}`}>{messages.jobs.open}</a>}
     {uncertainApply && <div role="alert"><p>{messages.jobs.uncertainApply}</p>
-      <a className="text-primary underline" href="/history">{messages.jobs.open}</a></div>}
+      <a className="text-primary underline" href="/jobs">{messages.jobs.open}</a></div>}
   </section>
 }

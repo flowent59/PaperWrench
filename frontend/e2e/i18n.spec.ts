@@ -53,9 +53,9 @@ test('first visit detects French before authentication', async ({ page }) => {
 for (const locale of ['en', 'fr'] as const) {
   test(`renders history and Intl values in ${locale.toUpperCase()}`, async ({ page }) => {
     await mockAuthenticated(page, locale)
-    await page.goto('/history')
+    await page.goto('/jobs')
     await expect(page.locator('html')).toHaveAttribute('lang', locale)
-    await expect(page.getByRole('heading', { name: locale === 'fr' ? 'Historique' : 'History' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: locale === 'fr' ? 'Tâches' : 'Jobs' })).toBeVisible()
 
     const formatted = await page.evaluate(({ value, date, intlLocale }) => ({
       number: new Intl.NumberFormat(intlLocale).format(value),
@@ -69,9 +69,9 @@ for (const locale of ['en', 'fr'] as const) {
 
 test('persists an authenticated locale change across reloads', async ({ page }) => {
   const persistedLocale = await mockAuthenticated(page, 'en')
-  await page.goto('/history')
+  await page.goto('/jobs')
   await page.getByLabel('Language').selectOption('fr')
-  await expect(page.getByRole('heading', { name: 'Historique' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Tâches' })).toBeVisible()
   await expect.poll(persistedLocale).toBe('fr')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr')

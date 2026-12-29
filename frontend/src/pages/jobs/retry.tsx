@@ -90,7 +90,7 @@ export function RetryReview({ job, refresh, showUncertain }: {
     <Button variant={preview ? 'outline' : 'default'} disabled={busy || uncertain} onClick={() => void build()}>
       {preview ? m.again : m.preview}</Button>
     {error && <p role="alert">{error}</p>}
-    {uncertain && <p role="alert">{m.uncertain} <Link to="/history">{messages.jobs.open}</Link></p>}
+    {uncertain && <p role="alert">{m.uncertain} <Link to="/jobs">{messages.jobs.open}</Link></p>}
     {preview && <>
       <p>{p.changed}: {formatNumber(preview.changed)} · {p.unchanged}: {formatNumber(preview.unchanged)} · {p.errors}: {formatNumber(preview.errors)}</p>
       <p>{p.expiresAt} {formatDateTime(preview.expires_at)}</p>

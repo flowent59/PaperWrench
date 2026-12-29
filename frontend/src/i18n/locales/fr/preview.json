@@ -35,7 +35,7 @@
   "acknowledgeClear": "Je comprends que cette opération retire ou efface des valeurs existantes.",
   "acknowledge": "J'ai vérifié les changements proposés et je comprends que cette simulation peut devenir obsolète.",
   "confirm": "Confirmer et appliquer",
-  "confirmed": "Tâche créée. Suivez sa progression et inspectez les valeurs réellement enregistrées dans l'Historique.",
+  "confirmed": "Tâche créée. Suivez-y sa progression et les valeurs réellement enregistrées.",
   "apply": "Appliquer",
   "applyUnavailable": "Examinez une nouvelle simulation avant d'appliquer.",
   "selected": "Transformer les documents sélectionnés",
@@ -48,6 +48,6 @@
     "error": "Erreur"
   },
   "errorsFound": "Documents en erreur : {count}. Corrigez-les et relancez la simulation, ou continuez sans eux.",
-  "excludeErrors": "Exclure ces documents. Ils ne seront pas modifiés, et leur raison restera dans l'Historique.",
+  "excludeErrors": "Exclure ces documents. Ils ne seront pas modifiés, et leur raison restera dans la tâche.",
   "scheduleStrict": "Une planification ne peut pas être approuvée tant qu'il reste des erreurs."
 }

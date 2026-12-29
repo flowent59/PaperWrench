@@ -1,0 +1,9 @@
+{
+  "title": "Preview",
+  "show": "Show document {name}",
+  "loading": "Loading the document…",
+  "noThumbnail": "No thumbnail",
+  "newTab": "Open in a new tab",
+  "paperless": "View in Paperless",
+  "paperlessLabel": "View in Paperless: document {name}"
+}

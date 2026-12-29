@@ -81,7 +81,7 @@ describe('M7 Dry Run', () => {
     fireEvent.click(screen.getByRole('button', { name: m.confirm }))
     await screen.findByText(messages.jobs.uncertainApply)
     expect(screen.getByRole('button', { name: m.confirm })).toBeDisabled()
-    expect(screen.getByRole('link', { name: messages.jobs.open })).toHaveAttribute('href', '/history')
+    expect(screen.getByRole('link', { name: messages.jobs.open })).toHaveAttribute('href', '/jobs')
     expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/jobs'))).toHaveLength(1)
   })
 

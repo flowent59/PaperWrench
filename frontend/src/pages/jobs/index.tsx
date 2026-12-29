@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 
 import { jobsApi } from '@/api/client'
-import type { HistoryPage, JobScope, OperationView, TargetStatus } from '@/api/types'
+import type { HistoryPage, JobScope, JobState, OperationView, TargetStatus } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import { messages } from '@/i18n/messages'
 import { formatDateTime, formatNumber } from '@/i18n/format'
@@ -17,6 +17,7 @@ import { isFinished, isMoving, jobTitle } from './status'
 
 const m = messages.jobs
 const SCOPES: readonly JobScope[] = ['bulk', 'edits', 'all']
+const STATES: readonly JobState[] = ['all', 'active', 'finished']
 
 function Pagination({ data, page, setPage, busy, labelPrefix }: {
   data: Pick<HistoryPage<unknown>, 'page_count'> | undefined; page: number; setPage: (page: number) => void;
@@ -32,17 +33,24 @@ function Pagination({ data, page, setPage, busy, labelPrefix }: {
   </div>
 }
 
-export function HistoryPageView() {
+export function JobsPage() {
   const [page, setPage] = useState(1)
   const [scope, setScope] = useState<JobScope>('bulk')
-  const query = useQuery({ queryKey: ['jobs', scope, page], queryFn: () => jobsApi.list(page, scope),
+  const [state, setState] = useState<JobState>('all')
+  const query = useQuery({ queryKey: ['jobs', scope, state, page], queryFn: () => jobsApi.list(page, scope, state),
     refetchInterval: 3000 })
   return <section className="space-y-5">
     <h1 className="text-2xl font-semibold">{m.title}</h1>
+    <div className="flex flex-wrap gap-4">
+    <label className="block text-sm">{m.status}<select className="ml-3 rounded border p-2" value={state}
+      onChange={(event) => { setState(event.target.value as JobState); setPage(1) }}>
+      {STATES.map((item) => <option key={item} value={item}>{m.stateFilter[item]}</option>)}
+    </select></label>
     <label className="block text-sm">{m.scope}<select className="ml-3 rounded border p-2" value={scope}
       onChange={(event) => { setScope(event.target.value as JobScope); setPage(1) }}>
       {SCOPES.map((item) => <option key={item} value={item}>{m.scopes[item]}</option>)}
     </select></label>
+    </div>
     {query.isLoading && <p role="status">{m.loading}</p>}
     {query.error && <p role="alert">{errorMessage(query.error)}</p>}
     {query.data?.items.length === 0 && <p>{m.empty}</p>}
@@ -106,7 +114,7 @@ export function JobPage() {
   }
 
   return <section className="space-y-5">
-    <Link className="text-primary underline" to="/history">{m.title}</Link>
+    <Link className="text-primary underline" to="/jobs">{m.title}</Link>
     <h1 className="text-2xl font-semibold">{m.detail} #{jobId}</h1>
     {query.isLoading && <p role="status">{m.loading}</p>}
     {query.error && <p role="alert">{errorMessage(query.error)}</p>}
@@ -120,7 +128,7 @@ export function JobPage() {
       <dl className="flex flex-wrap gap-5 text-sm">{(['created', 'started', 'finished'] as const).map((key) =>
         <div key={key}><dt>{m[key]}</dt><dd>{job[`${key}_at`] ? formatDateTime(job[`${key}_at`]!) : '—'}</dd></div>)}</dl>
       <JobControls job={job} refresh={refresh} />
-      {job.schedule_id !== null && <Link className="block text-primary underline" to="/transformations">{m.openSchedules}</Link>}
+      {job.schedule_id !== null && <Link className="block text-primary underline" to="/schedules">{m.openSchedules}</Link>}
       {job.counts.ambiguous > 0 && <p role="alert" className="rounded border border-amber-500 p-3">{m.ambiguous}</p>}
       {job.retry_of_job_id != null && <Link className="block text-primary underline" to={`/jobs/${job.retry_of_job_id}`}>{messages.retry.original} #{job.retry_of_job_id}</Link>}
       {job.retry_job_id != null && <Link className="block text-primary underline" to={`/jobs/${job.retry_job_id}`}>{messages.retry.linked} #{job.retry_job_id}</Link>}

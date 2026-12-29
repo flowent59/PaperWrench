@@ -10,7 +10,6 @@
   "collections": "Collections",
   "analytics": "Analyses",
   "jobs": "Tâches",
-  "history": "Historique",
   "settings": "Paramètres",
   "sectionWorkspace": "Espace de travail",
   "sectionTools": "Outils",
@@ -18,5 +17,9 @@
   "sectionSystem": "Système",
   "expectations": "Documents attendus",
   "corrections": "Corrections CSV",
-  "suggestions": "Suggestions par IA"
+  "suggestions": "Suggestions par IA",
+  "menu": "Menu principal",
+  "openMenu": "Ouvrir le menu",
+  "rules": "Règles",
+  "schedules": "Planifications"
 }

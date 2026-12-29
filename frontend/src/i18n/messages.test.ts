@@ -30,7 +30,7 @@ describe('centralised UI strings', () => {
       'collections',
       'analytics',
       'jobs',
-      'history',
+      'rules',
       'settings',
     ] as const) {
       expect(messages.nav[key]).toBeTruthy()
@@ -45,7 +45,7 @@ describe('centralised UI strings', () => {
     const jobs = messages.jobs
     setLocale('fr')
     expect(messages.auth.title).toBe('Se connecter à PaperWrench')
-    expect(jobs.title).toBe('Historique')
+    expect(jobs.title).toBe('Tâches')
     expect(document.documentElement.lang).toBe('fr')
   })
 

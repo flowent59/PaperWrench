@@ -7,7 +7,7 @@ import {
   useCorrespondents, useCustomFields, useDocumentTypes, useFilterCapabilities,
   useFilterValidation, useStoragePaths, useTags,
 } from '@/api/queries'
-import type { CustomFieldDefinition, TemplateDateFormat, EvaluationResult, FilterSet, SearchSpec, Normalization, TransformationOperation, TransformationTarget } from '@/api/types'
+import type { CustomFieldDefinition, TemplateDateFormat, EvaluationResult, FilterSet, SavedRule, SearchSpec, Normalization, TransformationOperation, TransformationTarget } from '@/api/types'
 import { Button } from '@/components/ui/button'
 import { messages } from '@/i18n/messages'
 import { errorMessage, issueMessage } from '@/i18n/errors'
@@ -20,7 +20,7 @@ import {
   type OperationDraft, type OperationKind,
 } from './model'
 import { DryRun } from './dry-run'
-import { SavedRules } from './saved-rules'
+import { SaveRule } from './save-rule'
 import { valueText } from './value'
 
 const INPUT = 'h-9 rounded-md border border-input bg-background px-2 text-sm'
@@ -75,14 +75,16 @@ function PlaceholderSource({ name, draft, sources, fields, onChange }: {
 export function TransformationsRoute() {
   const location = useLocation()
   const state = location.state as
-    { targets?: TransformationTarget; operations?: TransformationOperation[] } | null
+    { targets?: TransformationTarget; operations?: TransformationOperation[]; rule?: SavedRule } | null
   return <TransformationsPage key={location.key} initialTargets={state?.targets}
-    initialOperations={state?.operations} />
+    initialOperations={state?.operations} rule={state?.rule} />
 }
 
-export function TransformationsPage({ initialTargets, initialOperations }: {
+export function TransformationsPage({ initialTargets, initialOperations, rule }: {
   initialTargets?: TransformationTarget | undefined
   initialOperations?: TransformationOperation[] | undefined
+  /** The saved rule this setup comes from. */
+  rule?: SavedRule | undefined
 }) {
   const m = messages.transformations
   const fieldsQuery = useCustomFields()
@@ -207,9 +209,6 @@ export function TransformationsPage({ initialTargets, initialOperations }: {
       <h1 className="text-2xl font-semibold">{m.title}</h1>
       <p className="text-sm text-muted-foreground">{m.subtitle}</p>
     </header>
-    <SavedRules build={(forCollection) => forCollection
-      ? serializeTransformation('ids', '1', null, emptyFilterSet(), drafts, fields, '')
-      : buildTransformation()} />
     <nav aria-label={m.steps} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {STEPS.map((name, index) => <button type="button" key={name}
         aria-current={step === index ? 'step' : undefined}
@@ -416,6 +415,11 @@ export function TransformationsPage({ initialTargets, initialOperations }: {
         </div>)}
       </div>}
     </section>
+    <div hidden={step !== 2}>
+      <SaveRule rule={rule} build={(forCollection) => forCollection
+        ? serializeTransformation('ids', '1', null, emptyFilterSet(), drafts, fields, '')
+        : buildTransformation()} />
+    </div>
     {visitedPreview && <div hidden={step !== 3}>
       {previewInvalidated && <p role="status" className="mb-3 rounded-md border border-primary p-3 text-sm">
         {m.previewInvalidated}</p>}

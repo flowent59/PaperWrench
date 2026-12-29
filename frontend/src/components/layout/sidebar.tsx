@@ -1,12 +1,13 @@
 import {
   BarChart3,
+  BookMarked,
   CalendarCheck,
+  CalendarClock,
   Copy,
   FileSpreadsheet,
   FileText,
   FolderTree,
   Filter,
-  History,
   LayoutDashboard,
   ListChecks,
   ScanText,
@@ -68,7 +69,8 @@ function getNavSections(): NavSection[] { return [
     title: messages.nav.sectionOperations,
     items: [
       { to: '/jobs', label: messages.nav.jobs, icon: Wrench, available: true },
-      { to: '/history', label: messages.nav.history, icon: History, available: true },
+      { to: '/rules', label: messages.nav.rules, icon: BookMarked, available: true },
+      { to: '/schedules', label: messages.nav.schedules, icon: CalendarClock, available: true },
     ],
   },
   {
@@ -79,8 +81,54 @@ function getNavSections(): NavSection[] { return [
   },
 ] }
 
+export function Navigation({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto p-3" aria-label={messages.nav.menu}>
+      {getNavSections().map((section) => (
+        <div key={section.title}>
+          <div className="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            {section.title}
+          </div>
+          <ul className="space-y-0.5">
+            {section.items.map((item) => (
+              <li key={item.to}>
+                {item.available ? (
+                  <NavLink
+                    to={item.to}
+                    end={item.to === '/'}
+                    onClick={() => onNavigate?.()}
+                    className={({ isActive }) =>
+                      cn(
+                        'focus-ring flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors',
+                        isActive
+                          ? 'bg-primary/10 font-medium text-primary'
+                          : 'text-foreground/80 hover:bg-accent hover:text-accent-foreground',
+                      )
+                    }
+                  >
+                    <item.icon className="h-4 w-4" aria-hidden="true" />
+                    {item.label}
+                  </NavLink>
+                ) : (
+                  <span
+                    className="flex cursor-not-allowed items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground/50"
+                    title={messages.placeholder.milestone}
+                    aria-disabled="true"
+                  >
+                    <item.icon className="h-4 w-4" aria-hidden="true" />
+                    {item.label}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  )
+}
+
 export function Sidebar() {
-  const navSections = getNavSections()
   return (
     <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-card md:flex">
       <div className="flex h-14 items-center gap-2 border-b border-border px-4">
@@ -93,47 +141,7 @@ export function Sidebar() {
         </div>
       </div>
 
-      <nav className="flex-1 space-y-5 overflow-y-auto p-3" aria-label={messages.nav.dashboard}>
-        {navSections.map((section) => (
-          <div key={section.title}>
-            <div className="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              {section.title}
-            </div>
-            <ul className="space-y-0.5">
-              {section.items.map((item) => (
-                <li key={item.to}>
-                  {item.available ? (
-                    <NavLink
-                      to={item.to}
-                      end={item.to === '/'}
-                      className={({ isActive }) =>
-                        cn(
-                          'focus-ring flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors',
-                          isActive
-                            ? 'bg-primary/10 font-medium text-primary'
-                            : 'text-foreground/80 hover:bg-accent hover:text-accent-foreground',
-                        )
-                      }
-                    >
-                      <item.icon className="h-4 w-4" aria-hidden="true" />
-                      {item.label}
-                    </NavLink>
-                  ) : (
-                    <span
-                      className="flex cursor-not-allowed items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground/50"
-                      title={messages.placeholder.milestone}
-                      aria-disabled="true"
-                    >
-                      <item.icon className="h-4 w-4" aria-hidden="true" />
-                      {item.label}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </nav>
+      <Navigation />
 
       <div className="border-t border-border p-3 text-[10px] leading-snug text-muted-foreground">
         {messages.app.disclaimer}

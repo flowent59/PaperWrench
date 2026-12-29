@@ -14,3 +14,7 @@ Object.defineProperty(window, 'matchMedia', {
     dispatchEvent: vi.fn(),
   }),
 })
+
+// jsdom does not implement modal dialogs. Focus and Escape are checked in e2e/.
+HTMLDialogElement.prototype.showModal = function showModal() { this.open = true }
+HTMLDialogElement.prototype.close = function close() { this.open = false }

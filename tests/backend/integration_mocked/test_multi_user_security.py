@@ -197,6 +197,18 @@ def test_two_sessions_reject_idor_and_revoke_only_the_affected_identity(
             ]
             assert owner_b.get("/api/v1/jobs").json()["items"] == []
 
+            # A file is asked for with the reader's own token, and needs one.
+            picture = respx.get("http://paperless.test/api/documents/9/thumb/").mock(
+                side_effect=lambda request: httpx.Response(
+                    200, content=b"x", headers={"content-type": "image/webp"}
+                ) if _token(request) == "alice-secret-token" else httpx.Response(403)
+            )
+            assert owner_a.get("/api/v1/documents/9/thumb").status_code == 200
+            refused = owner_b.get("/api/v1/documents/9/thumb")
+            assert refused.json()["error"]["code"] == "PAPERLESS_FORBIDDEN"
+            assert TestClient(app).get("/api/v1/documents/9/thumb").status_code == 401
+            assert len(picture.calls) == 2
+
             # Revalidation revokes exactly Alice's server-side credential.
             alice_session_id = owner_a.cookies["paperwrench_session"]
             app.state.sessions._sessions[alice_session_id].validated_at = (

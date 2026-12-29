@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { lazy, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 
 import { AppShell } from '@/components/layout/app-shell'
 import { AuthGate } from '@/auth'
@@ -14,9 +14,11 @@ import './index.css'
 // Every other screen is fetched the first time it is opened.
 const ExplorerPage = lazy(async () => ({ default: (await import('@/pages/explorer')).ExplorerPage }))
 const InspectorPage = lazy(async () => ({ default: (await import('@/pages/inspector')).InspectorPage }))
-const HistoryPageView = lazy(async () => ({ default: (await import('@/pages/jobs')).HistoryPageView }))
+const JobsPage = lazy(async () => ({ default: (await import('@/pages/jobs')).JobsPage }))
 const JobPage = lazy(async () => ({ default: (await import('@/pages/jobs')).JobPage }))
 const TransformationsRoute = lazy(async () => ({ default: (await import('@/pages/transformations')).TransformationsRoute }))
+const RulesPage = lazy(async () => ({ default: (await import('@/pages/rules')).RulesPage }))
+const SchedulesPage = lazy(async () => ({ default: (await import('@/pages/schedules')).SchedulesPage }))
 const NotFoundPage = lazy(async () => ({ default: (await import('@/pages/not-found')).NotFoundPage }))
 const SchemasPage = lazy(async () => ({ default: (await import('@/pages/schemas')).SchemasPage }))
 const QualityPageView = lazy(async () => ({ default: (await import('@/pages/quality')).QualityPageView }))
@@ -60,8 +62,11 @@ createRoot(container).render(
               <Route path="documents" element={<ExplorerPage />} />
               <Route path="documents/:documentId" element={<InspectorPage />} />
               <Route path="transformations" element={<TransformationsRoute />} />
-              <Route path="jobs" element={<HistoryPageView />} />
-              <Route path="history" element={<HistoryPageView />} />
+              <Route path="jobs" element={<JobsPage />} />
+              <Route path="rules" element={<RulesPage />} />
+              <Route path="schedules" element={<SchedulesPage />} />
+              {/* Addresses of earlier versions. */}
+              <Route path="history" element={<Navigate to="/jobs" replace />} />
               <Route path="jobs/:jobId" element={<JobPage />} />
               <Route path="schemas" element={<SchemasPage />} />
               <Route path="quality" element={<QualityPageView />} />

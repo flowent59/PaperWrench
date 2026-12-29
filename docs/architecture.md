@@ -417,7 +417,8 @@ include a Paperless URL or a header, and none of it belongs in a browser.
 
 ## M5 Inspector and document mutations
 
-`api/v1/inspector.py` exposes normalized GET/PATCH `/api/v1/documents/{id}`.
+`api/v1/inspector.py` exposes normalized GET/PATCH `/api/v1/documents/{id}`, and
+the thumbnail and file of a document ([ADR-0028](decisions/0028-documents-shown-through-paperwrench.md)).
 It reuses the Explorer mapper, Document/TypedCustomFieldValue/MonetaryAmount and
 MetadataRegistry. `inspector.py` validates the closed edit DTO and refreshes
 relevant metadata before validating references/options. A catalogue revision

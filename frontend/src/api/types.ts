@@ -73,6 +73,7 @@ export interface PaperlessStatusResponse {
   connected: boolean
   compatible: boolean
   url: string | null
+  public_url?: string | null
   api_version: string | null
   paperless_version: string | null
   requested_api_version: number | null
@@ -850,6 +851,7 @@ export type JobStatus = 'pending' | 'running' | 'completed' | 'partial' | 'faile
 export type TargetStatus = 'pending' | 'reading' | 'writing' | 'succeeded' | 'unchanged' | 'conflict' | 'permission' | 'missing' | 'failed' | 'ambiguous' | 'cancelled'
 export type JobType = 'transform' | 'edit' | 'rollback'
 export type JobScope = 'bulk' | 'edits' | 'all'
+export type JobState = 'all' | 'active' | 'finished'
 export interface JobView {
   id: number
   rule_id?: number | null

@@ -73,6 +73,7 @@ TARGET_OUTCOMES = {
 }
 UNSCOPED_OWNER = object()
 JobScope = Literal["all", "bulk", "edits"]
+JobState = Literal["all", "active", "finished"]
 
 
 def encoded(value: Any) -> str:
@@ -589,7 +590,7 @@ def _pagination(page: int, page_size: int, total: int) -> dict[str, int]:
 
 def job_page(
     page: int, page_size: int, owner_id: int | object | None = UNSCOPED_OWNER,
-    scope: JobScope = "all",
+    scope: JobScope = "all", state: JobState = "all",
 ) -> HistoryPage[JobView]:
     with session_scope() as session:
         condition = true() if owner_id is UNSCOPED_OWNER else Job.owner_id == owner_id
@@ -600,6 +601,10 @@ def job_page(
                 Job.rollback_of_job_id.in_(edits), False
             )
             condition = condition & (is_edit if scope == "edits" else ~is_edit)
+        if state != "all":
+            # Paused and interrupted Jobs still expect something: not finished.
+            active = Job.status.in_(UNFINISHED_JOBS)
+            condition = condition & (active if state == "active" else ~active)
         total = session.scalar(select(func.count()).select_from(Job).where(condition)) or 0
         pagination = _pagination(page, page_size, total)
         jobs = session.scalars(

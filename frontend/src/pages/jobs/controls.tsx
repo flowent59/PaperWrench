@@ -48,7 +48,7 @@ export function JobControls({ job, refresh }: { job: JobView; refresh: () => unk
       <h2 className="font-semibold">{m.stopTitle}</h2>
       <p>{m.stopHelp}</p>
       {job.schedule_id !== null && <p>{m.stopSchedule}{' '}
-        <Link className="text-primary underline" to="/transformations">{m.openSchedules}</Link></p>}
+        <Link className="text-primary underline" to="/schedules">{m.openSchedules}</Link></p>}
       <div className="flex flex-wrap gap-3">
         <Button variant="outline" autoFocus disabled={busy !== null}
           onClick={() => setConfirming(false)}>{m.keepGoing}</Button>

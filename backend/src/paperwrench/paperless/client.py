@@ -26,10 +26,14 @@ import hashlib
 import json as json_module
 import types
 from collections.abc import AsyncGenerator
+from collections.abc import AsyncIterator
+from collections.abc import Awaitable
 from collections.abc import Callable
 from collections.abc import Sequence
 from copy import deepcopy
+from dataclasses import dataclass
 from typing import Any
+from typing import Literal
 from typing import NoReturn
 from typing import Self
 from typing import TypeGuard
@@ -117,6 +121,17 @@ def _session_closed() -> PaperWrenchError:
         status_code=401,
         code=ErrorCode.AUTH_REQUIRED,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentFile:
+    """An open answer carrying a file: read it to the end or close it."""
+
+    media_type: str
+    length: str | None
+    chunks: AsyncIterator[bytes]
+    close: Callable[[], Awaitable[None]]
+
 
 
 class PaperlessClient:
@@ -249,6 +264,41 @@ class PaperlessClient:
         self._remember_versions(response)
         self._raise_for_status(response, method, path)
         return response
+
+    async def open_file(self, document_id: int, kind: Literal["thumb", "preview"]) -> DocumentFile:
+        """Start reading a document's picture or file, with this user's rights.
+
+        The body is not read yet: the caller must iterate ``chunks`` or await
+        ``close``. Paperless serves the archived PDF when it has one, otherwise
+        the original file, whatever its type.
+        """
+        if self._revoked:
+            raise _session_closed()
+        if self._client is None:
+            self._client = self._build_client()
+        path = f"/api/documents/{document_id}/{kind}/"
+        request = self._client.build_request("GET", path, headers={"Accept": "*/*"})
+        try:
+            response = await self._client.send(request, stream=True)
+            if response.status_code >= 300:
+                await response.aread()
+        except (httpx.HTTPError, RuntimeError) as exc:
+            if self._revoked:
+                raise _session_closed() from exc
+            if not isinstance(exc, httpx.TransportError):
+                raise
+            self._raise_unreachable(exc, "GET", path)
+        self._remember_versions(response)
+        if response.status_code >= 300:
+            await response.aclose()
+        self._raise_for_status(response, "GET", path)
+        encoded = "content-encoding" in response.headers
+        return DocumentFile(
+            media_type=response.headers.get("content-type", "").split(";")[0].strip().lower(),
+            length=None if encoded else response.headers.get("content-length"),
+            chunks=response.aiter_bytes(),
+            close=response.aclose,
+        )
 
     def _raise_unreachable(self, exc: httpx.TransportError, method: str, path: str) -> NoReturn:
         if isinstance(exc, httpx.TimeoutException):

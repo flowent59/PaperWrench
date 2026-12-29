@@ -17,6 +17,7 @@ import type {
   EditRequest,
   EditResponse,
 } from '@/api/types'
+import { DocumentPreview } from '@/components/documents/preview'
 import { Button } from '@/components/ui/button'
 import { messages } from '@/i18n/messages'
 import { errorMessage } from '@/i18n/errors'
@@ -303,8 +304,13 @@ function Inspector({
       <h2 className="text-lg font-medium">
         {receipt?.response.document.title ?? document.title}
       </h2>
-      <p className="text-sm text-muted-foreground">{m.recorded}</p>
-      <p className="rounded border border-amber-500/40 p-3 text-sm">{m.risk}</p>
+      <div className="flex flex-wrap items-start gap-4">
+        <DocumentPreview documentId={document.id} title={document.title} />
+        <div className="min-w-0 flex-1 basis-60 space-y-4">
+          <p className="text-sm text-muted-foreground">{m.recorded}</p>
+          <p className="rounded border border-amber-500/40 p-3 text-sm">{m.risk}</p>
+        </div>
+      </div>
       {document.user_can_change !== true && <p role="status">{m.readOnly}</p>}
       {mutation.isError && (
         <div role="alert">

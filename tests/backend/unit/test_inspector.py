@@ -313,3 +313,40 @@ def test_revision_distinguishes_false_zero_null_and_absence() -> None:
         ]
     ]
     assert len({revision(document) for document in documents}) == 5
+
+
+@respx.mock
+@pytest.mark.parametrize("kind", ["thumb", "preview"])
+def test_files_are_read_with_the_users_rights_and_never_cached(
+    client: TestClient, kind: str
+) -> None:
+    route = respx.get(f"{BASE}{kind}/").mock(return_value=httpx.Response(
+        200, content=b"%PDF-1.7", headers={"content-type": "application/pdf"}))
+    response = client.get(f"{PATH}/{kind}")
+    assert response.status_code == 200
+    assert response.content == b"%PDF-1.7"
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.headers["content-length"] == "8"
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert route.calls[0].request.headers["authorization"].startswith("Token ")
+
+    route.mock(return_value=httpx.Response(403, json={"detail": "no"}))
+    assert client.get(f"{PATH}/{kind}").json()["error"]["code"] == "PAPERLESS_FORBIDDEN"
+    route.mock(return_value=httpx.Response(404, json={"detail": "no"}))
+    assert client.get(f"{PATH}/{kind}").status_code == 404
+    route.mock(side_effect=httpx.ConnectError("down"))
+    assert client.get(f"{PATH}/{kind}").json()["error"]["code"] == "PAPERLESS_UNREACHABLE"
+
+
+@respx.mock
+@pytest.mark.parametrize(
+    "media_type", ["text/html; charset=utf-8", "image/svg+xml", "", "message/rfc822"]
+)
+def test_a_file_that_could_run_a_script_is_not_served(client: TestClient, media_type: str) -> None:
+    respx.get(f"{BASE}preview/").mock(return_value=httpx.Response(
+        200, content=b"<script>alert(1)</script>", headers={"content-type": media_type}))
+    response = client.get(f"{PATH}/preview")
+    assert response.status_code == 415
+    assert response.json()["error"]["code"] == "FILE_NOT_VIEWABLE"
+    assert "script" not in response.text
