@@ -27,6 +27,10 @@ from paperwrench.paperless.models import CustomFieldDataType
 LIMITS = {ItemKind.TYPE: 15, ItemKind.TAG: 15, ItemKind.FIELD: 10}
 #: From this many readings on, one document alone does not justify an item.
 ENOUGH = 10
+#: Synonyms are few. A small model that puts everything together is not believed.
+MAX_SYNONYMS = 5
+#: Names that say nothing: every document has a type and a date.
+EMPTY_NAMES = {"document", "documents", "type", "date", "type de document", "document type"}
 
 
 @dataclass
@@ -89,8 +93,12 @@ def collect(readings: list[Reading]) -> dict[ItemKind, list[Group]]:
     }
 
 
-def merge(groups: list[Group], answer: Any) -> list[Group]:
-    """Apply the model's groups. Unknown or already used labels are ignored."""
+def merge(groups: list[Group], answer: Any, known: list[Known]) -> list[Group]:
+    """Apply the model's groups. Unknown or already used labels are ignored.
+
+    The name is one of the labels or one Paperless has, never a word of the model's own.
+    """
+    existing = {_key(item.name) for item in known}
     waiting = {_key(label): group for group in groups for label in group.labels}
     merged: list[Group] = []
     for entry in answer if isinstance(answer, list) else []:
@@ -102,8 +110,16 @@ def merge(groups: list[Group], answer: Any) -> list[Group]:
             group = waiting.get(_key(label)) if isinstance(label, str) else None
             if group is not None and all(group is not member for member in members):
                 members.append(group)
-        if not name or not members:
+        if not members or len(members) > min(MAX_SYNONYMS, max(2, len(groups) // 2)):
             continue
+        # Two names Paperless has are two things: merging them is for the cleanup page.
+        if sum(_key(member.name) in existing for member in members) > 1:
+            continue
+        keys = {_key(label) for member in members for label in member.labels}
+        if not name or _key(name) not in keys | existing:
+            if len(members) < 2:
+                continue
+            name = max(members, key=lambda member: len(member.documents)).name
         total = Group(name)
         for member in members:
             total.absorb(member)
@@ -116,9 +132,9 @@ def merge(groups: list[Group], answer: Any) -> list[Group]:
     # Two answers of the model can carry the same name.
     result: dict[str, Group] = {}
     for group in [*merged, *left.values()]:
-        known = result.setdefault(_key(group.name), group)
-        if known is not group:
-            known.absorb(group)
+        first = result.setdefault(_key(group.name), group)
+        if first is not group:
+            first.absorb(group)
     return list(result.values())
 
 
@@ -153,6 +169,8 @@ def build(
         chosen = []
         for group in sorted(groups[kind], key=lambda item: -len(item.documents)):
             key = _key(group.name)
+            if " ".join(group.name.casefold().split()) in EMPTY_NAMES and key not in existing:
+                continue
             if len(group.documents) < 2 and readings >= ENOUGH and key not in existing:
                 continue
             if kind is ItemKind.TAG and key in types:

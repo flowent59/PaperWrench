@@ -185,7 +185,7 @@ class OrganizationService:
                 answer = reading.parse(content)
                 outcome.answered = answer is not None
             for name, kind in zip(reading.GROUPS, ItemKind, strict=True):
-                groups[kind] = plan.merge(groups[kind], (answer or {}).get(name))
+                groups[kind] = plan.merge(groups[kind], (answer or {}).get(name), known[kind])
         return Proposal(items=plan.build(groups, known, len(request.readings)))
 
 

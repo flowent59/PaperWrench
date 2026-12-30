@@ -41,8 +41,8 @@ def _page(*items: Any, count: int | None = None) -> httpx.Response:
     })
 
 
-def _detail(name: str, value: str, format_: str = "text") -> dict[str, str]:
-    return {"name": name, "format": format_, "value": value}
+def _detail(name: str, value: str) -> dict[str, str]:
+    return {"name": name, "value": value}
 
 
 def _reading(number: int, kind: str | None = None, subject: str | None = None,
@@ -104,11 +104,11 @@ def test_the_sample_shows_the_masked_text_and_sends_nothing(ai_client: TestClien
 def test_a_detail_must_be_written_in_the_document() -> None:
     result = reading.read(json.dumps({
         "kind": "facture 2026-114", "subject": "Énergie", "details": [
-            _detail("Montant total", "84,20 €", "amount"),
-            _detail("montant TOTAL", "84,20 €", "amount"),
+            _detail("Montant total", "84,20 €"),
+            _detail("montant TOTAL", "84,20 €"),
             _detail("Numéro client", "999"),
-            _detail("Échéance", "le", "date"),
-            _detail("Bad", "Facture", "colour"),
+            _detail("Échéance", "le"),
+            _detail("2026", "Facture"),
             "nonsense",
         ],
     }), 7, CONTENT)
@@ -117,6 +117,16 @@ def test_a_detail_must_be_written_in_the_document() -> None:
     assert [(item.name, item.format.value) for item in result.details] == [
         ("Montant total", "amount")
     ]
+
+
+@pytest.mark.parametrize(("value", "expected"), [
+    ("84,20 €", "amount"), ("eur 1 912", "amount"), ("1 912,33", "amount"), ("€12", "amount"),
+    ("05/03/2026", "date"), ("2026-03-05", "date"), ("1er mars 2026", "date"),
+    ("march 5, 2026", "date"), ("au-55120", "text"), ("778812", "text"), ("14,2", "text"),
+    ("janvier 2026", "text"), ("euros", "text"),
+])
+def test_the_format_comes_from_the_value(value: str, expected: str) -> None:
+    assert reading.format_of(value).value == expected
 
 
 @pytest.mark.parametrize("answer", ["", "sorry", "{", "[]"])
@@ -160,10 +170,36 @@ def test_the_model_groups_but_counts_nothing() -> None:
         {"name": "Autre", "labels": ["Note de débit"]},
         {"name": "", "labels": ["Bulletin de paie"]},
         "nonsense",
-    ])
+    ], [])
     assert {group.name: group.documents for group in merged} == {
         "Facture": {1, 2, 3}, "Bulletin de paie": {4}
     }
+
+
+def test_a_model_that_puts_everything_together_is_not_believed() -> None:
+    names = ["Facture", "Contrat", "Ordonnance", "Relevé"]
+
+    def merged(answer: list[Any], known: list[plan.Known]) -> set[str]:
+        groups = plan.collect([_reading(n, name) for n, name in enumerate(names, 1)])
+        return {group.name for group in plan.merge(groups[ItemKind.TYPE], answer, known)}
+
+    assert merged([{"name": "Type de document", "labels": names}], []) == set(names)
+    # A name of its own gives way to one that was read.
+    assert merged([{"name": "Papier", "labels": names[:2]}], []) == set(names) - {"Contrat"}
+    both = [plan.Known(1, "Facture"), plan.Known(2, "Contrat")]
+    assert merged([{"name": "Facture", "labels": names[:2]}], both) == set(names)
+    assert merged([{"name": "Avis", "labels": ["Invented"]}], [plan.Known(3, "Avis")]) == set(names)
+
+
+def test_a_name_that_says_nothing_is_left_out() -> None:
+    items = plan.build(plan.collect([_reading(1, "Document", None, ("Date", "date"))]),
+                       {kind: [] for kind in ItemKind}, 1)
+    assert items == []
+
+
+def test_the_examples_follow_the_language() -> None:
+    assert "Facture" in reading.reading_question("x", "fr")[0]["content"]
+    assert "Invoice" in reading.reading_question("x", "en")[0]["content"]
 
 
 def test_existing_names_win_and_lonely_ones_are_left_out() -> None:

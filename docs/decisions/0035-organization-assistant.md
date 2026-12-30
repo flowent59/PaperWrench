@@ -22,9 +22,15 @@ shown before anything is sent.
 
 **The model labels, PaperWrench counts.** For each document the model gives a type, a
 subject and up to five details. A detail is kept only when its value is written in the
-document. A second request only says which labels mean the same thing. How many documents
+document, and PaperWrench reads from that value whether it is an amount, a date or a text.
+A second request only says which labels mean the same thing. How many documents
 a name stands on is counted by PaperWrench, and a label the model forgot or invented
-changes nothing.
+changes nothing. A group that holds too many labels, or two names Paperless already has,
+is refused.
+
+The first trial, with Gemma 3 (4B) on four processor cores, showed why: the model put all
+types into one named "Document type" and called contract numbers dates. It took 10 minutes
+to read 34 short documents.
 
 **A ready-made base without AI**, by topic, for those with few documents or no model.
 
