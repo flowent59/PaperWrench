@@ -72,6 +72,17 @@ describe('history', () => {
     expect(screen.getByText('Intended').tagName).toBe('INS')
   })
 
+  it('does not invent a new value for a document left aside', async () => {
+    const { fetchMock } = setup()
+    const original = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation(async (...call) => String(call[0]).includes('/operations?')
+      ? new Response(JSON.stringify(envelope([{ id: 1, field_key: 'core:title', status: 'failed', before: null, intended: null,
+        written: null, error: 'TEMPLATE_UNRESOLVED', http_status: null, attempts: 0 }]))) : original(...call))
+    fireEvent.click(await screen.findByRole('button', { name: fillIn(m.seeChangeLabel, { title: 'Vacations' }) }))
+    expect(await screen.findByText(new RegExp(m.operationStatuses.failed))).toBeInTheDocument()
+    expect(screen.queryByText(change.empty)).not.toBeInTheDocument()
+  })
+
   it('undoes everything after showing it and one confirmation', async () => {
     const { fetchMock } = setup()
     fireEvent.click(await screen.findByRole('button', { name: change.undo }))

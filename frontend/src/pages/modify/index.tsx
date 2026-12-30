@@ -9,6 +9,7 @@ import { useFieldOptions } from '@/components/scans/fields'
 import { Button } from '@/components/ui/button'
 import { Step } from '@/components/ui/choice'
 import { errorMessage } from '@/i18n/errors'
+import { labelled } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
 import { ExportCard } from '@/pages/corrections/export'
 import { ImportCard } from '@/pages/corrections/import'
@@ -74,7 +75,7 @@ function ModifyPage({ state }: { state: ModifyState | null }) {
         </Step>}
         {fieldsQuery.isError && <p role="alert">{errorMessage(fieldsQuery.error)}</p>}
         <nav aria-label={m.more} className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
-          <span>{m.more} :</span>
+          <span>{labelled(m.more)}</span>
           <Link className="underline" to="/transformations"
             state={{ targets, ...(operations ? { operations } : {}) }}>{m.advanced}</Link>
           <Link className="underline" to="/extraction">{m.templates}</Link>

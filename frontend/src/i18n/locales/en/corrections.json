@@ -13,7 +13,7 @@
   "noColumn": "Tick at least one item.",
   "kept": "Tables you can still give back",
   "keptHelp": "PaperWrench only keeps the list of documents, never the table.",
-  "keptEntry": "{documents} documents, {columns} columns, downloaded on {created}, valid until {expires}",
+  "keptEntry": "Documents: {documents}. Columns: {columns}. Downloaded on {created}, valid until {expires}.",
   "forget": "Forget",
   "forgetLabel": "Forget the table of {created}",
   "rulesTitle": "How to fill in the table?",

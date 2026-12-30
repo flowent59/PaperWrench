@@ -4,7 +4,7 @@ import type { CustomFieldDefinition, ProposedChange, TransformationValue } from 
 import { refKey, type FieldOptions } from '@/components/scans/fields'
 import { keyLabel, storedValueText } from '@/components/scans/values'
 import { issueMessage } from '@/i18n/errors'
-import { fillIn } from '@/i18n/format'
+import { fillIn, labelled } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
 
 export interface ChangeRow {
@@ -42,7 +42,7 @@ export function ChangeList({ rows, options, fields }: { rows: ChangeRow[] } & Na
         const key = refKey(change.field)
         const before = plainValue(key, change.before, options)
         return <p key={key} className="break-words">
-          {key !== 'core:title' && <span className="text-muted-foreground">{keyLabel(key, fields)} : </span>}
+          {key !== 'core:title' && <span className="text-muted-foreground">{labelled(keyLabel(key, fields))}</span>}
           <del className="text-muted-foreground">{before}</del>{' '}
           <span aria-hidden="true">→ </span><ins className="font-semibold no-underline">{plainValue(key, change.intended, options)}</ins></p>
       })}

@@ -16,7 +16,7 @@ import { keyLabel } from '@/components/scans/values'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Choice } from '@/components/ui/choice'
 import { errorMessage, issueMessage } from '@/i18n/errors'
-import { fillIn, formatDateTime } from '@/i18n/format'
+import { fillIn, formatDateTime, labelled } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
 import { describeOperations } from '@/pages/modify/model'
 
@@ -99,10 +99,12 @@ function DocumentChanges({ job, documentId, options, fields }: {
   if (query.error) return <p role="alert">{errorMessage(query.error)}</p>
   return <div className="space-y-2 rounded-md bg-muted/60 p-3">
     {query.data?.items.map(operation => <div key={operation.id}>
-      <p className="break-words"><span className="text-muted-foreground">{keyLabel(operation.field_key, fields)} : </span>
-        <del className="text-muted-foreground">{plainValue(operation.field_key, operation.before, options)}</del>{' '}
-        <span aria-hidden="true">→ </span><ins className="font-semibold no-underline">
-          {plainValue(operation.field_key, operation.written ?? operation.intended, options)}</ins></p>
+      <p className="break-words"><span className="text-muted-foreground">{labelled(keyLabel(operation.field_key, fields))}</span>
+        {/* Left aside before anything was worked out: there is no new value to show. */}
+        {(operation.written ?? operation.intended) === null ? messages.jobs.operationStatuses[operation.status as keyof typeof messages.jobs.operationStatuses] : <>
+          <del className="text-muted-foreground">{plainValue(operation.field_key, operation.before, options)}</del>{' '}
+          <span aria-hidden="true">→ </span><ins className="font-semibold no-underline">
+            {plainValue(operation.field_key, operation.written ?? operation.intended, options)}</ins></>}</p>
       {operation.error && <p role="alert">{issueMessage(operation.error, operation.http_status)}</p>}
     </div>)}
     <p><Link className={LINK} to={`/documents/${documentId}`}>{messages.jobs.openDocument}</Link></p>
@@ -135,7 +137,7 @@ function Documents({ job, options, fields }: { job: JobView; options: FieldOptio
           <p className="text-muted-foreground">{m.outcomes[target.status]}</p>
           {target.error && <p>{issueMessage(target.error, target.http_status)}</p>}
           {Object.entries(target.excluded_operations ?? {}).map(([field, reason]) =>
-            <p key={field}>{keyLabel(field, fields)} : {issueMessage(reason)}</p>)}
+            <p key={field}>{labelled(keyLabel(field, fields), issueMessage(reason))}</p>)}
         </div>
         <Button size="sm" variant="outline" aria-expanded={open === target.document_id}
           aria-label={fillIn(m.seeChangeLabel, { title: target.title ?? '' })}

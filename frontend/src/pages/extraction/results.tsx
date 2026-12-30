@@ -1,6 +1,7 @@
 import type { ExtractionSampleDocument } from '@/api/types'
 import { DocumentPreview } from '@/components/documents/preview'
 import { issueMessage } from '@/i18n/errors'
+import { labelled } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
 import { valueText } from '@/pages/transformations/value'
 
@@ -26,7 +27,7 @@ export function SampleResults({ items }: { items: ExtractionSampleDocument[] }) 
     {item.matches.map((match, index) => <div key={index} className="rounded bg-muted p-2">
       <p className="whitespace-pre-wrap break-words font-mono text-xs">
         {match.before}<mark className="rounded bg-primary/30 px-0.5 text-foreground">{match.text}</mark>{match.after}</p>
-      <p className="mt-1">{m.value} : {match.error ? m.notConverted : String(match.value)}</p>
+      <p className="mt-1">{labelled(m.value, match.error ? m.notConverted : String(match.value))}</p>
     </div>)}
     {item.truncated && <p>{m.moreMatches}</p>}
     {item.change?.issue ? <p>{issueMessage(item.change.issue)}</p>

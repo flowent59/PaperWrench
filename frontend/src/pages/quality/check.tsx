@@ -13,7 +13,7 @@ import { ScanPanel } from '@/components/scans/scan-panel'
 import { useScan } from '@/components/scans/use-scan'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
-import { fillIn, formatNumber } from '@/i18n/format'
+import { fillIn, formatNumber, labelled } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
 import { emptyFilterSet } from '@/pages/explorer/filter-builder/model'
 import { describeRule } from '@/pages/schemas/model'
@@ -141,7 +141,7 @@ export function Check({ schema, options, startNow }: {
     <div className="flex flex-wrap items-start justify-between gap-3">
       <h2 className="min-w-0 break-words text-lg font-semibold">{schema.name}</h2>
       <Link className={buttonVariants({ variant: 'ghost', size: 'sm' })} to={`/schemas?id=${schema.id}`}
-        aria-label={`${m.change} : ${schema.name}`}>{m.change}</Link>
+        aria-label={labelled(m.change, schema.name)}>{m.change}</Link>
     </div>
     {scan?.status === 'complete' && <p className="font-medium">{documents > 0
       ? m.withViolations(documents, formatNumber(documents)) : `✓ ${m.conforming}`}</p>}

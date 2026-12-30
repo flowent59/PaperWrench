@@ -11,7 +11,7 @@ import { inputClass } from '@/components/scans/styles'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { errorMessage } from '@/i18n/errors'
-import { fillIn, formatDateValue, formatNumber } from '@/i18n/format'
+import { fillIn, formatDateValue, formatNumber, labelled } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
 
 import { periodLabel } from './model'
@@ -112,7 +112,7 @@ function Calendar({ data, row, label, onSelect }: {
 }) {
   return <ul aria-label={label} className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2">
     {row.cells.map(cell => {
-      const title = `${periodLabel(cell.period)} : ${m.states[cell.state]}`
+      const title = labelled(periodLabel(cell.period), m.states[cell.state])
       return <li key={cell.period}><button type="button" aria-label={title}
         className={cn('flex min-h-14 w-full flex-col justify-center rounded-lg border px-3 py-2 text-left text-sm focus-ring',
           LOOK[cell.state].className, cell.state === 'missing' ? 'border-destructive' : 'border-input')}
@@ -210,7 +210,7 @@ export function Coverage({ expectationId, name, onAddGroup, busy }: {
       <ul className="space-y-1">{data.other_groups.map(group => <li key={group.value}
         className="flex flex-wrap items-center gap-2">
         <span>{groupLabel(group)}, {m.count(group.count)}</span>
-        <Button size="sm" variant="outline" disabled={busy} aria-label={`${m.addGroup} : ${groupLabel(group)}`}
+        <Button size="sm" variant="outline" disabled={busy} aria-label={labelled(m.addGroup, groupLabel(group))}
           onClick={() => onAddGroup(group.value)}>{m.addGroup}</Button>
       </li>)}</ul>
     </section>}

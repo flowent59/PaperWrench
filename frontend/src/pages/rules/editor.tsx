@@ -18,7 +18,7 @@ import { useScopeReady } from '@/components/scans/use-scope-ready'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Choice, Step } from '@/components/ui/choice'
 import { errorMessage } from '@/i18n/errors'
-import { fillIn, formatNumber } from '@/i18n/format'
+import { fillIn, formatNumber, labelled } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
 import { emptyFilterSet, isEmpty } from '@/pages/explorer/filter-builder/model'
 import { ActionChoice, ActionForm, questionFor } from '@/pages/modify/form'
@@ -64,7 +64,7 @@ function Trial({ rule, preview, busy, autonomousAvailable, wasAutonomous, onActi
         : <p className="text-sm">{m.session}</p>}
     </>}
     <div className="flex flex-wrap gap-2">
-      {!blocked && <Button disabled={busy} aria-label={`${m.activate} : ${rule.name}`}
+      {!blocked && <Button disabled={busy} aria-label={labelled(m.activate, rule.name)}
         onClick={() => onActivate(autonomousAvailable && autonomous)}>{m.activate}</Button>}
       <Button variant="ghost" disabled={busy} onClick={onCancel}>{messages.change.no}</Button>
     </div>

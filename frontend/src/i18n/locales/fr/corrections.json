@@ -13,7 +13,7 @@
   "noColumn": "Cochez au moins une information.",
   "kept": "Tableaux que vous pouvez encore redonner",
   "keptHelp": "PaperWrench ne garde que la liste des documents, jamais le tableau.",
-  "keptEntry": "{documents} documents, {columns} colonnes, téléchargé le {created}, valable jusqu’au {expires}",
+  "keptEntry": "Documents : {documents}. Colonnes : {columns}. Téléchargé le {created}, valable jusqu’au {expires}.",
   "forget": "Oublier",
   "forgetLabel": "Oublier le tableau du {created}",
   "rulesTitle": "Comment remplir le tableau ?",

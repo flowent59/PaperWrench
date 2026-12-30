@@ -55,23 +55,24 @@ for (const locale of ['en', 'fr'] as const) {
     await mockAuthenticated(page, locale)
     await page.goto('/jobs')
     await expect(page.locator('html')).toHaveAttribute('lang', locale)
-    await expect(page.getByRole('heading', { name: locale === 'fr' ? 'Tâches' : 'Jobs' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: locale === 'fr' ? 'Historique' : 'History' })).toBeVisible()
 
     const formatted = await page.evaluate(({ value, date, intlLocale }) => ({
       number: new Intl.NumberFormat(intlLocale).format(value),
       date: new Intl.DateTimeFormat(intlLocale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(date)),
     }), { value: job.processed, date: job.created_at, intlLocale: locale === 'fr' ? 'fr-FR' : 'en-GB' })
-    const row = page.getByRole('row').filter({ hasText: 'Locale check #45' })
-    await expect(row).toContainText(`${formatted.number} /`)
+    const row = page.getByRole('main').getByRole('listitem')
+    await expect(row).toContainText(locale === 'fr' ? `C’est fait : ${formatted.number} documents modifiés.`
+      : `Done: ${formatted.number} documents changed.`)
     await expect(row).toContainText(formatted.date)
   })
 }
 
 test('persists an authenticated locale change across reloads', async ({ page }) => {
   const persistedLocale = await mockAuthenticated(page, 'en')
-  await page.goto('/jobs')
+  await page.goto('/settings')
   await page.getByLabel('Language').selectOption('fr')
-  await expect(page.getByRole('heading', { name: 'Tâches' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Paramètres' })).toBeVisible()
   await expect.poll(persistedLocale).toBe('fr')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr')

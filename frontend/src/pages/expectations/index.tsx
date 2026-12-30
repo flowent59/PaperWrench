@@ -10,6 +10,7 @@ import { ScanPanel } from '@/components/scans/scan-panel'
 import { useScan } from '@/components/scans/use-scan'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
+import { labelled } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
 
 import { Coverage } from './coverage'
@@ -48,7 +49,7 @@ function Expected({ expectation, startNow, onChange }: {
   return <section aria-label={expectation.name} className="space-y-4 rounded-lg border bg-card p-4 shadow-sm sm:p-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <h2 className="min-w-0 break-words text-lg font-semibold">{expectation.name}</h2>
-      <Button variant="ghost" size="sm" aria-label={`${m.change} : ${expectation.name}`} onClick={onChange}>{m.change}</Button>
+      <Button variant="ghost" size="sm" aria-label={labelled(m.change, expectation.name)} onClick={onChange}>{m.change}</Button>
     </div>
     {scan?.status === 'complete' && <Coverage key={scan.id} expectationId={expectation.id} name={expectation.name}
       busy={busy} onAddGroup={value => void addGroup(value)} />}

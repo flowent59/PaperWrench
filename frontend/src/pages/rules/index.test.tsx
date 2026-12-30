@@ -91,7 +91,7 @@ describe('automations', () => {
     const calls = mockApi({ ...base, 'GET /rules': [{ ...rule, definition: { ...rule.definition, operations: [precise] } }],
       'PUT /rules/7': { ...rule, revision: 4 } })
     renderPage(<RulesPage />, '/rules')
-    fireEvent.click(await screen.findByRole('button', { name: `${m.change} : ${rule.name}` }))
+    fireEvent.click(await screen.findByRole('button', { name: `${m.change}: ${rule.name}` }))
     expect(await screen.findByText(m.preset)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: m.changeDetails })).toHaveAttribute('href', '/transformations')
     fireEvent.change(screen.getByLabelText(m.name), { target: { value: 'Tidy titles' } })
@@ -116,7 +116,7 @@ describe('automations', () => {
     fireEvent.click(toggle)
     await waitFor(() => expect(calls.some(call => call.path === '/schedules/4/disable')).toBe(true))
 
-    fireEvent.click(screen.getByRole('button', { name: `${m.runNow} : ${rule.name}` }))
+    fireEvent.click(screen.getByRole('button', { name: `${m.runNow}: ${rule.name}` }))
     fireEvent.click(screen.getByRole('button', { name: messages.modify.check }))
     const yes = await screen.findByRole('button', { name: messages.modify.yes })
     expect(calls.some(call => call.path === '/rules/7/apply')).toBe(false)

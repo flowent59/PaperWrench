@@ -10,7 +10,7 @@ import type { RuleSchedule, SavedRule } from '@/api/types'
 import { useFieldOptions } from '@/components/scans/fields'
 import { Button } from '@/components/ui/button'
 import { errorCodeMessage, errorMessage } from '@/i18n/errors'
-import { fillIn, formatDateTime } from '@/i18n/format'
+import { fillIn, formatDateTime, labelled } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
 import { cn } from '@/lib/utils'
 import { ApplyChanges } from '@/pages/modify/apply'
@@ -48,7 +48,7 @@ function Versions({ rule }: { rule: SavedRule }) {
   const revisions = useQuery({ queryKey: ['rule-revisions', rule.id, rule.revision], queryFn: () => rulesApi.revisions(rule.id) })
   if (revisions.isError) return <p role="alert">{errorMessage(revisions.error)}</p>
   return <ol className="space-y-1">{revisions.data?.map(item =>
-    <li key={item.revision}>{formatDateTime(item.created_at)} : {item.name}</li>)}</ol>
+    <li key={item.revision}>{labelled(formatDateTime(item.created_at), item.name)}</li>)}</ol>
 }
 
 function Later({ title, children }: { title: string; children: React.ReactNode }) {
@@ -104,10 +104,10 @@ export function Automation({ rule, schedule, highlighted, onChange, onActivate }
         onClick={() => void run(() => schedulesApi.acknowledge(schedule.id))}>{m.seen}</Button></div>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     <div className="flex flex-wrap gap-2">
-      <Button size="sm" variant="outline" aria-label={`${m.change} : ${rule.name}`} onClick={onChange}>{m.change}</Button>
-      <Button size="sm" variant="outline" aria-expanded={running} aria-label={`${m.runNow} : ${rule.name}`}
+      <Button size="sm" variant="outline" aria-label={labelled(m.change, rule.name)} onClick={onChange}>{m.change}</Button>
+      <Button size="sm" variant="outline" aria-expanded={running} aria-label={labelled(m.runNow, rule.name)}
         onClick={() => setRunning(!running)}>{m.runNow}</Button>
-      <Button size="sm" variant="ghost" disabled={busy} aria-label={`${m.delete} : ${rule.name}`} onClick={() => {
+      <Button size="sm" variant="ghost" disabled={busy} aria-label={labelled(m.delete, rule.name)} onClick={() => {
         if (window.confirm(m.deleteConfirm)) void run(() => rulesApi.remove(rule.id))
       }}>{m.delete}</Button>
     </div>
