@@ -1,0 +1,54 @@
+{
+  "empty": "empty",
+  "alreadyRight": "Already right.",
+  "missing": "Left as is, no {field}.",
+  "progress": "Changing: {done} of {total}. You can leave this page.",
+  "progressLabel": "Progress",
+  "stopped": "The change stopped before the end.",
+  "details": "See the details",
+  "done": {
+    "_type": "plural",
+    "one": "Done: {shown} document changed.",
+    "other": "Done: {shown} documents changed."
+  },
+  "restored": {
+    "_type": "plural",
+    "one": "{shown} document put back as it was.",
+    "other": "{shown} documents put back as they were."
+  },
+  "refused": {
+    "_type": "plural",
+    "one": "{shown} document could not be changed.",
+    "other": "{shown} documents could not be changed."
+  },
+  "why": "See why",
+  "checking": "Checking…",
+  "undo": "Undo the changes",
+  "nothingToUndo": "There is nothing left to undo.",
+  "undoAsk": {
+    "_type": "plural",
+    "one": "Put {shown} document back as it was?",
+    "other": "Put {shown} documents back as they were?"
+  },
+  "undoLeft": {
+    "_type": "plural",
+    "one": "{shown} document has changed since and will stay as it is.",
+    "other": "{shown} documents have changed since and will stay as they are."
+  },
+  "undoYes": "Yes, undo",
+  "no": "No",
+  "retry": "Try again",
+  "retryYes": "Yes, try again",
+  "nothingToRetry": "None of these documents can be changed for now.",
+  "retryAsk": {
+    "_type": "plural",
+    "one": "Try again on {shown} document?",
+    "other": "Try again on {shown} documents?"
+  },
+  "retryLeft": {
+    "_type": "plural",
+    "one": "{shown} document is still in error and will be left as it is.",
+    "other": "{shown} documents are still in error and will be left as they are."
+  },
+  "race": "Meanwhile, avoid changing these documents elsewhere."
+}

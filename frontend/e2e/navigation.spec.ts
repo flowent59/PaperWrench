@@ -4,8 +4,8 @@ test.use({ viewport: { width: 390, height: 844 } })
 
 for (const locale of ['en', 'fr'] as const) {
   const text = locale === 'fr'
-    ? { open: 'Ouvrir le menu', menu: 'Menu principal', close: 'Fermer', rules: 'Règles', rulesTitle: 'Règles enregistrées' }
-    : { open: 'Open the menu', menu: 'Main menu', close: 'Close', rules: 'Rules', rulesTitle: 'Saved rules' }
+    ? { open: 'Ouvrir le menu', menu: 'Menu principal', close: 'Fermer', automate: 'Automatiser' }
+    : { open: 'Open the menu', menu: 'Main menu', close: 'Close', automate: 'Automate' }
 
   test(`the complete menu is available on a phone, from the keyboard: ${locale}`, async ({ page }) => {
     await page.route('**/api/v1/**', route => {
@@ -25,7 +25,7 @@ for (const locale of ['en', 'fr'] as const) {
     await open.focus()
     await page.keyboard.press('Enter')
     await expect(menu).toBeVisible()
-    await expect(menu.getByRole('link')).toHaveCount(18)
+    await expect(menu.getByRole('link')).toHaveCount(8)
     // Whatever the number of steps, the keyboard never reaches the page behind.
     for (let step = 0; step < 25; step += 1) {
       await page.keyboard.press('Tab')
@@ -41,11 +41,11 @@ for (const locale of ['en', 'fr'] as const) {
     await expect(open).toBeFocused()
 
     await open.click()
-    await menu.getByRole('link', { name: text.rules, exact: true }).focus()
+    await menu.getByRole('link', { name: text.automate, exact: true }).focus()
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL('/rules')
     await expect(menu).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: text.rulesTitle })).toBeVisible()
+    await expect(page.getByRole('heading', { name: text.automate })).toBeVisible()
     expect(await page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')).toBe(true)
   })
 }

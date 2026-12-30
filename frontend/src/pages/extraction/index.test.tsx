@@ -1,7 +1,7 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { mockApi, preview, renderPage, rowsPage } from '@/components/scans/test-utils'
 import { messages } from '@/i18n/messages'
 
 import { ExtractionPage } from './index'
@@ -18,19 +18,13 @@ const template = { id: 9, revision: 3, name: 'Net à payer', description: '', op
   updated_at: '2026-12-27T00:00:00Z' }
 
 function setup(routes: Record<string, unknown> = {}) {
-  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const path = String(input).replace(/^.*\/api\/v1/u, '')
-    const key = `${init?.method ?? 'GET'} ${path}`
-    const body = routes[key] ?? (path === '/metadata/custom-fields' ? fields : [])
-    return new Response(JSON.stringify(body))
-  })
-  vi.stubGlobal('fetch', fetchMock)
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(<QueryClientProvider client={client}><ExtractionPage /></QueryClientProvider>)
-  return (suffix: string) => {
-    const call = fetchMock.mock.calls.find(([url, init]) => String(url).endsWith(suffix) && init?.method)
-    return call ? JSON.parse(String(call[1]?.body)) as Record<string, unknown> : null
-  }
+  const calls = mockApi({ 'GET /metadata/custom-fields': fields, 'GET /extraction/templates': [],
+    'POST /transformations/validate': { valid: true, issues: [] },
+    'POST /transformations/documents/7/evaluate': { document_id: 7, changes: [] },
+    'POST /transformations/documents/8/evaluate': { document_id: 8, changes: [] },
+    'POST /previews': preview(), 'GET /previews/p1/documents': rowsPage([]), 'DELETE /previews/p1': undefined, ...routes })
+  renderPage(<ExtractionPage />)
+  return (path: string) => (calls.find(call => call.path === path && call.method !== 'GET')?.body ?? null) as Record<string, unknown> | null
 }
 
 async function amountExample() {
@@ -54,33 +48,32 @@ describe('extraction page', () => {
           issue: { code: 'EXTRACTION_AMBIGUOUS', message: '', field_key: null } } },
     ] } })
     await amountExample()
-    fireEvent.change(screen.getByLabelText(messages.transformations.ids), { target: { value: '5, 6, 5' } })
-    fireEvent.click(screen.getByRole('button', { name: m.test }))
+    const test = screen.getByRole('button', { name: m.test })
+    await waitFor(() => expect(test).toBeEnabled())
+    fireEvent.click(test)
     const results = await screen.findByRole('region', { name: m.results })
     expect(within(results).getByText('120,00').tagName).toBe('MARK')
     expect(within(results).getByText(m.statuses.multiple)).toBeInTheDocument()
     expect(within(results).getByText(messages.errors.codes.EXTRACTION_AMBIGUOUS)).toBeInTheDocument()
-    expect(body('/extraction/test')?.targets).toEqual({ source: 'ids', document_ids: [5, 6] })
+    expect(body('/extraction/test')?.targets).toEqual({ source: 'dataset', query: {} })
 
     fireEvent.change(screen.getByLabelText(m.pattern), { target: { value: '(other)' } })
     expect(within(results).getByText(m.testOutdated)).toBeInTheDocument()
     expect(within(results).queryByText('120,00')).not.toBeInTheDocument()
   })
 
-  it('says what is missing instead of offering a preview', async () => {
+  it('says what is missing instead of offering to change documents', async () => {
     setup()
-    expect(await screen.findByText(m.enterIds)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: messages.preview.create })).not.toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText(messages.transformations.ids), { target: { value: '5' } })
+    expect(await screen.findByText(m.chooseField)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: messages.modify.check })).not.toBeInTheDocument()
     await amountExample()
-    expect(screen.getByRole('button', { name: messages.preview.create })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: messages.modify.check })).toBeInTheDocument()
   })
 
   it('previews an opened template with its exact version', async () => {
     const body = setup({ 'GET /extraction/templates': [template] })
     fireEvent.click(await screen.findByRole('button', { name: `${m.open} ${template.name}` }))
-    fireEvent.change(screen.getByLabelText(messages.transformations.ids), { target: { value: '5' } })
-    fireEvent.click(await screen.findByRole('button', { name: messages.preview.create }))
+    fireEvent.click(await screen.findByRole('button', { name: messages.modify.check }))
     await waitFor(() => expect(body('/previews')).not.toBeNull())
     const [sent] = body('/previews')?.operations as { origin: unknown }[]
     expect(sent?.origin).toEqual({ template_id: 9, revision: 3, name: template.name })
@@ -92,7 +85,7 @@ describe('extraction page', () => {
     fireEvent.click(await screen.findByRole('button', { name: `${m.open} ${template.name}` }))
     fireEvent.change(screen.getByLabelText(m.pattern), { target: { value: 'Brut (\\d+)' } })
     expect(await screen.findByText(m.unsaved)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: m.saveChanges.replace('{revision}', '4') }))
+    fireEvent.click(screen.getByRole('button', { name: m.saveChanges }))
     await waitFor(() => expect(body('/extraction/templates/9')?.expected_revision).toBe(3))
     expect(await screen.findByText(m.saved)).toBeInTheDocument()
   })

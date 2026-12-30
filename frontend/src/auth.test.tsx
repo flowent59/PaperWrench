@@ -17,7 +17,7 @@ const session: AuthSession = {
 
 function Content() {
   const { session: current } = useAuth()
-  return <><p>{current.username}</p><AccountSettings /></>
+  return <><p>signed in: {current.username}</p><AccountSettings /></>
 }
 
 function mount() {
@@ -54,7 +54,7 @@ describe('local accounts', () => {
     await user.click(screen.getByRole('button', { name: messages.auth.create }))
     await waitFor(() => expect(authApi.register).toHaveBeenCalledWith(
       'private-paperless-token', 'local-long-password', locale))
-    expect(await screen.findByText('alice')).toBeInTheDocument()
+    expect(await screen.findByText('signed in: alice')).toBeInTheDocument()
   })
 
   it('signs in with the local account and clears secrets when changing form', async () => {
@@ -101,7 +101,7 @@ describe('local accounts', () => {
     vi.mocked(authApi.me).mockResolvedValue(session)
     const user = userEvent.setup()
     mount()
-    await user.click(await screen.findByText(messages.auth.account))
+    await user.click(await screen.findByText(messages.auth.changeAccess))
     await user.type(await screen.findByLabelText(messages.auth.token), 'replacement-token')
     await user.type(screen.getByLabelText(messages.auth.newPassword), 'replacement-password')
     await user.click(screen.getByRole('button', { name: messages.auth.saveCredentials }))
@@ -116,7 +116,7 @@ describe('local accounts', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
     const user = userEvent.setup()
     mount()
-    await user.click(await screen.findByText(messages.auth.account))
+    await user.click(await screen.findByText(messages.auth.deleteTitle))
     const remove = screen.getByRole('button', { name: messages.auth.deleteCredentials })
     await user.click(remove)
     expect(authApi.deleteCredentials).not.toHaveBeenCalled()

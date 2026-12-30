@@ -120,7 +120,6 @@ function RuleDetails({ rule, field, onChange, options }: {
                 ? [{ field: next, field_type: typeOf(refKey(next), fields) }] : []))
               onChange({ ...rule, with_fields: others })
             }} />)}
-        <p className="w-full text-xs text-muted-foreground">{m.uniqueHelp}</p>
       </>
     }
   }

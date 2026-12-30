@@ -177,12 +177,14 @@ export interface CollectionDefinition { name: string; description: string | null
 export interface StaticCollectionCreate extends CollectionDefinition {
   kind?: 'static'; document_ids: number[]
 }
-export interface DynamicCollectionCreate extends CollectionDefinition {
-  kind: 'dynamic'; filters: FilterSet
+/** Dynamic: always up to date. Static: a fixed list of what matches today. */
+export interface FilteredCollectionCreate extends CollectionDefinition {
+  kind: 'static' | 'dynamic'; filters: FilterSet
 }
 export interface CollectionView extends CollectionDefinition {
   id: number; kind: 'static' | 'dynamic'; filters: FilterSet | null
-  member_count: number; created_at: string; updated_at: string
+  /** Null when its search can no longer run. */
+  member_count: number | null; created_at: string; updated_at: string
 }
 export interface CollectionMember { document_id: number; document: DocumentListItem | null; available: boolean }
 export interface CollectionMemberPage {
@@ -417,48 +419,6 @@ export interface SchemaRuleResult {
   code: string | null
 }
 
-export interface DocumentSchemaResult {
-  document_id: number
-  title: string
-  status: 'pass' | 'fail'
-  rules: SchemaRuleResult[]
-}
-
-export interface SchemaEvaluationPage {
-  schema_id: number
-  items: DocumentSchemaResult[]
-  page: number
-  page_size: number
-  total: number
-  page_count: number
-}
-
-export interface QualityFinding {
-  document_id: number
-  title: string
-  rule: SchemaRuleResult
-}
-
-export interface QualityRuleSummary {
-  rule_index: number
-  violation_count: number
-  exact_query: DatasetQuery | null
-  page_document_ids: number[]
-}
-
-export interface QualityPage {
-  schema_id: number
-  schema_name: string
-  items: QualityFinding[]
-  rules: QualityRuleSummary[]
-  page: number
-  page_size: number
-  page_count: number
-  dataset_total: number
-  evaluated_count: number
-  violation_count: number
-}
-
 export type FilterOperator =
   | 'equals'
   | 'not_equals'
@@ -478,6 +438,11 @@ export type FilterOperator =
   | 'is_null'
   | 'has_value'
   | 'is_empty'
+  | 'in_period'
+
+/** Periods that follow today's date. */
+export type Period = 'last_7_days' | 'last_30_days' | 'this_month' | 'last_month' | 'last_3_months'
+  | 'this_year' | 'last_year'
 
 export interface FilterCondition {
   kind: 'condition'
@@ -540,6 +505,7 @@ export type ValueShape =
   | 'float'
   | 'decimal'
   | 'date'
+  | 'period'
   | 'boolean'
   | 'select_option'
   | 'reference_id'
@@ -674,6 +640,7 @@ export interface CustomFieldDefinition {
 export interface TagDefinition {
   id: number
   name: string
+  document_count?: number | null
   slug: string
   color: string | null
 }
@@ -681,18 +648,21 @@ export interface TagDefinition {
 export interface CorrespondentDefinition {
   id: number
   name: string
+  document_count?: number | null
   slug: string
 }
 
 export interface DocumentTypeDefinition {
   id: number
   name: string
+  document_count?: number | null
   slug: string
 }
 
 export interface StoragePathDefinition {
   id: number
   name: string
+  document_count?: number | null
   slug: string
   path: string | null
 }
@@ -722,7 +692,7 @@ export type TransformationOperation =
       options?: Record<string, TemplateSourceOptions> }
   | { operation: 'fill'; field: FieldRef; value: unknown; when: FillState[] }
   | { operation: 'normalize'; field: FieldRef; mode: Normalization }
-  | { operation: 'copy'; field: FieldRef; source_field: FieldRef }
+  | { operation: 'copy'; field: FieldRef; source_field: FieldRef; when?: FillState[] }
   | { operation: 'tags_delta'; field: FieldRef; add: number[]; remove: number[] }
   | ExtractOperation
 
@@ -1076,16 +1046,6 @@ export interface NotificationChoices {
 export interface NotificationState {
   available: boolean
   settings: (NotificationChoices & { host: string; last_sent_at: string | null; last_error: string | null }) | null
-}
-
-export interface FilterLibraryInput {
-  name: string
-  description: string
-  definition: { version: 1; filters: FilterSet }
-}
-
-export interface FilterLibraryEntry extends FilterLibraryInput {
-  id: number
 }
 
 export type ScanKind = 'schema' | 'duplicates' | 'expectation'

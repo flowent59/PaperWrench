@@ -24,13 +24,13 @@ describe('coded error translations', () => {
     expect(errorCodeMessage('PAPERLESS_FORBIDDEN')).toBe(
       "Paperless-ngx n'autorise pas cette action.",
     )
-    expect(errorCodeMessage('CONFLICT')).toContain('Les données ont changé')
-    expect(issueMessage({ code: 'ROLLBACK_CONFLICT' })).toContain('Rien ne sera restauré')
+    expect(errorCodeMessage('CONFLICT')).toContain('Quelque chose a changé entre-temps')
+    expect(issueMessage({ code: 'ROLLBACK_CONFLICT' })).toContain('ce document reste comme il est')
   })
 
   it('translates durable bulk-job failures and keeps the upstream status structured', () => {
     expect(issueMessage('READBACK_DISAGREES', 502)).toBe(
-      'The stored document differs from the confirmed write response. (HTTP 502)',
+      'Paperless stored something else than the requested value. Open the document to check. (error 502)',
     )
   })
 
@@ -51,7 +51,7 @@ describe('coded error translations', () => {
       'Impossible de joindre le serveur PaperWrench.',
     )
     expect(errorCodeMessage('FUTURE_ERROR')).toBe(
-      "Une erreur inattendue s'est produite (code : FUTURE_ERROR).",
+      "Une erreur inattendue s'est produite (code\u00a0: FUTURE_ERROR).",
     )
   })
 })

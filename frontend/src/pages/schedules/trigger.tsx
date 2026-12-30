@@ -43,7 +43,7 @@ export function TriggerAddress({ schedule }: { schedule: RuleSchedule }) {
     } catch { setCopied(false) }
   }
 
-  return <details className="rounded border p-2" open={address !== '' || undefined}>
+  return <details className="rounded border p-2" open={address !== '' || !exists || undefined}>
     <summary className="cursor-pointer font-medium">{m.title}</summary>
     <div className="mt-2 space-y-2 text-sm">
       <p>{m.help}</p>

@@ -19,7 +19,6 @@ from paperwrench.api.v1 import documents
 from paperwrench.api.v1 import duplicates
 from paperwrench.api.v1 import expectations
 from paperwrench.api.v1 import extraction
-from paperwrench.api.v1 import filter_library
 from paperwrench.api.v1 import filters
 from paperwrench.api.v1 import hooks
 from paperwrench.api.v1 import inspector
@@ -49,7 +48,6 @@ protected.include_router(documents.router)
 protected.include_router(cleanup.router)
 protected.include_router(collections.router)
 protected.include_router(filters.router)
-protected.include_router(filter_library.router)
 protected.include_router(extraction.router)
 protected.include_router(inspector.router)
 protected.include_router(transformations.router)

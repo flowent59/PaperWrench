@@ -9,10 +9,9 @@ import type { CoverageCell, CoveragePage, CoverageState, GroupValue } from '@/ap
 import { Pager } from '@/components/scans/pager'
 import { inputClass } from '@/components/scans/styles'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { errorMessage } from '@/i18n/errors'
-import { fillIn, formatDateValue, formatNumber } from '@/i18n/format'
+import { fillIn, formatDateValue, formatNumber, labelled } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
 
 import { periodLabel } from './model'
@@ -83,12 +82,12 @@ function Details({ expectationId, selection, due, onClose }: {
       <ul className="space-y-1">{data.items.map(item => <li key={item.document_id}>
         {item.available ? <>
           <Link className="underline" to={`/documents/${item.document_id}`}>
-            {item.title} (#{item.document_id})</Link>{' '}
+            {item.title}</Link>{' '}
           <span className="text-muted-foreground">{fillIn(m.dateValue, {
             value: item.period_value == null || item.period_value === ''
               ? m.noDate : String(item.period_value),
           })}</span>
-        </> : <>{messages.scans.unavailable} (#{item.document_id})</>}
+        </> : messages.scans.unavailable}
       </li>)}</ul>
       {data.items.length < data.total && <p>{fillIn(m.more, {
         shown: data.items.length, total: formatNumber(data.total),
@@ -107,8 +106,29 @@ function Details({ expectationId, selection, due, onClose }: {
   </section>
 }
 
-function Grid({ data, onSelect }: { data: CoveragePage; onSelect: (selection: Selection) => void }) {
-  return <div className="overflow-x-auto focus-ring" tabIndex={0} role="region" aria-label={m.coverage}>
+/** Without groups there is one line: a calendar reads better than a table. */
+function Calendar({ data, row, label, onSelect }: {
+  data: CoveragePage; row: CoveragePage['rows'][number]; label: string; onSelect: (selection: Selection) => void
+}) {
+  return <ul aria-label={label} className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2">
+    {row.cells.map(cell => {
+      const title = labelled(periodLabel(cell.period), m.states[cell.state])
+      return <li key={cell.period}><button type="button" aria-label={title}
+        className={cn('flex min-h-14 w-full flex-col justify-center rounded-lg border px-3 py-2 text-left text-sm focus-ring',
+          LOOK[cell.state].className, cell.state === 'missing' ? 'border-destructive' : 'border-input')}
+        onClick={() => onSelect({ group: row, period: cell.period, title, cell })}>
+        <strong>{periodLabel(cell.period)}</strong>
+        <span><span aria-hidden="true">{LOOK[cell.state].symbol} </span>{m.states[cell.state]}
+          {cell.count > 1 && ` (${cell.count})`}</span></button></li>
+    })}
+    {data.undated > 0 && row.undated > 0 && <li><Button variant="outline" className="h-full min-h-14 w-full whitespace-normal"
+      onClick={() => onSelect({ group: row, period: UNDATED, cell: null, title: m.undatedColumn })}>
+      {m.undatedColumn} ({row.undated})</Button></li>}
+  </ul>
+}
+
+function Grid({ data, label, onSelect }: { data: CoveragePage; label: string; onSelect: (selection: Selection) => void }) {
+  return <div className="overflow-x-auto focus-ring" tabIndex={0} role="region" aria-label={label}>
     <table className="text-sm">
       <thead><tr className="border-b">
         <th scope="col" className="sticky left-0 bg-card p-2 text-left">{m.group}</th>
@@ -141,11 +161,11 @@ function Grid({ data, onSelect }: { data: CoveragePage; onSelect: (selection: Se
   </div>
 }
 
-export function Coverage({ expectationId, onAddGroup, expectedGroups }: {
+export function Coverage({ expectationId, name, onAddGroup, busy }: {
   expectationId: number
+  name: string
   onAddGroup: (value: GroupValue) => void
-  /** Groups of the form, including those not saved yet. */
-  expectedGroups: GroupValue[]
+  busy: boolean
 }) {
   const [page, setPage] = React.useState(1)
   const [selection, setSelection] = React.useState<Selection | null>(null)
@@ -157,38 +177,42 @@ export function Coverage({ expectationId, onAddGroup, expectedGroups }: {
   const data = coverage.data
   if (coverage.isError) return <p role="alert">{errorMessage(coverage.error)}</p>
   if (!data) return <p>{messages.scans.loading}</p>
-  const others = data.other_groups.filter(group => !expectedGroups.includes(group.value))
+  const missing = data.totals.missing ?? 0
+  const [only] = data.rows
+  const label = fillIn(m.calendar, { name })
 
-  return <Card><CardContent className="space-y-4 pt-6">
-    <h2 className="text-lg font-semibold">{m.coverage}</h2>
+  return <div className="space-y-4">
     {data.outdated && <p role="status" className="text-sm text-warning">{messages.scans.outdated}</p>}
-    <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label={m.legend}>
-      {ORDER.map(state => <li key={state} className="flex items-center gap-2">
-        <span aria-hidden="true" className={cn('inline-flex h-6 min-w-8 items-center justify-center rounded',
-          LOOK[state].className)}>{LOOK[state].symbol}</span>
-        {m.states[state]} ({formatNumber(data.totals[state] ?? 0)})
-      </li>)}
-    </ul>
-    <p className="text-sm">{m.missingScope}</p>
-    {(data.totals.undetermined ?? 0) > 0 && <p className="text-sm">{m.undetermined}</p>}
-    <Grid data={data} onSelect={setSelection} />
+    <p className="font-medium">{missing > 0 ? m.verdict(missing, formatNumber(missing)) : `✓ ${m.allThere}`}</p>
+    {only && only.value === null ? <Calendar data={data} row={only} label={label} onSelect={setSelection} />
+      : <>
+        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          {ORDER.filter(state => (data.totals[state] ?? 0) > 0).map(state => <li key={state} className="flex items-center gap-2">
+            <span aria-hidden="true" className={cn('inline-flex h-6 min-w-8 items-center justify-center rounded',
+              LOOK[state].className)}>{LOOK[state].symbol}</span>
+            {m.states[state]} ({formatNumber(data.totals[state] ?? 0)})
+          </li>)}
+        </ul>
+        <Grid data={data} label={label} onSelect={setSelection} />
+      </>}
     <Pager page={page} pages={data.page_count} onChange={next => { setPage(next); setSelection(null) }} />
     {selection && <Details key={`${selection.group?.index}-${selection.period}`} expectationId={expectationId}
       selection={selection} due={data.periods.find(period => period.key === selection.period)?.due}
       onClose={() => setSelection(null)} />}
     <ul className="space-y-1 text-sm">
+      {(data.totals.undetermined ?? 0) > 0 && <li>{m.undetermined}</li>}
       {data.undated > 0 && <li>{fillIn(m.undated, { count: formatNumber(data.undated) })}</li>}
       {data.ungrouped > 0 && <li>{fillIn(m.ungrouped, { count: formatNumber(data.ungrouped) })}</li>}
       {data.out_of_range > 0 && <li>{fillIn(m.outOfRange, { count: formatNumber(data.out_of_range) })}</li>}
     </ul>
-    {others.length > 0 && <section className="space-y-2 text-sm">
+    {data.other_groups.length > 0 && <section className="space-y-2 text-sm">
       <h3 className="font-semibold">{m.otherGroups}</h3>
-      <ul className="space-y-1">{others.map(group => <li key={group.value}
+      <ul className="space-y-1">{data.other_groups.map(group => <li key={group.value}
         className="flex flex-wrap items-center gap-2">
-        <span>{groupLabel(group)} · {m.count(group.count)}</span>
-        <Button size="sm" variant="outline" aria-label={`${m.addGroup} ${groupLabel(group)}`}
+        <span>{groupLabel(group)}, {m.count(group.count)}</span>
+        <Button size="sm" variant="outline" disabled={busy} aria-label={labelled(m.addGroup, groupLabel(group))}
           onClick={() => onAddGroup(group.value)}>{m.addGroup}</Button>
       </li>)}</ul>
     </section>}
-  </CardContent></Card>
+  </div>
 }

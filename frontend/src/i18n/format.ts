@@ -1,4 +1,4 @@
-import { getLocale, type Locale } from './messages'
+import { getLocale, messages, type Locale } from './messages'
 
 export function intlLocale(locale: Locale = getLocale()): string {
   return locale === 'fr' ? 'fr-FR' : 'en-GB'
@@ -57,4 +57,9 @@ export function formatBytes(value: number, locale: Locale = getLocale()): string
   return new Intl.NumberFormat(intlLocale(locale), {
     style: 'unit', unit: units[power], unitDisplay: 'short', maximumFractionDigits: 1,
   }).format(value / 1000 ** power)
+}
+
+/** "Name: value", with the space French puts before the colon. */
+export function labelled(field: string, value: string | number = ''): string {
+  return fillIn(messages.picker.suggestion, { field, value })
 }

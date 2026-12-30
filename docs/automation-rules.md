@@ -4,13 +4,14 @@ Issue #50 introduces private, manually triggered bulk rules. A rule stores a
 name, description, ordered transformation operations and one target:
 
 - A `DatasetQuery` with an explicit FilterSet or search. It uses the same
-  strict compiler as Explorer and manual transformations.
+  strict compiler as Documents and manual changes.
 - A collection owned by the same Paperless user. Dynamic membership is
   resolved from its filter at preview time; static membership is snapshotted
   from stored IDs. An empty or oversized static collection is rejected.
 
-The assistant (**Transformations**, review step) creates a rule or replaces the one
-it was opened from. **Rules** lists, runs, schedules, renames and deletes them.
+In the interface, a rule and its schedule are one **automation**. **Automate** asks
+when, for which documents and what to do, shows a trial, then turns it on. **Edit**
+offers the same change as an automation once it is done.
 
 Rules refuse [extraction](extraction.md) operations, whose values must be reviewed
 in a preview each time.

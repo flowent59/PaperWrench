@@ -5,8 +5,8 @@ import { useRef, useState } from 'react'
 import { suggestionsApi } from '@/api/client'
 import { useCustomFields } from '@/api/queries'
 import type { DatasetQuery, SuggestionCandidates } from '@/api/types'
+import { DocumentPicker } from '@/components/document-picker'
 import { useFieldOptions } from '@/components/scans/fields'
-import { ScopeEditor } from '@/components/scans/scope-editor'
 import { useScopeReady } from '@/components/scans/use-scope-ready'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -17,7 +17,11 @@ import { messages } from '@/i18n/messages'
 const EDITABLE = ['string', 'longtext', 'monetary', 'select', 'date', 'boolean', 'integer']
 const MAX_FIELDS = 10
 
-export function ChooseCard({ onReset, onFound }: {
+/** What the "Modify" page already knows. */
+export interface Asked { query?: DatasetQuery; fieldId?: number | null }
+
+export function ChooseCard({ asked, onReset, onFound }: {
+  asked: Asked | null
   /** The choice changed: earlier results no longer describe it. */
   onReset: () => void
   onFound: (candidates: SuggestionCandidates) => void
@@ -26,8 +30,8 @@ export function ChooseCard({ onReset, onFound }: {
   const options = useFieldOptions()
   const definitions = useCustomFields()
   const custom = (definitions.data ?? []).filter(field => EDITABLE.includes(field.data_type))
-  const [query, setQuery] = useState<DatasetQuery>({})
-  const [fieldIds, setFieldIds] = useState<number[]>([])
+  const [query, setQuery] = useState<DatasetQuery>(asked?.query ?? {})
+  const [fieldIds, setFieldIds] = useState<number[]>(asked?.fieldId ? [asked.fieldId] : [])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const ready = useScopeReady(query)
@@ -50,7 +54,7 @@ export function ChooseCard({ onReset, onFound }: {
     <h2 className="text-lg font-semibold">{m.chooseTitle}</h2>
     {(options.error ?? definitions.error) != null &&
       <p role="alert">{errorMessage(options.error ?? definitions.error)}</p>}
-    <ScopeEditor query={query} options={options} onChange={next => { changed(); setQuery(next) }} />
+    <DocumentPicker query={query} onChange={next => { changed(); setQuery(next) }} />
     <fieldset className="space-y-2">
       <legend className="font-semibold">{m.fields}</legend>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{custom.map(field =>

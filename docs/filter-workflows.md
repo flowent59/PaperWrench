@@ -1,32 +1,42 @@
-# Document selection
+# Choosing documents
 
-The Explorer, Collections, Schemas, Analytics and Transformations share the same filters.
+Documents, Collections, Edit, Check, Automate and the figures all ask "Which
+documents?" the same way.
 
-| State | Filter panel | Results |
-| --- | --- | --- |
-| Simple | Document type, correspondent, tags and date shortcuts. Custom fields on demand. | The current page and the number of matches. |
-| Advanced | Existing conditions and their grouping, with precise operators. | Validation messages for unsupported combinations. |
-| Empty | Remove a condition or broaden its value. | Zero matches for the current criteria. |
-| Loading | Keep the current criteria editable. | Announce the pending request. |
-| Error | Keep the expression available for correction. | Show the validation or connection error. |
+- **Type** a word, a name, a year or a period: suggestions name the field they come
+  from. The Enter key takes the first one.
+- **Or use the buttons**: type, correspondent, tags, date, then any other field. Several
+  values of one field mean "one of them"; different fields add up.
+- The number of documents and the first titles follow each answer.
+- **Start from a collection** copies the search of a collection that fills itself.
 
-For invoices, choose the document type, look up the correspondent by name, then
-add a custom field with **Not filled in**. Use **Without a correspondent** for
-uncategorized senders or **Added** with a lower date bound for recent arrivals.
+| Field | What can be asked |
+| --- | --- |
+| Type, correspondent, choice | One or more values, empty, filled in |
+| Tags | At least one, all, or none of the chosen tags; no tag |
+| Date | This month, last 3 months, this year..., or exact dates |
+| Amount, number | At least, at most, or both |
+| Text | Contains, or exactly this text; empty, filled in |
 
-Simple and advanced editing share the same FilterSet. Advanced expressions are
-retained when they have no simple representation. **Not filled in** uses the
-exact expression returned by the server for the selected field.
+Periods such as "This month" are kept as such: a collection or an automation follows
+the calendar. They use the time zone of the server, see
+[deployment](deployment.md#time-zone).
 
-In Explorer, checked documents persist across pages and when returning through
-browser history in the same session. **Prepare current page** captures that
-page’s IDs. **Use all matching documents** passes the query. Transformations
-still requires a reviewed preview before writing.
+**Advanced settings** holds the full editor: groups, "or" between fields and every
+operator Paperless accepts. A selection too precise for the buttons opens there by
+itself and is never simplified.
 
-## Saved criteria
+## Keeping a search
 
-The **Filter sets** page stores a private name, description and versioned
-FilterSet. Preview the match count and sample documents before saving.
-Use **Use saved criteria** in any filter editor to replace its current filters
-with an independent copy. PaperWrench checks field IDs and operators before
-insertion. Existing rules and schedules keep their approved expressions.
+**Keep this search** in Documents makes a collection. It either adds the next matching
+documents by itself, or stays a fixed list of today's documents (5,000 at most). A
+collection holds filters only: words of the title are kept, a search in the text of
+the documents is not.
+
+The former filter sets became collections when upgrading, under the same name.
+
+## Ticked documents
+
+In Documents, ticked documents stay ticked from page to page and when coming back in
+the same session. **Change these documents** passes them to Edit, or the whole search
+when nothing is ticked. Nothing is written before the check and a confirmation.

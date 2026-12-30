@@ -1,6 +1,7 @@
 /** Check a corrected file. Either every row is usable and there is a preview, or nothing is staged. */
 
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 
 import { correctionsApi, previewsApi } from '@/api/client'
 import { useCustomFields } from '@/api/queries'
@@ -13,7 +14,6 @@ import { Card, CardContent } from '@/components/ui/card'
 import { errorMessage, issueMessage } from '@/i18n/errors'
 import { fillIn, formatNumber } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
-
 
 const MAX_BYTES = 10 * 1024 * 1024
 const DATE_FORMATS: readonly CsvDateFormat[] = ['iso', 'dmy', 'mdy']
@@ -58,7 +58,7 @@ export function ImportCard() {
 
   return <>
     <Card><CardContent className="space-y-5 pt-6">
-      <h2 className="text-lg font-semibold">{m.importTitle}</h2>
+      <h3 className="font-semibold">{m.importTitle}</h3>
       <div className="flex flex-wrap items-end gap-3">
         <label className="min-w-0 max-w-full space-y-1 text-sm">{m.file}
           <input type="file" accept=".csv,text/csv" disabled={busy} className="block max-w-full"
@@ -73,9 +73,7 @@ export function ImportCard() {
       {error && <p role="alert" className="text-destructive">{error}</p>}
       {report && <Report report={report} />}
     </CardContent></Card>
-    {report?.preview && <StagedReview key={round} copy={m} preview={report.preview}
-      summary={fillIn(m.summary, { changed: formatNumber(report.changed),
-        unchanged: formatNumber(report.unchanged), rows: formatNumber(report.rows) })}
+    {report?.preview && <StagedReview key={round} title={m.previewTitle} back={messages.change.no} preview={report.preview}
       onApply={correctionsApi.apply}
       onApplied={() => { retained.current = null }} onDiscard={reset} />}
   </>
@@ -103,7 +101,7 @@ function Report({ report }: { report: CsvImportReport }) {
             <td className="p-2">{issue.row ?? m.wholeFile}</td>
             <td className="break-words p-2">{issue.column === null ? '' : keyLabel(issue.column, fields)}</td>
             <td className="p-2">{issueMessage(issue.code)}</td>
-            <td className="p-2">{issue.document_id === null ? '' : `#${issue.document_id}`}</td>
+            <td className="p-2">{issue.document_id !== null && <Link className="text-primary underline" to={`/documents/${issue.document_id}`}>{m.openDocument}</Link>}</td>
           </tr>)}</tbody>
         </table></div>
     </>}

@@ -1,13 +1,17 @@
 """Fresh install and a populated M12 backup restored into the release schema."""
 
+import json
 import sqlite3
 from pathlib import Path
 
 from alembic import command
+from sqlalchemy import select
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from paperwrench.db.engine import create_db_engine
 from paperwrench.db.migrate import build_alembic_config
+from paperwrench.db.models import Collection
 
 
 def test_m12_backup_restore_and_idempotent_release_upgrade(tmp_path: Path) -> None:
@@ -56,3 +60,35 @@ def test_m12_backup_restore_and_idempotent_release_upgrade(tmp_path: Path) -> No
         assert connection.execute("PRAGMA integrity_check").fetchone() == ("ok",)
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
     restored_engine.dispose()
+
+
+def test_filter_sets_become_collections(tmp_path: Path) -> None:
+    url = f"sqlite+pysqlite:///{tmp_path / 'filters.db'}"
+    config = build_alembic_config(url)
+    command.upgrade(config, "4c8d1f6a27b3")
+    engine = create_db_engine(url)
+    filters = '{"root":{"kind":"group","operator":"and","children":[]}}'
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "INSERT INTO collections (owner_id, name, kind, created_at, updated_at) "
+            "VALUES (1, 'Invoices', 'static', '2026-01-01', '2026-01-01')"
+        )
+        for owner, name in ((1, "Invoices"), (1, "Letters"), (2, "Invoices")):
+            connection.execute(text(
+                "INSERT INTO saved_filter_sets (owner_id, name, description, definition_json) "
+                "VALUES (:owner, :name, '', :definition)"
+            ), {"owner": owner, "name": name,
+                "definition": f'{{"version":1,"filters":{filters}}}'})
+    command.upgrade(config, "head")
+    command.check(config)
+    with Session(engine) as session:
+        rows = session.scalars(select(Collection).order_by(Collection.id)).all()
+        assert [(row.owner_id, row.name, row.kind) for row in rows] == [
+            (1, "Invoices", "static"), (1, "Invoices (2)", "dynamic"),
+            (1, "Letters", "dynamic"), (2, "Invoices", "dynamic"),
+        ]
+        assert json.loads(rows[1].filterset_json or "") == json.loads(filters)
+        assert rows[1].created_at.tzinfo is not None
+    command.downgrade(config, "4c8d1f6a27b3")
+    command.upgrade(config, "head")
+    engine.dispose()

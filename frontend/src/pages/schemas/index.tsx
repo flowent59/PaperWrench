@@ -1,229 +1,211 @@
-/** Named document schemas: server-compiled scope and read-only conformance. */
+/** What to watch: which documents, and what each of them must have. */
 
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as React from 'react'
-import { Link } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 
 import { schemasApi } from '@/api/client'
-import { useFilterValidation } from '@/api/queries'
-import type {
-  DocumentSchema, FilterSet, SchemaDefinition, SchemaEvaluationPage, SchemaRule,
-} from '@/api/types'
-import { fieldLabel, useFieldOptions } from '@/components/scans/fields'
+import { useDocuments } from '@/api/queries'
+import type { DatasetQuery, DocumentListItem, FieldCapability, SchemaDefinition, SchemaRule } from '@/api/types'
+import { DocumentPicker } from '@/components/document-picker'
+import { canBeUnfilled, describeQuery, isEverything } from '@/components/document-picker/model'
+import { fieldLabel, refKey, useFieldOptions, valueLabel, type FieldOptions } from '@/components/scans/fields'
 import { inputClass } from '@/components/scans/styles'
+import { useScopeReady } from '@/components/scans/use-scope-ready'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
-import { FilterBuilder } from '@/pages/explorer/filter-builder'
-import { emptyFilterSet, isEmpty } from '@/pages/explorer/filter-builder/model'
+import { Choice, Step } from '@/components/ui/choice'
+import { errorMessage } from '@/i18n/errors'
+import { fillIn, formatNumber } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
-import { errorMessage, issueMessage } from '@/i18n/errors'
+import { emptyFilterSet, isEmpty } from '@/pages/explorer/filter-builder/model'
 
-import { describeRule, isRuleReady, newRule } from './model'
+import {
+  checkOf, describeExample, exampleOf, isFilled, isPlain, patternLike, problemsIn, valueIn, withCheck,
+  type Detail, type FieldCheck,
+} from './checks'
+import { isRuleReady, kindsFor, newRule } from './model'
 import { RuleEditor } from './rules'
 
-const m = messages.schemas
 
-function blank(): SchemaDefinition {
-  return { name: '', description: null, applies_when: { filters: emptyFilterSet() }, rules: [] }
+const SAMPLE = 100
+const SHOWN = 6
+const FIRST_FIELDS = 8
+/** Always filled in by Paperless itself, or not something a person fills in. */
+const NEVER_EMPTY = ['core:title', 'core:created', 'core:added', 'core:modified', 'core:content']
+
+function FieldRow({ field, check, documents, fields, onChange }: {
+  field: FieldCapability; check: FieldCheck | null; documents: DocumentListItem[]
+  fields: FieldCapability[]; onChange: (check: FieldCheck | null) => void
+}) {
+  const [open, setOpen] = React.useState(check !== null && check.detail !== 'any')
+  const [example, setExample] = React.useState(() => check?.pattern ? exampleOf(check.pattern) ?? '' : '')
+  const kinds = kindsFor(field, fields)
+  const details = (['any', 'like', 'unique'] as const).filter(item => item === 'any'
+    || (item === 'like' ? kinds.includes('pattern') : ['text', 'url', 'integer'].includes(field.field_type))
+    || check?.detail === item)
+  const known = documents.length > 0 && valueIn(documents[0] as DocumentListItem, field.key) !== undefined
+  const filled = documents.filter(document => isFilled(valueIn(document, field.key))).length
+  const pick = (detail: Detail) => { if (check) onChange({ ...check, detail, pattern: patternLike(example) }) }
+  const plain = messages.schemas
+
+  return <li className="space-y-3 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <label className="flex min-w-0 cursor-pointer items-start gap-3">
+        <input type="checkbox" className="mt-0.5 h-5 w-5" checked={check !== null} onChange={event =>
+          onChange(event.target.checked ? { required: true, detail: 'any', pattern: '' } : null)} />
+        <span className="min-w-0"><strong className="break-words">{field.label}</strong>
+          {known && <span className="block text-sm text-muted-foreground">{fillIn(plain.filledIn, {
+            filled: formatNumber(filled), total: formatNumber(documents.length) })}</span>}</span>
+      </label>
+      {check && details.length > 1 && <Button type="button" variant="ghost" size="sm" className="text-primary"
+        aria-expanded={open} onClick={() => setOpen(!open)}>{plain.precise}</Button>}
+    </div>
+    {check && open && <div className="space-y-3 rounded-lg bg-muted/40 p-4">
+      <div className="flex flex-wrap gap-2">{details.map(item => <Choice key={item} active={check.detail === item}
+        onClick={() => pick(item)}>{plain.details[item]}</Choice>)}</div>
+      {check.detail === 'like' && <label className="block space-y-1 text-sm">{plain.exampleLabel}
+        <input className={`${inputClass} block w-full`} value={example} maxLength={60} placeholder={plain.examplePlaceholder}
+          onChange={event => {
+            setExample(event.target.value)
+            onChange({ ...check, pattern: patternLike(event.target.value) })
+          }} />
+        <span className="block text-muted-foreground">{example.trim()
+          ? fillIn(plain.understood, { text: describeExample(example) }) : plain.needsExample}</span></label>}
+    </div>}
+  </li>
 }
 
-function errorText(error: unknown): string {
-  return errorMessage(error, m.requestFailed)
+function Result({ documents, total, rules, options }: {
+  documents: DocumentListItem[]; total: number; rules: SchemaRule[]; options: FieldOptions
+}) {
+  const plain = messages.schemas
+  if (rules.length === 0) return <p className="text-sm text-muted-foreground">{plain.start}</p>
+  const problems = problemsIn(documents, rules)
+  const good = documents.length - problems.length
+  return <div className="space-y-3">
+    <p role="status" className="text-lg font-semibold">{problems.length > 0
+      ? plain.verdict(problems.length, formatNumber(problems.length)) : plain.allGood}</p>
+    <p className="text-sm text-muted-foreground">{plain.complete(good, formatNumber(good), formatNumber(documents.length))}</p>
+    {problems.length > 0 && <ul className="divide-y rounded-lg border bg-background text-sm">
+      {problems.slice(0, SHOWN).map(({ document, reasons }) => <li key={document.id} className="px-4 py-3">
+        <p className="break-words font-medium">{document.title}</p>
+        <p className="break-words text-muted-foreground">{reasons.map(({ key, reason, value }) => {
+          const field = options.fields.find(item => item.key === key)
+          const ref = rules.find(rule => refKey(rule.field) === key)?.field
+          return fillIn(plain.reasons[reason], { field: field?.label ?? key,
+            value: ref ? valueLabel(ref, value, options) : String(value) })
+        }).join(', ')}</p>
+      </li>)}
+    </ul>}
+    {problems.length > SHOWN && <p className="text-sm text-muted-foreground">
+      {messages.picker.more(problems.length - SHOWN, formatNumber(problems.length - SHOWN))}</p>}
+    {total > documents.length && <p className="text-sm">{fillIn(plain.firstOnly, { shown: formatNumber(documents.length) })}</p>}
+    {!rules.every(isPlain) && <p className="text-sm">{plain.advancedLater}</p>}
+  </div>
+}
+
+function CheckEditor({ id, initial }: { id: number | null; initial: SchemaDefinition }) {
+  const plain = messages.schemas
+  const navigate = useNavigate()
+  const cache = useQueryClient()
+  const options = useFieldOptions()
+  const [query, setQuery] = React.useState<DatasetQuery>(initial.applies_when)
+  const [rules, setRules] = React.useState(initial.rules)
+  const [ownName, setOwnName] = React.useState(initial.name)
+  const [all, setAll] = React.useState(false)
+  const ready = useScopeReady(query)
+  const filters = query.filters ?? emptyFilterSet()
+  const listed = useDocuments({ page: 1, page_size: SAMPLE,
+    ...(query.search?.text.trim() ? { search: query.search } : {}),
+    ...(isEmpty(filters) ? {} : { filters }) }, ready)
+  const page = ready && !listed.isPlaceholderData ? listed.data : undefined
+  const documents = page?.items ?? []
+
+  const watched = options.fields.filter(field => !NEVER_EMPTY.includes(field.key)
+    && (canBeUnfilled(field) || checkOf(rules, field.key)))
+  const usual = watched.filter((field, index) => index < FIRST_FIELDS || checkOf(rules, field.key) !== null
+    || field.source === 'custom_field' && watched.length <= FIRST_FIELDS * 2)
+  const special = rules.filter(rule => !isPlain(rule)
+    || !watched.some(field => field.key === refKey(rule.field)))
+  const names = [...new Set(rules.map(rule => fieldLabel(rule.field, options.fields)))]
+  const autoName = names.length === 0 ? '' : fillIn(plain.autoName, {
+    documents: describeQuery(isEverything(query) ? {} : query, options), fields: names.join(', ') }).slice(0, 255)
+  const name = ownName || autoName
+  const save = useMutation({
+    mutationFn: () => {
+      const schema = { name: name.trim(), description: initial.description, applies_when: query, rules }
+      return id === null ? schemasApi.create(schema) : schemasApi.update(id, schema)
+    },
+    onSuccess: async saved => {
+      await cache.invalidateQueries({ queryKey: ['schemas'] })
+      void navigate('/quality', { state: { check: saved.id } })
+    },
+  })
+  const remove = useMutation({
+    mutationFn: () => schemasApi.remove(id as number),
+    onSuccess: async () => {
+      await cache.invalidateQueries({ queryKey: ['schemas'] })
+      void navigate('/quality')
+    },
+  })
+  const error = save.error ?? remove.error
+  const replace = (old: SchemaRule, next: SchemaRule | null) =>
+    setRules(rules.flatMap(rule => rule === old ? next ? [next] : [] : [rule]))
+
+  return <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+    <div className="min-w-0 space-y-5">
+      <Step number={1} title={plain.chooseDocuments}>
+        <DocumentPicker title={null} query={query} onChange={setQuery} />
+      </Step>
+      <Step number={2} title={plain.chooseFields}>
+        {options.error !== null && <p role="alert">{errorMessage(options.error)}</p>}
+        <ul className="divide-y">{(all ? watched : usual).map(field => <FieldRow key={field.key} field={field}
+          check={checkOf(rules, field.key)} documents={documents} fields={options.fields}
+          onChange={check => setRules(withCheck(rules, field, check))} />)}</ul>
+        {!all && usual.length < watched.length && <Button type="button" variant="outline" size="sm"
+          onClick={() => setAll(true)}>{plain.moreFields}</Button>}
+        <details className="rounded-lg border" open={special.length > 0 || undefined}>
+          <summary className="cursor-pointer px-4 py-2.5 text-sm text-muted-foreground focus-ring">{plain.advanced}</summary>
+          <div className="space-y-3 border-t p-4">
+            <p className="text-sm text-muted-foreground">{plain.advancedHelp}</p>
+            {special.map(rule => <RuleEditor key={rules.indexOf(rule)} rule={rule} index={rules.indexOf(rule)}
+              options={options} onChange={next => replace(rule, next)} onRemove={() => replace(rule, null)} />)}
+            <Button type="button" variant="outline" size="sm" disabled={options.fields.length === 0} onClick={() => {
+              const first = options.fields.find(field => kindsFor(field, options.fields).includes('equals'))
+              if (first) setRules([...rules, newRule(first, 'equals', options.fields)])
+            }}>{plain.addRule}</Button>
+          </div>
+        </details>
+      </Step>
+    </div>
+    <section aria-label={plain.result} className="space-y-4 rounded-lg bg-muted/60 p-4 sm:p-5 lg:sticky lg:top-0">
+      <h2 className="text-lg font-semibold">{plain.result}</h2>
+      {listed.isError ? <p role="alert">{errorMessage(listed.error)}</p>
+        : !page ? <p role="status" className="text-sm">{messages.picker.counting}</p>
+          : <Result documents={documents} total={page.total} rules={rules} options={options} />}
+      {rules.length > 0 && <label className="block space-y-1 text-sm">{plain.name}
+        <input className={`${inputClass} block w-full`} value={ownName} placeholder={autoName} maxLength={255}
+          onChange={event => setOwnName(event.target.value)} /></label>}
+      {error && <p role="alert" className="text-sm text-destructive">{errorMessage(error)}</p>}
+      <Button size="lg" className="w-full" onClick={() => save.mutate()}
+        disabled={save.isPending || !ready || rules.length === 0 || !rules.every(isRuleReady) || !name.trim()}>
+        {plain.save}</Button>
+      {id !== null && <Button variant="ghost" className="w-full" disabled={remove.isPending}
+        onClick={() => { if (window.confirm(plain.confirmDelete)) remove.mutate() }}>{plain.delete}</Button>}
+    </section>
+  </div>
 }
 
 export function SchemasPage() {
-  const listing = useQuery({ queryKey: ['schemas'], queryFn: schemasApi.list })
-  const options = useFieldOptions()
-  const [selected, setSelected] = React.useState<number | null>(null)
-  const [draft, setDraft] = React.useState<SchemaDefinition>(blank)
-  const [page, setPage] = React.useState(1)
-  const [evaluation, setEvaluation] = React.useState<SchemaEvaluationPage | null>(null)
-  const [busy, setBusy] = React.useState(false)
-  const [error, setError] = React.useState('')
-
-  const { fields } = options
-  const persisted = listing.data?.find(schema => schema.id === selected)
-  const dirty = selected !== null && persisted !== undefined &&
-    JSON.stringify({ name: persisted.name, description: persisted.description,
-      applies_when: persisted.applies_when, rules: persisted.rules }) !== JSON.stringify(draft)
-  const filters = draft.applies_when.filters ?? emptyFilterSet()
-  const validation = useFilterValidation(filters, !isEmpty(filters))
-  const filterReady = isEmpty(filters) || validation.data?.compilable === true
-
-  function selectSchema(schema: DocumentSchema) {
-    setSelected(schema.id)
-    setDraft({
-      name: schema.name, description: schema.description,
-      applies_when: schema.applies_when, rules: schema.rules,
-    })
-    setEvaluation(null)
-    setPage(1)
-    setError('')
-  }
-
-  async function save() {
-    setBusy(true)
-    setError('')
-    try {
-      const saved = selected === null
-        ? await schemasApi.create(draft)
-        : await schemasApi.update(selected, draft)
-      selectSchema(saved)
-      await listing.refetch()
-    } catch (cause) {
-      setError(errorText(cause))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function remove() {
-    if (selected === null) return
-    setBusy(true)
-    setError('')
-    try {
-      await schemasApi.remove(selected)
-      setSelected(null)
-      setDraft(blank())
-      setEvaluation(null)
-      await listing.refetch()
-    } catch (cause) {
-      setError(errorText(cause))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function evaluate(targetPage: number) {
-    if (selected === null) return
-    setBusy(true)
-    setError('')
-    setEvaluation(null)
-    try {
-      const result = await schemasApi.evaluate(selected, targetPage)
-      setPage(targetPage)
-      setEvaluation(result)
-    } catch (cause) {
-      setError(errorText(cause))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  function changeRule(index: number, rule: SchemaRule) {
-    setDraft(current => ({
-      ...current, rules: current.rules.map((item, position) => position === index ? rule : item),
-    }))
-  }
-
-  return (
-    <div className="space-y-6 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-sm text-muted-foreground">{m.subtitle}</p>
-      </div>
-
-      <Card><CardContent className="space-y-3 pt-6">
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={() => { setSelected(null); setDraft(blank()); setEvaluation(null); setError('') }}>{m.new}</Button>
-          {listing.data?.map(schema =>
-            <Button key={schema.id} variant={schema.id === selected ? 'default' : 'outline'}
-              onClick={() => selectSchema(schema)}>{schema.name}</Button>) }
-        </div>
-        {listing.isError && <p role="alert">{errorText(listing.error)}</p>}
-      </CardContent></Card>
-
-      <Card><CardContent className="space-y-5 pt-6">
-        <h2 className="text-lg font-semibold">{selected === null ? m.create : m.edit}</h2>
-        <label className="block space-y-1 text-sm">{m.name}
-          <input className={`${inputClass} block w-full`} value={draft.name}
-            onChange={event => setDraft({ ...draft, name: event.target.value })} />
-        </label>
-        <label className="block space-y-1 text-sm">{m.description}
-          <textarea className={`${inputClass} block h-20 w-full py-2`} value={draft.description ?? ''}
-            onChange={event => setDraft({ ...draft, description: event.target.value || null })} />
-        </label>
-
-        <section className="space-y-3">
-          <h3 className="font-semibold">{m.appliesWhen}</h3>
-          <p className="text-sm text-muted-foreground">{m.scopeHint}</p>
-          <label className="block space-y-1 text-sm">{m.titleSearch}
-            <input className={`${inputClass} block w-full`}
-              value={draft.applies_when.search?.text ?? ''}
-              onChange={event => setDraft(current => ({ ...current, applies_when: {
-                ...current.applies_when,
-                search: event.target.value ? { mode: 'title', text: event.target.value } : null,
-              } }))} />
-          </label>
-          {options.grouping && <FilterBuilder
-            filters={filters}
-            onChange={(next: FilterSet) => setDraft(current => ({
-              ...current, applies_when: { ...current.applies_when, filters: next },
-            }))}
-            fields={fields} grouping={options.grouping}
-            issues={validation.data?.issues ?? []} referenceOptions={options.references}
-          />}
-          {options.error !== null && <p role="alert">{errorText(options.error)}</p>}
-          {!isEmpty(filters) && validation.data && !validation.data.compilable &&
-            <p role="alert" className="text-sm text-destructive">{m.invalidScope}</p>}
-        </section>
-
-        <section className="space-y-3">
-          <h3 className="font-semibold">{m.rules}</h3>
-          <p className="text-sm text-muted-foreground">{m.requiredHint}</p>
-          <p className="text-sm text-muted-foreground">{m.kindHelp}</p>
-          {draft.rules.map((rule, index) => <RuleEditor key={index} rule={rule} index={index}
-            options={options} onChange={next => changeRule(index, next)}
-            onRemove={() => setDraft(current => ({
-              ...current, rules: current.rules.filter((_, position) => position !== index),
-            }))} />)}
-          <Button variant="outline" disabled={fields.length === 0} onClick={() => {
-            const first = fields[0]
-            if (first) setDraft(current => ({ ...current, rules: [...current.rules, newRule(first, 'required', fields)] }))
-          }}>{m.addRule}</Button>
-        </section>
-
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <div className="flex flex-wrap gap-2">
-          <Button disabled={busy || !filterReady || draft.rules.length === 0 ||
-            !draft.rules.every(isRuleReady) || !draft.name.trim()}
-            onClick={save}>{m.save}</Button>
-          {selected !== null && <Button variant="outline" disabled={busy} onClick={remove}>{m.delete}</Button>}
-        </div>
-      </CardContent></Card>
-
-      {selected !== null && <Card><CardContent className="space-y-3 pt-6">
-        <div className="flex items-center gap-3">
-          <h2 className="text-lg font-semibold">{m.conformance}</h2>
-          <Button disabled={busy || dirty} onClick={() => evaluate(1)}>{m.evaluate}</Button>
-        </div>
-        <Link className="text-sm underline" to="/quality">{m.openQuality}</Link>
-        {dirty && <p className="text-sm text-muted-foreground">{m.saveBeforeEvaluation}</p>}
-        {evaluation && <>
-          <p className="text-sm">{m.matching(evaluation.total, evaluation.page, evaluation.page_count)}</p>
-          <ul className="space-y-2">
-            {evaluation.items.map(item => <li key={item.document_id} className="rounded-md border p-3">
-              <Link className="font-medium underline" to={`/documents/${item.document_id}`}>{item.title}</Link>
-              <span className="ml-3">{m.statuses[item.status]}</span>
-              <ul className="ml-4 list-disc text-sm">
-                {item.rules.map(rule => {
-                  const definition = persisted?.rules[rule.rule_index]
-                  return <li key={rule.rule_index}>
-                    {definition ? describeRule(definition, options) : fieldLabel(rule.field, fields)}
-                    {' · '}{m.statuses[rule.status]}
-                    {rule.code && <span className="text-muted-foreground">
-                      {' '}{issueMessage(rule.code)} ({rule.code})</span>}
-                  </li>
-                })}
-              </ul>
-            </li>)}
-          </ul>
-          <div className="flex gap-2">
-            <Button variant="outline" disabled={busy || page <= 1} onClick={() => evaluate(page - 1)}>{m.previous}</Button>
-            <Button variant="outline" disabled={busy || page >= evaluation.page_count} onClick={() => evaluate(page + 1)}>{m.next}</Button>
-          </div>
-        </>}
-      </CardContent></Card>}
-    </div>
-  )
+  const [params] = useSearchParams()
+  const wanted = Number(params.get('id')) || null
+  const listing = useQuery({ queryKey: ['schemas'], queryFn: schemasApi.list, enabled: wanted !== null })
+  const found = listing.data?.find(schema => schema.id === wanted)
+  return <div className="mx-auto max-w-7xl space-y-5">
+    <h1 className="text-2xl font-semibold">{wanted === null ? messages.schemas.title : messages.schemas.editTitle}</h1>
+    {listing.isError && <p role="alert">{errorMessage(listing.error)}</p>}
+    {wanted !== null && listing.isPending ? <p role="status">{messages.scans.loading}</p>
+      : <CheckEditor key={found?.id ?? 0} id={found?.id ?? null}
+        initial={found ?? { name: '', description: null, applies_when: {}, rules: [] }} />}
+  </div>
 }

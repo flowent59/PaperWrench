@@ -1,40 +1,15 @@
 {
-  "preview": "Preview rollback",
-  "confirm": "Create rollback Job",
-  "title": "Rollback review",
-  "description": "Restore only proven writes that still match their recorded result. A conflict blocks every candidate field of that document. Other documents can still be restored.",
-  "acknowledge": "I have reviewed the restorations, exclusions and conflicts.",
-  "none": "No eligible restoration. Unknown outcomes require manual review; unchanged operations have no write to undo.",
-  "uncertain": "Confirmation outcome is unknown. Check the original Job before proceeding.",
-  "original": "Original Job",
-  "linked": "Rollback Job",
-  "operation": "Original operation",
-  "scope": "Rollback scope",
-  "full": "All remaining documents",
-  "selected": "Selected documents",
-  "selectiveHelp": "Search and select up to 500 modified documents. Selection is kept across pages. The preview will recheck current values and permissions.",
-  "search": "Search title or document ID",
-  "filter": "Filter restoration state",
+  "selectiveHelp": "Tick up to 500 documents. Your choice is kept from page to page.",
+  "search": "Search a title",
+  "filter": "Show",
   "states": {
     "all": "All",
-    "available": "Available",
-    "restored": "Restored",
+    "available": "Can be undone",
+    "restored": "Already put back",
     "in_progress": "In progress",
-    "manual_review": "Manual review"
+    "manual_review": "To check by hand"
   },
-  "selectPage": "Select available on this page",
-  "clearSelection": "Clear selection",
-  "selectedCount": "Selected documents: {count}",
-  "before": "Before original job",
-  "current": "Current value",
-  "restored": "Restored value",
-  "history": "Rollback history",
-  "counts": {
-    "selected": "Selected",
-    "restored": "Restored",
-    "skipped": "Skipped",
-    "conflicted": "Conflicted"
-  },
-  "new": "Prepare another rollback",
-  "waitForPrevious": "Finish or resume the previous rollback before creating another."
+  "selectPage": "Tick the whole page",
+  "clearSelection": "Untick all",
+  "selectedCount": "Ticked documents: {count}"
 }

@@ -24,7 +24,7 @@ export function NotificationSettings() {
   const m = messages.notifications
   const state = useQuery({ queryKey: notificationsKey, queryFn: notificationsApi.read })
   return <section className="space-y-4 rounded-lg border p-4 md:col-span-2" aria-label={m.title}>
-    <h2 className="text-lg font-medium">{m.title}</h2>
+    <h2 className="text-lg font-semibold">{m.title}</h2>
     <p className="text-sm text-muted-foreground">{m.help}</p>
     {state.isError && <p role="alert" className="text-sm text-destructive">{errorMessage(state.error)}</p>}
     {state.data && !state.data.available && <p>{m.unavailable}</p>}
@@ -69,7 +69,7 @@ function Form({ saved }: { saved: NotificationState['settings'] }) {
   }}>
     <label className="block space-y-1">
       <span className="block">{m.kind}</span>
-      <select className="max-w-full rounded-md border bg-background p-2" value={choices.kind} disabled={busy}
+      <select className="w-full max-w-md rounded-md border bg-background p-2" value={choices.kind} disabled={busy}
         onChange={(event) => change({ kind: event.target.value as NotificationChoices['kind'] })}>
         <option value="json">{m.json}</option>
         <option value="ntfy">{m.ntfy}</option>

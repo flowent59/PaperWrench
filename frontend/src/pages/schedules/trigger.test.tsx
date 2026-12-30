@@ -1,13 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { schedulesApi } from '@/api/client'
 import type { RuleSchedule, ScheduleRecurrence } from '@/api/types'
 import { messages } from '@/i18n/messages'
+import { WhenChoice } from '@/pages/rules/when'
 
-import { ScheduleApproval } from './approval'
 import { recurrenceText } from './recurrence'
 import { TriggerAddress } from './trigger'
 
@@ -52,22 +52,29 @@ it('asks before breaking an address in use', async () => {
   expect(revoke).toHaveBeenCalledWith(4)
 })
 
-it.each([
-  ['hourly', m.minute, '15', { minute: 15 }],
-  ['monthly', m.monthday, '31', { monthday: 31 }],
-  ['trigger', null, '', {}],
-] as const)('approves a %s rule', async (frequency, label, value, expected) => {
-  vi.spyOn(schedulesApi, 'options').mockResolvedValue({ autonomous_available: false, triggers_available: true })
-  const approve = vi.fn().mockResolvedValue(undefined)
-  show(<ScheduleApproval disabled={false} approve={approve} />)
-  const user = userEvent.setup()
-  await screen.findByRole('option', { name: m.onCall })
-  await user.selectOptions(screen.getByLabelText(m.frequency), frequency)
-  if (label) await user.selectOptions(screen.getByLabelText(label), value)
-  expect(screen.queryByLabelText(m.time) !== null).toBe(frequency === 'monthly')
-  await user.click(screen.getByLabelText(m.consent))
-  await user.click(screen.getByRole('button', { name: m.enable }))
-  expect(approve).toHaveBeenCalledWith(expect.objectContaining({ frequency, ...expected }), false)
+describe('when an automation runs', () => {
+  const when = messages.automate
+  function choose(value: ScheduleRecurrence, triggers = true) {
+    const onChange = vi.fn()
+    show(<WhenChoice value={value} onChange={onChange} triggers={triggers} />)
+    return onChange
+  }
+
+  it('asks only what the chosen rhythm needs', () => {
+    const onChange = choose({ ...RECURRENCE, frequency: 'monthly' })
+    expect(screen.getByText(when.shortMonth)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(when.at), { target: { value: '07:30' } })
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ hour: 7, minute: 30, monthday: 31 }))
+    fireEvent.change(screen.getByLabelText(when.day), { target: { value: '5' } })
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ monthday: 5 }))
+    fireEvent.click(screen.getByRole('button', { name: when.frequencies.hourly }))
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ frequency: 'hourly' }))
+  })
+
+  it('offers the arrival of a document only where Paperless may call', () => {
+    choose({ ...RECURRENCE, frequency: 'daily' }, false)
+    expect(screen.queryByRole('button', { name: when.frequencies.trigger })).not.toBeInTheDocument()
+  })
 })
 
 it('says when a rule runs', () => {

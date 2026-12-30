@@ -101,8 +101,7 @@ export function Round({ status, candidates }: {
     return <p role="status">{fillIn(m.none, { examined: formatNumber(candidates.examined) })}</p>
   }
   if (preview) {
-    return <StagedReview copy={m} preview={preview} onApply={suggestionsApi.apply}
-      summary={fillIn(m.summary, { changed: formatNumber(preview.changed) })}
+    return <StagedReview title={m.previewTitle} back={m.discard} preview={preview} onApply={suggestionsApi.apply}
       onApplied={() => { retained.current = null }} onDiscard={() => { release(); setPreview(null) }} />
   }
   const running = current !== null
@@ -115,7 +114,7 @@ export function Round({ status, candidates }: {
       <ul className="space-y-2">{items.map(item => <li key={item.document_id} className="rounded-md border p-3 text-sm">
         <details>
           <summary className="cursor-pointer break-words">
-            {fillIn(m.showText, { title: `${item.title ?? ''} (#${item.document_id})` })}</summary>
+            {fillIn(m.showText, { title: item.title ?? '' })}</summary>
           <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded bg-muted p-2"
             tabIndex={0}>{item.text}</pre>
         </details>

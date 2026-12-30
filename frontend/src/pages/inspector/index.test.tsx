@@ -252,11 +252,11 @@ describe('Inspector', () => {
     await user.click(screen.getByRole('button', { name: 'Edit Title' }))
     await user.type(screen.getByRole('textbox', { name: 'Title' }), ' new')
     await user.click(screen.getByRole('button', { name: m.save }))
-    await user.click(await within(timeline).findByRole('button', { name: 'Restore Title, Job #12' }))
+    await user.click(await within(timeline).findByRole('button', { name: 'Undo the change of Title' }))
     expect(within(timeline).getByText(m.history.restoreScope)).toBeInTheDocument()
     // Nothing to choose, and nothing sent before the preview is asked for.
     expect(within(timeline).queryByRole('radio')).not.toBeInTheDocument()
-    await user.click(within(timeline).getByRole('button', { name: messages.rollback.preview }))
+    await user.click(within(timeline).getByRole('button', { name: m.history.restore }))
     const call = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/jobs/12/rollback-preview'))
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({ document_ids: [1] })
   })

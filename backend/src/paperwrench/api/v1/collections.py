@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 from fastapi import APIRouter
@@ -31,7 +32,9 @@ from paperwrench.db.models import CollectionKind
 from paperwrench.db.session import get_db
 from paperwrench.errors import ErrorCode
 from paperwrench.errors import PaperWrenchError
+from paperwrench.filters import FilterNotCompilable
 from paperwrench.filters import FilterSet
+from paperwrench.filters import FilterValidationError
 from paperwrench.filters import build_catalog
 from paperwrench.filters import validate_and_compile
 from paperwrench.paperless import MetadataRegistry
@@ -39,6 +42,9 @@ from paperwrench.paperless import PaperlessClient
 from paperwrench.scans.service import read_visible
 
 router = APIRouter(prefix="/collections", tags=["collections"])
+
+#: Documents read when a fixed list is made from a search.
+MAX_SNAPSHOT = 5000
 
 
 class CollectionInput(BaseModel):
@@ -56,6 +62,8 @@ class CollectionInput(BaseModel):
 
 
 class CollectionCreate(CollectionInput):
+    """With ``filters``, a static collection keeps the documents that match today."""
+
     kind: CollectionKind = CollectionKind.STATIC
     document_ids: list[int] = Field(default_factory=list, max_length=500)
     filters: FilterSet | None = None
@@ -66,8 +74,8 @@ class CollectionCreate(CollectionInput):
             raise ValueError("A dynamic collection requires filters.")
         if self.kind is CollectionKind.DYNAMIC and self.document_ids:
             raise ValueError("A dynamic collection cannot contain stored document IDs.")
-        if self.kind is CollectionKind.STATIC and self.filters is not None:
-            raise ValueError("A static collection cannot contain filters.")
+        if self.kind is CollectionKind.STATIC and self.filters is not None and self.document_ids:
+            raise ValueError("Give either document IDs or filters, not both.")
         return self
 
 
@@ -98,7 +106,8 @@ class CollectionView(CollectionInput):
     id: int
     kind: CollectionKind
     filters: FilterSet | None
-    member_count: int
+    #: ``None`` when the search can no longer run, for example after a field was deleted.
+    member_count: int | None
     created_at: str
     updated_at: str
 
@@ -144,6 +153,7 @@ async def _view(
     db: Session, row: Collection, client: PaperlessClient, registry: MetadataRegistry
 ) -> CollectionView:
     filters = _filters(row) if row.kind == CollectionKind.DYNAMIC else None
+    count: int | None
     if filters is None:
         count = db.scalar(
             select(func.count()).select_from(CollectionDocument).where(
@@ -151,7 +161,12 @@ async def _view(
             )
         ) or 0
     else:
-        count = await client.count_documents(params=await _filter_params(filters, registry))
+        try:
+            params = await _filter_params(filters, registry)
+        except (FilterValidationError, FilterNotCompilable):
+            count = None
+        else:
+            count = await client.count_documents(params=params)
     return CollectionView(
         id=row.id,
         name=row.name,
@@ -183,6 +198,19 @@ async def _check_visible(ids: list[int], client: PaperlessClient) -> None:
             status_code=422,
             code=ErrorCode.VALIDATION_ERROR,
         )
+
+
+async def _matching_ids(params: dict[str, Any], client: PaperlessClient) -> list[int]:
+    ids: dict[int, None] = {}
+    async for document in client.iter_documents(params=params):
+        ids[document.id] = None
+        if len(ids) > MAX_SNAPSHOT:
+            raise PaperWrenchError(
+                f"A fixed list holds at most {MAX_SNAPSHOT} documents.",
+                status_code=422,
+                code=ErrorCode.VALIDATION_ERROR,
+            )
+    return list(ids)
 
 
 async def _dynamic_page(
@@ -221,7 +249,13 @@ async def list_collections(
     rows = db.scalars(
         select(Collection).where(Collection.owner_id == owner_id).order_by(Collection.name)
     ).all()
-    return [await _view(db, row, client, registry) for row in rows]
+    gate = asyncio.Semaphore(4)
+
+    async def read(row: Collection) -> CollectionView:
+        async with gate:
+            return await _view(db, row, client, registry)
+
+    return list(await asyncio.gather(*(read(row) for row in rows)))
 
 
 @router.post("/preview", response_model=MemberPage)
@@ -243,7 +277,9 @@ async def create_collection(
     owner_id: int = Depends(get_owner_id),
 ) -> CollectionView:
     ids = MemberIds(document_ids=data.document_ids).document_ids if data.document_ids else []
-    if data.kind is CollectionKind.STATIC:
+    if data.kind is CollectionKind.STATIC and data.filters is not None:
+        ids = await _matching_ids(await _filter_params(data.filters, registry), client)
+    elif data.kind is CollectionKind.STATIC:
         await _check_visible(ids, client)
     else:
         assert data.filters is not None
@@ -253,7 +289,8 @@ async def create_collection(
         description=data.description,
         kind=data.kind,
         owner_id=owner_id,
-        filterset_json=data.filters.model_dump_json() if data.filters is not None else None,
+        filterset_json=data.filters.model_dump_json()
+        if data.filters is not None and data.kind is CollectionKind.DYNAMIC else None,
     )
     db.add(row)
     try:

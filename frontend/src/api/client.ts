@@ -40,9 +40,7 @@ import type {
   PreviewPage,
   DocumentSchema,
   SchemaDefinition,
-  SchemaEvaluationPage,
   ExplicitIdsPage,
-  QualityPage,
   CollectionDefinition,
   CollectionView,
   CollectionMemberPage,
@@ -278,6 +276,7 @@ export const documentsApi = {
     method: 'POST', body: JSON.stringify({ document_ids: documentIds }),
   }),
   detail: (id: number) => apiFetch<DocumentDetail>(`/documents/${id}`),
+  text: (id: number) => apiFetch<{ document_id: number; title: string; text: string }>(`/documents/${id}/text`),
   fileUrl: (id: number, kind: 'thumb' | 'preview') => `${API_PREFIX}/documents/${id}/${kind}`,
   file: async (id: number, signal: AbortSignal) =>
     (await apiRequest(`/documents/${id}/preview`, { signal, headers: { Accept: '*/*' } })).blob(),
@@ -306,8 +305,6 @@ export const documentsApi = {
 }
 
 export const qualityApi = {
-  page: (schemaId: number, page: number) =>
-    apiFetch<QualityPage>(`/quality/schemas/${schemaId}?page=${page}&page_size=25`),
   startScan: (schemaId: number) =>
     apiFetch<Scan>(`/quality/schemas/${schemaId}/scans`, { method: 'POST' }),
   findings: (scanId: string, ruleIndex: number, page: number) => apiFetch<ScanFindingPage>(
@@ -396,7 +393,7 @@ export const filtersApi = {
 
 export const collectionsApi = {
   list: () => apiFetch<CollectionView[]>('/collections'),
-  create: (data: import('./types').StaticCollectionCreate | import('./types').DynamicCollectionCreate) =>
+  create: (data: import('./types').StaticCollectionCreate | import('./types').FilteredCollectionCreate) =>
     apiFetch<CollectionView>('/collections', { method: 'POST', body: JSON.stringify(data) }),
   update: (id: number, data: CollectionDefinition & { filters?: FilterSet }) =>
     apiFetch<CollectionView>(`/collections/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
@@ -405,8 +402,8 @@ export const collectionsApi = {
       method: 'POST', body: JSON.stringify({ filters, page, page_size: 25 }),
     }),
   remove: (id: number) => apiFetch<void>(`/collections/${id}`, { method: 'DELETE' }),
-  members: (id: number, page: number) =>
-    apiFetch<CollectionMemberPage>(`/collections/${id}/documents?page=${page}&page_size=25`),
+  members: (id: number, page: number, pageSize = 25) =>
+    apiFetch<CollectionMemberPage>(`/collections/${id}/documents?page=${page}&page_size=${pageSize}`),
   add: (id: number, document_ids: number[]) =>
     apiFetch<CollectionView>(`/collections/${id}/documents`, {
       method: 'POST', body: JSON.stringify({ document_ids }),
@@ -435,8 +432,6 @@ export const schemasApi = {
     method: 'PUT', body: JSON.stringify(schema),
   }),
   remove: (id: number) => apiFetch<void>(`/schemas/${id}`, { method: 'DELETE' }),
-  evaluate: (id: number, page: number) =>
-    apiFetch<SchemaEvaluationPage>(`/schemas/${id}/evaluate?page=${page}&page_size=25`),
 }
 
 // Reference metadata (tags/correspondents/document types/custom field
@@ -617,21 +612,6 @@ export const schedulesApi = {
   acknowledge: (id: number) => apiFetch<import('./types').RuleSchedule>(`/schedules/${id}/acknowledge`, { method: 'POST' }),
   runs: (id: number, before?: number) => apiFetch<import('./types').ScheduleRun[]>(
     `/schedules/${id}/runs${before ? `?before=${before}` : ''}`),
-}
-
-export const filterLibraryApi = {
-  list: () => apiFetch<import('./types').FilterLibraryEntry[]>('/filter-library'),
-  criteria: (id: number, signal: AbortSignal) =>
-    apiFetch<import('./types').FilterLibraryInput['definition']>(`/filter-library/${id}/criteria`, { signal }),
-  create: (data: import('./types').FilterLibraryInput) =>
-    apiFetch<import('./types').FilterLibraryEntry>('/filter-library', {
-      method: 'POST', body: JSON.stringify(data),
-    }),
-  update: (id: number, data: import('./types').FilterLibraryInput) =>
-    apiFetch<import('./types').FilterLibraryEntry>(`/filter-library/${id}`, {
-      method: 'PUT', body: JSON.stringify(data),
-    }),
-  remove: (id: number) => apiFetch<void>(`/filter-library/${id}`, { method: 'DELETE' }),
 }
 
 export const extractionApi = {

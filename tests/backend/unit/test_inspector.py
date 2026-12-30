@@ -316,6 +316,16 @@ def test_revision_distinguishes_false_zero_null_and_absence() -> None:
 
 
 @respx.mock
+def test_text_of_one_document(client: TestClient) -> None:
+    respx.get(f"{BASE}").mock(return_value=httpx.Response(200, json={
+        "id": 100, "title": "Invoice", "content": "Total 12,00", "tags": [], "custom_fields": [],
+    }))
+    response = client.get(f"{PATH}/text")
+    assert response.json() == {"document_id": 100, "title": "Invoice", "text": "Total 12,00"}
+    assert response.headers["cache-control"] == "no-store"
+
+
+@respx.mock
 @pytest.mark.parametrize("kind", ["thumb", "preview"])
 def test_files_are_read_with_the_users_rights_and_never_cached(
     client: TestClient, kind: str

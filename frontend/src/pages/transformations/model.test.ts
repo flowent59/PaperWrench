@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { CustomFieldDefinition } from '@/api/types'
 
-import { dateExample, emptyOperation, placeholders, serializeOperation, serializeTransformation } from './model'
+import { dateExample, draftOf, emptyOperation, placeholders, serializeOperation, type OperationDraft } from './model'
 
 const fields: CustomFieldDefinition[] = [
   { id: 7, name: 'Période concernée', data_type: 'string', extra_data: {} },
@@ -47,16 +47,25 @@ describe('M6 authoring serialization', () => {
       .toMatchObject({ value: 'opaque' })
   })
 
-  it('distinguishes target source and clear state', () => {
-    const clear = { ...emptyOperation('custom_field:7'), operation: 'clear' as const, clearState: 'null' as const }
-    const filters = { root: { kind: 'group' as const, operator: 'and' as const, children: [] } }
-    expect(serializeTransformation('ids', '1, 2', null, filters, [clear], fields)).toMatchObject({
-      targets: { source: 'ids', document_ids: [1, 2] },
-      operations: [{ state: 'null' }],
-    })
-    expect(serializeTransformation('dataset', '', { mode: 'title', text: 'été' }, filters, [clear], fields))
-      .toMatchObject({ targets: { source: 'dataset', query: { search: { text: 'été' }, filters } } })
-    expect(() => serializeTransformation('ids', '0', null, filters, [clear], fields)).toThrow()
+  it('reopens every kind of change as it was written', () => {
+    const drafts: OperationDraft[] = [
+      { ...emptyOperation(), value: 'Invoice' },
+      { ...emptyOperation('core:document_type'), value: '4' },
+      { ...emptyOperation('core:tags'), value: '3,5' },
+      { ...emptyOperation('custom_field:7'), operation: 'fill', value: 'x', when: ['absent'] },
+      { ...emptyOperation('custom_field:7'), operation: 'clear', clearState: 'null' },
+      { ...emptyOperation(), operation: 'replace', find: 'a', replacement: 'b' },
+      { ...emptyOperation(), operation: 'normalize', normalize: 'upper' },
+      { ...emptyOperation('custom_field:7'), operation: 'copy', copySource: 'core:title', when: ['absent'] },
+      { ...emptyOperation('core:tags'), operation: 'tags_delta', addTags: [3], removeTags: [4] },
+      { ...emptyOperation(), operation: 'template', template: '{day} {who}',
+        bindings: { day: 'core:created', who: 'core:correspondent' },
+        options: { day: { dateFormat: 'YYYY' }, who: { dateFormat: 'YYYY-MM-DD', fallback: 'nobody' } } },
+    ]
+    for (const draft of drafts) {
+      const operation = serializeOperation(draft, fields)
+      expect(serializeOperation(draftOf(operation as Parameters<typeof draftOf>[0]), fields)).toEqual(operation)
+    }
   })
 
   it('rejects unknown bindings and invalid integer input before request', () => {

@@ -1,190 +1,205 @@
-import { useState } from 'react'
+/** What was changed, in sentences, each with its way back. */
+
 import { useQuery } from '@tanstack/react-query'
+import * as React from 'react'
 import { Link, useParams } from 'react-router'
 
 import { jobsApi } from '@/api/client'
-import type { HistoryPage, JobScope, JobState, OperationView, TargetStatus } from '@/api/types'
-import { Button } from '@/components/ui/button'
-import { messages } from '@/i18n/messages'
-import { formatDateTime, formatNumber } from '@/i18n/format'
+import { useCustomFields } from '@/api/queries'
+import type { CustomFieldDefinition, JobScope, JobState, JobView } from '@/api/types'
+import { JobOutcome, JobProgress, RetryJob, UndoJob } from '@/components/change/follow'
+import { plainValue } from '@/components/change/rows'
+import { useFieldOptions, type FieldOptions } from '@/components/scans/fields'
+import { Pager } from '@/components/scans/pager'
+import { inputClass } from '@/components/scans/styles'
+import { keyLabel } from '@/components/scans/values'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Choice } from '@/components/ui/choice'
 import { errorMessage, issueMessage } from '@/i18n/errors'
-import { valueText } from '@/pages/transformations/value'
+import { fillIn, formatDateTime, labelled } from '@/i18n/format'
+import { messages } from '@/i18n/messages'
+import { describeOperations } from '@/pages/modify/model'
 
 import { JobControls } from './controls'
-import { RetryReview } from './retry'
-import { RollbackReview } from './rollback'
+import { UndoSome } from './rollback'
 import { isFinished, isMoving, jobTitle } from './status'
 
-const m = messages.jobs
-const SCOPES: readonly JobScope[] = ['bulk', 'edits', 'all']
-const STATES: readonly JobState[] = ['all', 'active', 'finished']
+const VIEWS: Record<keyof typeof messages.jobs.views, [JobScope, JobState]> = {
+  all: ['all', 'all'], active: ['all', 'active'], bulk: ['bulk', 'all'], edits: ['edits', 'all'],
+}
+const LINK = 'text-primary underline focus-ring'
 
-function Pagination({ data, page, setPage, busy, labelPrefix }: {
-  data: Pick<HistoryPage<unknown>, 'page_count'> | undefined; page: number; setPage: (page: number) => void;
-  busy: boolean; labelPrefix?: string
+/** What the change did, said as it was asked. */
+export function jobSentence(job: JobView, options: FieldOptions, fields: CustomFieldDefinition[]): string {
+  const named = job.rule_name ?? (job.rule_id == null ? null : job.title)
+  if (named) return named
+  if (job.type !== 'transform' || !['ids', 'dataset'].includes(job.source_kind ?? '') || job.operations.length === 0) {
+    return jobTitle(job)
+  }
+  const text = describeOperations(job.operations, options, fields)
+  return text.charAt(0).toLocaleUpperCase() + text.slice(1)
+}
+
+export const canUndo = (job: JobView) =>
+  job.type !== 'rollback' && job.rollback_job_id === null && isFinished(job.status) && (job.counts.succeeded ?? 0) > 0
+
+export function JobEntry({ job, options, fields }: {
+  job: JobView; options: FieldOptions; fields: CustomFieldDefinition[]
 }) {
-  return <div className="flex items-center gap-3">
-    <Button variant="outline" aria-label={labelPrefix ? `${labelPrefix}: ${m.previous}` : undefined}
-      disabled={busy || page <= 1} onClick={() => setPage(page - 1)}>{m.previous}</Button>
-    <span>{m.page} {page} / {Math.max(data?.page_count ?? 1, 1)}</span>
-    <Button variant="outline" aria-label={labelPrefix ? `${labelPrefix}: ${m.next}` : undefined}
-      disabled={busy || page >= (data?.page_count ?? 1)}
-      onClick={() => setPage(page + 1)}>{m.next}</Button>
-  </div>
+  const m = messages.jobs
+  const title = jobSentence(job, options, fields)
+  return <li className="space-y-3 px-4 py-4">
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0 flex-1 basis-72 space-y-1">
+        <p className="break-words font-semibold">{title}</p>
+        <p className="text-sm text-muted-foreground">{formatDateTime(job.created_at)}
+          {job.schedule_id !== null && `, ${m.automatic.toLocaleLowerCase()}`}</p>
+        {isFinished(job.status) ? <JobOutcome job={job} /> : <JobProgress job={job} />}
+        {job.rollback_job_id !== null && <p className="text-sm">{m.undone}</p>}
+      </div>
+      <Link className={buttonVariants({ variant: 'ghost', size: 'sm' })} to={`/jobs/${job.id}`}
+        aria-label={fillIn(m.detailLabel, { title })}>{m.seeDetail}</Link>
+    </div>
+    {canUndo(job) && <UndoJob jobId={job.id} />}
+  </li>
 }
 
 export function JobsPage() {
-  const [page, setPage] = useState(1)
-  const [scope, setScope] = useState<JobScope>('bulk')
-  const [state, setState] = useState<JobState>('all')
+  const m = messages.jobs
+  const [page, setPage] = React.useState(1)
+  const [view, setView] = React.useState<keyof typeof VIEWS>('all')
+  const [scope, state] = VIEWS[view]
+  const options = useFieldOptions()
+  const fields = useCustomFields().data ?? []
   const query = useQuery({ queryKey: ['jobs', scope, state, page], queryFn: () => jobsApi.list(page, scope, state),
-    refetchInterval: 3000 })
-  return <section className="space-y-5">
-    <h1 className="text-2xl font-semibold">{m.title}</h1>
-    <div className="flex flex-wrap gap-4">
-    <label className="block text-sm">{m.status}<select className="ml-3 rounded border p-2" value={state}
-      onChange={(event) => { setState(event.target.value as JobState); setPage(1) }}>
-      {STATES.map((item) => <option key={item} value={item}>{m.stateFilter[item]}</option>)}
-    </select></label>
-    <label className="block text-sm">{m.scope}<select className="ml-3 rounded border p-2" value={scope}
-      onChange={(event) => { setScope(event.target.value as JobScope); setPage(1) }}>
-      {SCOPES.map((item) => <option key={item} value={item}>{m.scopes[item]}</option>)}
-    </select></label>
+    refetchInterval: 3000, placeholderData: previous => previous })
+  return <div className="mx-auto max-w-6xl space-y-6">
+    <div className="space-y-1">
+      <h1 className="text-2xl font-semibold">{m.title}</h1>
+      <p className="text-sm text-muted-foreground">{m.subtitle}</p>
     </div>
-    {query.isLoading && <p role="status">{m.loading}</p>}
+    <div className="flex flex-wrap gap-2" role="group" aria-label={m.show}>
+      {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map(item => <Choice key={item} active={item === view}
+        onClick={() => { setView(item); setPage(1) }}>{m.views[item]}</Choice>)}</div>
+    {query.isPending && <p role="status">{messages.scans.loading}</p>}
     {query.error && <p role="alert">{errorMessage(query.error)}</p>}
     {query.data?.items.length === 0 && <p>{m.empty}</p>}
-    <div className="overflow-x-auto"><table className="w-full text-left text-sm">
-      <thead><tr>{[m.detail, m.status, m.progress, m.created].map((label) =>
-        <th className="p-3" key={label}>{label}</th>)}</tr></thead>
-      <tbody>{query.data?.items.map((job) => <tr key={job.id} className="border-t">
-        <td className="p-3"><Link className="text-primary underline" to={`/jobs/${job.id}`}>{jobTitle(job)} #{job.id}</Link></td>
-        <td className="p-3">{m.statuses[job.status]}</td>
-        <td className="p-3">{formatNumber(job.processed)} / {formatNumber(job.total)}</td>
-        <td className="p-3">{formatDateTime(job.created_at)}</td>
-      </tr>)}</tbody>
-    </table></div>
-    <Pagination data={query.data} page={page} setPage={setPage} busy={query.isFetching} />
-  </section>
+    {(query.data?.items.length ?? 0) > 0 && <ul className="divide-y rounded-lg border bg-card shadow-sm">
+      {query.data?.items.map(job => <JobEntry key={job.id} job={job} options={options} fields={fields} />)}</ul>}
+    <Pager page={page} pages={query.data?.page_count ?? 1} onChange={setPage} />
+  </div>
 }
 
-function OperationDetails({ jobId, documentId, polling, revision }: { jobId: number; documentId: number; polling: boolean; revision: string }) {
-  const [page, setPage] = useState(1)
-  const query = useQuery({ queryKey: ['job-operations', jobId, documentId, page, revision],
-    queryFn: () => jobsApi.operations(jobId, documentId, page), refetchInterval: polling ? 2000 : false })
-  return <section className="space-y-3 rounded border p-4" aria-label={m.operations}>
-    <h2 className="font-semibold">{m.operations} · #{documentId}</h2>
-    {query.error && <p role="alert">{errorMessage(query.error)}</p>}
-    {query.isLoading && <p role="status">{m.loading}</p>}
-    {query.data?.items.map((operation: OperationView) => <article className="space-y-2 border-t pt-3" key={operation.id}>
-      <h3 className="font-medium">{operation.field_key} · {m.operationStatuses[
-        operation.status as keyof typeof m.operationStatuses
-      ] ?? operation.status}</h3>
-      {operation.rollback_of_operation_id != null && <p>{messages.rollback.operation} #{operation.rollback_of_operation_id}</p>}
-      <dl className="grid gap-3 sm:grid-cols-3">{(['before', 'intended', 'written'] as const).map((key) =>
-        <div key={key}><dt className="text-muted-foreground">{m[key]}</dt>
-          <dd className="whitespace-pre-wrap break-words">{valueText(operation[key])}</dd></div>)}</dl>
-      <p className="text-sm text-muted-foreground">{operation.rollback_candidate ? m.provenance : m.noProvenance}</p>
+function DocumentChanges({ job, documentId, options, fields }: {
+  job: JobView; documentId: number; options: FieldOptions; fields: CustomFieldDefinition[]
+}) {
+  const [page, setPage] = React.useState(1)
+  const query = useQuery({ queryKey: ['job-operations', job.id, documentId, page, job.status, job.processed],
+    queryFn: () => jobsApi.operations(job.id, documentId, page), refetchInterval: isMoving(job.status) ? 2000 : false })
+  if (query.error) return <p role="alert">{errorMessage(query.error)}</p>
+  return <div className="space-y-2 rounded-md bg-muted/60 p-3">
+    {query.data?.items.map(operation => <div key={operation.id}>
+      <p className="break-words"><span className="text-muted-foreground">{labelled(keyLabel(operation.field_key, fields))}</span>
+        {/* Left aside before anything was worked out: there is no new value to show. */}
+        {(operation.written ?? operation.intended) === null ? messages.jobs.operationStatuses[operation.status as keyof typeof messages.jobs.operationStatuses] : <>
+          <del className="text-muted-foreground">{plainValue(operation.field_key, operation.before, options)}</del>{' '}
+          <span aria-hidden="true">→ </span><ins className="font-semibold no-underline">
+            {plainValue(operation.field_key, operation.written ?? operation.intended, options)}</ins></>}</p>
       {operation.error && <p role="alert">{issueMessage(operation.error, operation.http_status)}</p>}
-    </article>)}
-    <Pagination data={query.data} page={page} setPage={setPage} busy={query.isFetching} />
+    </div>)}
+    <p><Link className={LINK} to={`/documents/${documentId}`}>{messages.jobs.openDocument}</Link></p>
+    <Pager page={page} pages={query.data?.page_count ?? 1} onChange={setPage} />
+  </div>
+}
+
+function Documents({ job, options, fields }: { job: JobView; options: FieldOptions; fields: CustomFieldDefinition[] }) {
+  const m = messages.jobs
+  const [page, setPage] = React.useState(1)
+  const [status, setStatus] = React.useState('')
+  const [open, setOpen] = React.useState<number | null>(null)
+  const targets = useQuery({ queryKey: ['job-targets', job.id, page, status, job.status, job.processed],
+    queryFn: () => jobsApi.targets(job.id, page, status), placeholderData: previous => previous,
+    refetchInterval: isMoving(job.status) ? 2000 : false })
+  return <section aria-label={m.documents} className="space-y-3 text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h2 className="text-lg font-semibold">{m.documents}</h2>
+      <select aria-label={m.show} className={inputClass} value={status}
+        onChange={event => { setStatus(event.target.value); setPage(1); setOpen(null) }}>
+        <option value="">{m.allOutcomes}</option>
+        {Object.entries(m.outcomes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      </select>
+    </div>
+    {targets.error && <p role="alert">{errorMessage(targets.error)}</p>}
+    <ul className="divide-y rounded-lg border bg-card">{targets.data?.items.map(target => <li key={target.document_id} className="space-y-3 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-60">
+          <p className="break-words font-medium">{target.title ?? messages.scans.unavailable}</p>
+          <p className="text-muted-foreground">{m.outcomes[target.status]}</p>
+          {target.error && <p>{issueMessage(target.error, target.http_status)}</p>}
+          {Object.entries(target.excluded_operations ?? {}).map(([field, reason]) =>
+            <p key={field}>{labelled(keyLabel(field, fields), issueMessage(reason))}</p>)}
+        </div>
+        <Button size="sm" variant="outline" aria-expanded={open === target.document_id}
+          aria-label={fillIn(m.seeChangeLabel, { title: target.title ?? '' })}
+          onClick={() => setOpen(open === target.document_id ? null : target.document_id)}>{m.seeChange}</Button>
+      </div>
+      {open === target.document_id && <DocumentChanges job={job} documentId={target.document_id} options={options} fields={fields} />}
+    </li>)}</ul>
+    <Pager page={page} pages={targets.data?.page_count ?? 1} onChange={next => { setPage(next); setOpen(null) }} />
   </section>
 }
 
 export function JobPage() {
   const { jobId: rawId } = useParams()
   const jobId = Number(rawId)
-  const [page, setPage] = useState(1)
-  const [status, setStatus] = useState('')
-  const [rollbackPage, setRollbackPage] = useState(1)
-  const [documentId, setDocumentId] = useState<number | null>(null)
+  const m = messages.jobs
+  const options = useFieldOptions()
+  const fields = useCustomFields().data ?? []
+  const [choosing, setChoosing] = React.useState(false)
   const query = useQuery({ queryKey: ['job', jobId], queryFn: () => jobsApi.detail(jobId),
-    refetchInterval: (query) => isMoving(query.state.data?.status) ? 2000 : false })
+    refetchInterval: current => isMoving(current.state.data?.status) ? 2000 : false })
   const job = query.data
-  const targets = useQuery({ queryKey: ['job-targets', jobId, page, status, job?.status, job?.processed],
-    queryFn: () => jobsApi.targets(jobId, page, status), enabled: !!job,
-    refetchInterval: isMoving(job?.status) ? 2000 : false })
-  const rollbacks = useQuery({ queryKey: ['job-rollbacks', jobId, rollbackPage],
-    queryFn: () => jobsApi.rollbacks(jobId, rollbackPage),
-    enabled: job !== undefined && job.type !== 'rollback', refetchInterval: 3000 })
+  const rollbacks = useQuery({ queryKey: ['job-rollbacks', jobId, 1], queryFn: () => jobsApi.rollbacks(jobId, 1),
+    enabled: job !== undefined && job.type !== 'rollback' })
+  const refresh = async () => { await Promise.all([query.refetch(), rollbacks.refetch()]) }
+  const restored = (rollbacks.data?.items ?? []).reduce((sum, item) => sum + (item.counts.succeeded ?? 0), 0)
+  const undoable = job !== undefined && job.type !== 'rollback' && isFinished(job.status)
+    && (job.counts.succeeded ?? 0) > restored && !rollbacks.data?.items.some(item => !isFinished(item.status))
 
-  async function refresh() {
-    await query.refetch()
-    await targets.refetch()
-  }
-
-  return <section className="space-y-5">
-    <Link className="text-primary underline" to="/jobs">{m.title}</Link>
-    <h1 className="text-2xl font-semibold">{m.detail} #{jobId}</h1>
-    {query.isLoading && <p role="status">{m.loading}</p>}
+  return <div className="mx-auto max-w-6xl space-y-6">
+    <p><Link className={LINK} to="/jobs">{fillIn(messages.nav.back, { name: m.title })}</Link></p>
+    {query.isLoading && <p role="status">{messages.scans.loading}</p>}
     {query.error && <p role="alert">{errorMessage(query.error)}</p>}
     {job && <>
-      <p>{jobTitle(job)}</p>
-      <p className="font-medium">{m.statuses[job.status]} · {formatNumber(job.processed)} / {formatNumber(job.total)}</p>
-      <progress className="h-3 w-full" aria-label={m.progress} value={job.processed} max={Math.max(1, job.total)} />
-      <dl className="flex flex-wrap gap-5">{Object.entries(job.counts).map(([status, count]) =>
-        <div key={status}><dt className="text-sm text-muted-foreground">{m.outcomes[status as TargetStatus]}</dt>
-          <dd className="text-xl">{formatNumber(count)}</dd></div>)}</dl>
-      <dl className="flex flex-wrap gap-5 text-sm">{(['created', 'started', 'finished'] as const).map((key) =>
-        <div key={key}><dt>{m[key]}</dt><dd>{job[`${key}_at`] ? formatDateTime(job[`${key}_at`]!) : '—'}</dd></div>)}</dl>
-      <JobControls job={job} refresh={refresh} />
-      {job.schedule_id !== null && <Link className="block text-primary underline" to="/schedules">{m.openSchedules}</Link>}
-      {job.counts.ambiguous > 0 && <p role="alert" className="rounded border border-amber-500 p-3">{m.ambiguous}</p>}
-      {job.retry_of_job_id != null && <Link className="block text-primary underline" to={`/jobs/${job.retry_of_job_id}`}>{messages.retry.original} #{job.retry_of_job_id}</Link>}
-      {job.retry_job_id != null && <Link className="block text-primary underline" to={`/jobs/${job.retry_job_id}`}>{messages.retry.linked} #{job.retry_job_id}</Link>}
-      {!!job.retryable && <RetryReview key={`retry-${job.id}`} job={job} refresh={refresh}
-        showUncertain={() => { setStatus('ambiguous'); setPage(1); setDocumentId(null) }} />}
-      {job.rollback_of_job_id != null && <Link className="text-primary underline" to={`/jobs/${job.rollback_of_job_id}`}>{messages.rollback.original} #{job.rollback_of_job_id}</Link>}
-      {job.rollback_job_id != null && <Link className="text-primary underline" to={`/jobs/${job.rollback_job_id}`}>{messages.rollback.linked} #{job.rollback_job_id}</Link>}
-      {job.rollback_counts && <dl className="flex flex-wrap gap-5">{Object.entries(job.rollback_counts).map(([key, count]) =>
-        <div key={key}><dt>{messages.rollback.counts[key as keyof typeof messages.rollback.counts]}</dt>
-          <dd>{formatNumber(count)}</dd></div>)}</dl>}
-      {job.type !== 'rollback' && <section className="space-y-2" aria-label={messages.rollback.history}>
-        <h2 className="font-semibold">{messages.rollback.history}</h2>
-        {rollbacks.error && <p role="alert">{errorMessage(rollbacks.error)}</p>}
-        <ol className="space-y-2">{rollbacks.data?.items.map(item => <li key={item.id}>
-          <Link className="text-primary underline" to={`/jobs/${item.id}`}>
-            {messages.rollback.linked} #{item.id}</Link> · {m.statuses[item.status]}
-          {item.rollback_counts && <span> · {messages.rollback.counts.selected}: {formatNumber(item.rollback_counts.selected)}
-            {' · '}{messages.rollback.counts.restored}: {formatNumber(item.rollback_counts.restored)}
-            {' · '}{messages.rollback.counts.skipped}: {formatNumber(item.rollback_counts.skipped)}
-            {' · '}{messages.rollback.counts.conflicted}: {formatNumber(item.rollback_counts.conflicted)}</span>}
-        </li>)}</ol>
-        <Pagination data={rollbacks.data} page={rollbackPage} setPage={setRollbackPage}
-          busy={rollbacks.isFetching} labelPrefix={messages.rollback.history} />
-      </section>}
-      {job.type !== 'rollback' && isFinished(job.status) &&
-        <RollbackReview key={job.id} jobId={job.id} blocked={rollbacks.data?.items.some(item =>
-          !isFinished(item.status)) ?? false} />}
-      {job.type === 'edit' && <p>{m.editSource}</p>}
-      {job.source_kind === 'csv' && <p>{m.csvSource}</p>}
-      {job.source_kind === 'ai' && <p>{m.aiSource}</p>}
-      {job.type !== 'edit' && job.source_kind !== 'csv' && job.source_kind !== 'ai' && <>
-      <details><summary>{m.transformation}</summary>
-        <pre className="overflow-x-auto rounded bg-muted p-3 text-xs">{JSON.stringify(job.operations, null, 2)}</pre></details>
-      <details><summary>{m.source}</summary>{job.source_kind === 'ids' ? <p>{m.explicit}</p>
-        : <pre className="overflow-x-auto rounded bg-muted p-3 text-xs">{JSON.stringify(job.dataset_query, null, 2)}</pre>}</details>
-      </>}
-      <h2 className="font-semibold">{m.targets}</h2>
-      <label>{m.show}<select className="ml-3 rounded border p-2" value={status}
-        onChange={(event) => { setStatus(event.target.value); setPage(1); setDocumentId(null) }}>
-        <option value="">{m.all}</option>
-        {Object.entries(m.outcomes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-      </select></label>
-      {targets.error && <p role="alert">{errorMessage(targets.error)}</p>}
-      <div className="overflow-x-auto"><table className="w-full text-left text-sm"><tbody>
-        {targets.data?.items.map((target) => <tr className="border-t" key={target.document_id}>
-          <td className="p-3">{target.title} (#{target.document_id})</td>
-          <td className="p-3">{m.outcomes[target.status]}{target.error && <p>{issueMessage(target.error, target.http_status)}</p>}
-            {Object.entries(target.excluded_operations ?? {}).map(([field, reason]) => <p key={field}>{field}: {issueMessage(reason)}</p>)}
-          </td>
-          <td className="p-3"><Button variant="outline" onClick={() => setDocumentId(target.document_id)}>{m.inspect}</Button></td>
-        </tr>)}
-      </tbody></table></div>
-      <Pagination data={targets.data} page={page} setPage={setPage} busy={targets.isFetching} />
-      {documentId !== null && <OperationDetails key={documentId} jobId={jobId} documentId={documentId}
-        polling={isMoving(job.status)} revision={`${job.status}:${job.processed}`} />}
-      <p className="text-sm text-muted-foreground">{m.noRollback}</p>
+      <div className="space-y-1">
+        <h1 className="break-words text-2xl font-semibold">{jobSentence(job, options, fields)}</h1>
+        <p className="text-sm text-muted-foreground">{formatDateTime(job.created_at)}
+          {job.schedule_id !== null && `, ${m.automatic.toLocaleLowerCase()}`}, {m.statuses[job.status].toLocaleLowerCase()}</p>
+      </div>
+      {isFinished(job.status) ? <JobOutcome job={job} linked={false} /> : <JobProgress job={job} linked={false} />}
+      {!isFinished(job.status) || job.status === 'cancelled' ? <JobControls job={job} refresh={refresh} /> : null}
+      {job.counts.ambiguous > 0 && <p role="alert" className="rounded-md border border-amber-600 p-3 text-sm">{m.ambiguous}</p>}
+      <div className="flex flex-wrap items-start gap-3">
+        {undoable && !choosing && <UndoJob jobId={job.id} onDone={() => void refresh()} />}
+        {!!job.retryable && <RetryJob jobId={job.id} onDone={() => void refresh()} />}
+        {undoable && job.total > 1 && <Button variant="ghost" aria-expanded={choosing}
+          onClick={() => setChoosing(!choosing)}>{m.someOnly}</Button>}
+      </div>
+      {undoable && choosing && <section aria-label={m.someOnly} className="rounded-lg border bg-card p-4">
+        <UndoSome jobId={job.id} onDone={() => void refresh()} /></section>}
+      <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        {rollbacks.data?.items.map(item => <li key={item.id}><Link className={LINK} to={`/jobs/${item.id}`}>
+          {m.undoLink} ({formatDateTime(item.created_at)})</Link></li>)}
+        {job.rollback_of_job_id != null && <li><Link className={LINK} to={`/jobs/${job.rollback_of_job_id}`}>{m.original}</Link></li>}
+        {job.retry_of_job_id != null && <li><Link className={LINK} to={`/jobs/${job.retry_of_job_id}`}>{m.original}</Link></li>}
+        {job.retry_job_id != null && <li><Link className={LINK} to={`/jobs/${job.retry_job_id}`}>{m.retryLink}</Link></li>}
+        {job.rule_id != null && <li><Link className={LINK} to={`/rules?rule=${job.rule_id}`}>{m.openAutomation}</Link></li>}
+      </ul>
+      <Documents job={job} options={options} fields={fields} />
+      <details className="text-sm"><summary className="cursor-pointer text-muted-foreground focus-ring">{m.technical}</summary>
+        <p className="mt-2">{fillIn(m.number, { id: job.id })}</p>
+        <pre className="mt-2 overflow-x-auto rounded bg-muted p-3 text-xs">{JSON.stringify(
+          { operations: job.operations, query: job.dataset_query }, null, 2)}</pre></details>
     </>}
-  </section>
+  </div>
 }

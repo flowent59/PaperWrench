@@ -9,7 +9,7 @@ export function valueText(value: TransformationValue | null): string {
   if (value.raw === '') return messages.transformations.emptyString
   if (value.monetary) return `${value.monetary.currency}${value.monetary.amount}`
   if (value.select_option_id != null) {
-    return value.select_label ?? messages.preview.unknownOption.replace('{id}', value.select_option_id)
+    return value.select_label ?? messages.transformations.unavailable
   }
   return typeof value.raw === 'string' ? value.raw : JSON.stringify(value.raw)
 }

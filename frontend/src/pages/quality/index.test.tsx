@@ -1,87 +1,95 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { Route, Routes, useLocation } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { DocumentSchema, QualityPage } from '@/api/types'
+import type { DocumentSchema, ScanFinding } from '@/api/types'
+import { capabilities, mockApi, PICKER_FIELDS, renderPage, scan } from '@/components/scans/test-utils'
+import { messages } from '@/i18n/messages'
 
 import { QualityPageView } from './index'
-import { observed, expected } from './format'
 import { exactIdsHref, exactQueryHref, qualityLocation } from './navigation'
 
+const m = messages.quality
+const total = { source: 'custom_field' as const, field_id: 2 }
+const category = { source: 'custom_field' as const, field_id: 4 }
 const schema: DocumentSchema = {
-  id: 4, name: 'Vacations', description: null, applies_when: {},
-  rules: [{ kind: 'required', field: { source: 'custom_field', field_id: 2 }, field_type: 'monetary' }],
-  created_at: '', updated_at: '',
+  id: 4, name: 'Invoices', description: null, applies_when: {}, created_at: '', updated_at: '',
+  rules: [{ kind: 'required', field: total, field_type: 'monetary' },
+    { kind: 'equals', field: category, field_type: 'select', value: 'opt-1' }],
+}
+const finding = (document_id: number, rule: Partial<ScanFinding['rule']>, change: Partial<ScanFinding> = {}): ScanFinding => ({
+  document_id, title: `Invoice ${document_id}`, available: true, related_document_ids: [], related_count: 0,
+  rule: { rule_index: 0, field: total, kind: 'required', status: 'fail', value_kind: 'absent', actual: null,
+    expected: null, code: 'REQUIRED', ...rule } as ScanFinding['rule'], ...change })
+const findings = (items: ScanFinding[]) => ({ items, rules: schema.rules, page: 1, page_size: 25, total: items.length,
+  page_count: 1, outdated: false })
+const done = scan({ summary: { documents: 7, violations: [7, 1] } })
+const routes = {
+  'GET /filters/capabilities': capabilities(PICKER_FIELDS), 'GET /schemas': [schema], 'GET /scans/latest': done,
+  'GET /quality/scans/scan-1/findings?rule_index=0&page=1': findings([1, 2, 3, 4, 5, 6, 7].map(id => finding(id, {}))),
+  'GET /quality/scans/scan-1/findings?rule_index=1&page=1': findings([
+    finding(9, { rule_index: 1, field: category, kind: 'equals', value_kind: 'null' })]),
+  'GET /quality/scans/scan-1/corrections': { proposals: [{ total: 1, document_ids: [9],
+    operation: { operation: 'set', field: category, value: 'opt-1' } }] },
 }
 
-const page: QualityPage = {
-  schema_id: 4, schema_name: 'Vacations', page: 1, page_size: 25,
-  page_count: 2, dataset_total: 30, evaluated_count: 2, violation_count: 1,
-  items: [{ document_id: 7, title: 'Missing amount', rule: {
-    rule_index: 0, field: { source: 'custom_field', field_id: 2, display_name: 'Montant' },
-    kind: 'required', status: 'fail', value_kind: 'absent', actual: null,
-    expected: null, code: 'REQUIRED',
-  } }],
-  rules: [{ rule_index: 0, violation_count: 1,
-    exact_query: { filters: { root: { kind: 'group', operator: 'and', children: [
-      { kind: 'condition', field: { source: 'custom_field', field_id: 2 }, operator: 'is_missing' },
-    ] } } },
-    page_document_ids: [7] }],
+/** What the page that changes documents receives. */
+function Received() {
+  return <output>{JSON.stringify(useLocation().state)}</output>
 }
-
-/** Everything the page reads around the quality page itself. */
-function around(path: string): unknown {
-  if (path.includes('/scans/latest')) return null
-  if (path.includes('/filters/capabilities')) return { fields: [], search_modes: [] }
-  return path.includes('/metadata/') ? [] : [schema]
-}
+const pages = <Routes><Route path="/quality" element={<QualityPageView />} />
+  <Route path="/modify" element={<Received />} /></Routes>
 
 afterEach(() => vi.unstubAllGlobals())
 
-describe('Quality', () => {
-  it('shows separate counters, details and stable exact Explorer links', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => new Response(
-      JSON.stringify(String(input).includes('/quality/') ? page : around(String(input))),
-      { status: 200, headers: { 'Content-Type': 'application/json' } },
-    )))
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={queryClient}><MemoryRouter><QualityPageView /></MemoryRouter></QueryClientProvider>)
-    expect(await screen.findByText('Missing amount (#7)')).toBeInTheDocument()
-    expect(screen.getByText('Documents evaluated on this page').previousSibling).toHaveTextContent('2')
-    expect(screen.getByText('Violations on this page').previousSibling).toHaveTextContent('1')
-    expect(screen.getByText('Exact dataset total in Paperless').previousSibling).toHaveTextContent('30')
-    expect(screen.getByText('ABSENT')).toBeInTheDocument()
-    expect(screen.getByText('Present, non-empty value')).toBeInTheDocument()
-    expect(screen.getByText('Open exact violation condition in Explorer').closest('a')).toHaveAttribute(
-      'href', exactQueryHref(page.rules[0]!.exact_query!),
-    )
-    expect(screen.getByText('Open document').closest('a')).toHaveAttribute('href', exactIdsHref([7]))
+describe('missing information', () => {
+  it('lists what to complete, a few documents at a time', async () => {
+    const calls = mockApi(routes)
+    renderPage(pages, '/quality')
+    expect(await screen.findByText(m.withViolations(7, '7'))).toBeInTheDocument()
+    const missing = await screen.findByRole('region', { name: 'Total is missing' })
+    expect(within(missing).getAllByRole('listitem')).toHaveLength(5)
+    expect(within(missing).getByRole('link', { name: 'Complete Invoice 1' })).toHaveAttribute('href', '/documents/1')
+    fireEvent.click(within(missing).getByRole('button', { name: m.showAll(2, '2') }))
+    expect(within(missing).getAllByRole('listitem')).toHaveLength(7)
+    expect(within(missing).getByRole('link', { name: m.openIds })).toHaveAttribute('href', exactIdsHref([1, 2, 3, 4, 5, 6, 7]))
+    // Looking never starts a check again.
+    expect(calls.some(call => call.method === 'POST')).toBe(false)
   })
 
-  it('uses only IDs when the complement is unavailable', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => new Response(
-      JSON.stringify(String(input).includes('/quality/') ? { ...page, rules: [{
-        ...page.rules[0]!, exact_query: null,
-      }] } : around(String(input))), { status: 200, headers: { 'Content-Type': 'application/json' } },
-    )))
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<QueryClientProvider client={queryClient}><MemoryRouter><QualityPageView /></MemoryRouter></QueryClientProvider>)
-    expect(await screen.findByText('Open exact IDs from this page in Explorer')).toHaveAttribute(
-      'href', '/documents?quality_ids=7',
-    )
+  it('fills the same field for all of them at once', async () => {
+    mockApi(routes)
+    renderPage(pages, '/quality')
+    const missing = await screen.findByRole('region', { name: 'Total is missing' })
+    fireEvent.click(within(missing).getByRole('link', { name: m.completeAll }))
+    expect(JSON.parse((await screen.findByRole('status')).textContent ?? '')).toMatchObject({
+      action: 'fill', fieldKey: 'custom_field:2', targets: { source: 'dataset', query: { filters: { root: { children: [
+        { field: total, operator: 'is_missing' }] } } } } })
   })
 
-  it('preserves observed states, decimals, booleans and select IDs', () => {
-    const rule = page.items[0]!.rule
-    expect(observed(rule)).toBe('ABSENT')
-    expect(observed({ ...rule, value_kind: 'null' })).toBe('NULL')
-    expect(observed({ ...rule, value_kind: 'present', actual: '' })).toBe('""')
-    expect(observed({ ...rule, value_kind: 'present', actual: 0 })).toBe('0')
-    expect(observed({ ...rule, value_kind: 'present', actual: false })).toBe('false')
-    expect(observed({ ...rule, value_kind: 'present', actual: '0.00' })).toBe('"0.00"')
-    expect(observed({ ...rule, value_kind: 'present', actual: 'option-1' })).toBe('"option-1"')
-    expect(expected({ ...rule, kind: 'equals', expected: false })).toBe('false')
+  it('proposes the correction the check itself implies', async () => {
+    mockApi(routes)
+    renderPage(pages, '/quality')
+    const wrong = await screen.findByRole('region', { name: 'Expected: Category equal to Approved' })
+    expect(within(wrong).getByText('Currently: empty')).toBeInTheDocument()
+    expect(await within(wrong).findByText('Set “Category” to Approved')).toBeInTheDocument()
+    fireEvent.click(within(wrong).getByRole('link', { name: m.prepare }))
+    expect(JSON.parse((await screen.findByRole('status')).textContent ?? '')).toEqual({
+      targets: { source: 'ids', document_ids: [9] }, operations: [{ operation: 'set', field: category, value: 'opt-1' }] })
+  })
+
+  it('starts the first check by itself, and says when all is well', async () => {
+    const calls = mockApi({ ...routes, 'GET /scans/latest': null,
+      'POST /quality/schemas/4/scans': scan({ summary: { documents: 0, violations: [0, 0] } }) })
+    renderPage(pages, '/quality')
+    expect(await screen.findByText(`✓ ${m.conforming}`)).toBeInTheDocument()
+    await waitFor(() => expect(calls.filter(call => call.method === 'POST')).toHaveLength(1))
+  })
+
+  it('explains what to do when nothing is watched', async () => {
+    mockApi({ ...routes, 'GET /schemas': [] })
+    renderPage(pages, '/quality')
+    expect(await screen.findByRole('link', { name: m.addFirst })).toHaveAttribute('href', '/schemas')
   })
 
   it('round-trips exact query and IDs without treating invalid IDs as a selection', () => {

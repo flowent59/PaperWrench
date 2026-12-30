@@ -27,9 +27,9 @@ export function Results({ outcomes, kept, onKeep, children }: {
       const { document_id: id, title } = outcome.candidate
       return <li key={id} className="space-y-3 rounded-md border p-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="min-w-0 break-words font-medium">{title} (#{id})</h3>
+          <h3 className="min-w-0 break-words font-medium">{title}</h3>
           <Link className="text-sm text-primary underline" to={`/documents/${id}`} target="_blank"
-            aria-label={`${m.open} #${id}`}>{m.open}</Link>
+            aria-label={`${m.open} : ${title ?? ''}`}>{m.open}</Link>
         </div>
         {'error' in outcome ? <p className="text-sm">{outcome.error}</p>
           : <ul className="space-y-3">{outcome.answer.items.map(item =>

@@ -19,19 +19,17 @@ const JobPage = lazy(async () => ({ default: (await import('@/pages/jobs')).JobP
 const TransformationsRoute = lazy(async () => ({ default: (await import('@/pages/transformations')).TransformationsRoute }))
 const CleanupPage = lazy(async () => ({ default: (await import('@/pages/cleanup')).CleanupPage }))
 const RulesPage = lazy(async () => ({ default: (await import('@/pages/rules')).RulesPage }))
-const SchedulesPage = lazy(async () => ({ default: (await import('@/pages/schedules')).SchedulesPage }))
 const NotFoundPage = lazy(async () => ({ default: (await import('@/pages/not-found')).NotFoundPage }))
 const SchemasPage = lazy(async () => ({ default: (await import('@/pages/schemas')).SchemasPage }))
 const QualityPageView = lazy(async () => ({ default: (await import('@/pages/quality')).QualityPageView }))
 const CollectionsPage = lazy(async () => ({ default: (await import('@/pages/collections')).CollectionsPage }))
 const CollectionPage = lazy(async () => ({ default: (await import('@/pages/collections')).CollectionPage }))
 const AnalyticsPage = lazy(async () => ({ default: (await import('@/pages/analytics')).AnalyticsPage }))
-const CorrectionsPage = lazy(async () => ({ default: (await import('@/pages/corrections')).CorrectionsPage }))
 const SuggestionsPage = lazy(async () => ({ default: (await import('@/pages/suggestions')).SuggestionsPage }))
 const DuplicatesPage = lazy(async () => ({ default: (await import('@/pages/duplicates')).DuplicatesPage }))
 const ExpectationsPage = lazy(async () => ({ default: (await import('@/pages/expectations')).ExpectationsPage }))
 const ExtractionPage = lazy(async () => ({ default: (await import('@/pages/extraction')).ExtractionPage }))
-const FilterLibraryPage = lazy(async () => ({ default: (await import('@/pages/filter-library')).FilterLibraryPage }))
+const ModifyRoute = lazy(async () => ({ default: (await import('@/pages/modify')).ModifyRoute }))
 const SettingsPage = lazy(async () => ({ default: (await import('@/pages/settings')).SettingsPage }))
 
 reloadOnceOnMissingFile()
@@ -62,25 +60,26 @@ createRoot(container).render(
               <Route index element={<DashboardPage />} />
               <Route path="documents" element={<ExplorerPage />} />
               <Route path="documents/:documentId" element={<InspectorPage />} />
+              <Route path="modify" element={<ModifyRoute />} />
               <Route path="transformations" element={<TransformationsRoute />} />
               <Route path="jobs" element={<JobsPage />} />
               <Route path="cleanup" element={<CleanupPage />} />
               <Route path="rules" element={<RulesPage />} />
-              <Route path="schedules" element={<SchedulesPage />} />
               {/* Addresses of earlier versions. */}
               <Route path="history" element={<Navigate to="/jobs" replace />} />
+              <Route path="schedules" element={<Navigate to="/rules" replace />} />
+              <Route path="filters" element={<Navigate to="/collections" replace />} />
               <Route path="jobs/:jobId" element={<JobPage />} />
               <Route path="schemas" element={<SchemasPage />} />
               <Route path="quality" element={<QualityPageView />} />
               <Route path="duplicates" element={<DuplicatesPage />} />
               <Route path="expectations" element={<ExpectationsPage />} />
-              <Route path="corrections" element={<CorrectionsPage />} />
+              <Route path="corrections" element={<Navigate to="/modify" state={{ action: 'sheet' }} replace />} />
               <Route path="suggestions" element={<SuggestionsPage />} />
               <Route path="collections" element={<CollectionsPage />} />
               <Route path="collections/:collectionId" element={<CollectionPage />} />
               <Route path="analytics" element={<AnalyticsPage />} />
               <Route path="extraction" element={<ExtractionPage />} />
-              <Route path="filters" element={<FilterLibraryPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>

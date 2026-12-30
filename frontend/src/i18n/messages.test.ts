@@ -18,21 +18,7 @@ function walk(dir: string): string[] {
 describe('centralised UI strings', () => {
   it('exposes every navigation entry of the product IA', () => {
     // Guards against a screen being added to the sidebar with an inline label.
-    for (const key of [
-      'dashboard',
-      'documents',
-      'filters',
-      'transformations',
-      'quality',
-      'duplicates',
-      'extraction',
-      'schemas',
-      'collections',
-      'analytics',
-      'jobs',
-      'rules',
-      'settings',
-    ] as const) {
+    for (const key of ['home', 'documents', 'collections', 'modify', 'check', 'automate', 'history', 'settings'] as const) {
       expect(messages.nav[key]).toBeTruthy()
     }
   })
@@ -45,7 +31,7 @@ describe('centralised UI strings', () => {
     const jobs = messages.jobs
     setLocale('fr')
     expect(messages.auth.title).toBe('Se connecter à PaperWrench')
-    expect(jobs.title).toBe('Tâches')
+    expect(jobs.title).toBe('Historique')
     expect(document.documentElement.lang).toBe('fr')
   })
 
@@ -54,6 +40,12 @@ describe('centralised UI strings', () => {
     for (const domain of Object.keys(englishMessages) as (keyof typeof englishMessages)[]) {
       expect(Object.keys(frenchMessages[domain])).toEqual(Object.keys(englishMessages[domain]))
     }
+  })
+
+  it('keeps French punctuation beside its word', () => {
+    expect(frenchMessages.dashboard.title).toBe('Que voulez-vous faire\u00a0?')
+    expect(frenchMessages.jobs.detailLabel).toBe('Voir le détail\u00a0: {title}')
+    expect(englishMessages.dashboard.title).not.toContain('\u00a0')
   })
 
   it('detects French variants and falls back unsupported locales to English', () => {
@@ -73,6 +65,8 @@ describe('centralised UI strings', () => {
     for (const file of files) {
       const source = readFileSync(file, 'utf8')
       for (const match of source.matchAll(/>\s*([A-Za-z][A-Za-z' ]{6,})\s*</g)) {
+        // The same shape also occurs in code: `if (a > b) return <p>`, `() => Promise<void>`.
+        if (['return', 'Promise'].includes(match[1]?.trim() ?? '')) continue
         offenders.push(`${file}: ${match[1]?.trim() ?? ''}`)
       }
     }

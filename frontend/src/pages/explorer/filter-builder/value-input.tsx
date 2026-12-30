@@ -17,9 +17,12 @@
 import type { FieldCapability, OperatorCapability } from '@/api/types'
 import { messages } from '@/i18n/messages'
 
+import { PERIODS } from './periods'
+
 export interface ReferenceOption {
   id: number
   name: string
+  document_count?: number | null
 }
 
 interface ValueInputProps {
@@ -166,6 +169,17 @@ export function ValueInput({
               {option.name}
             </option>
           ))}
+        </select>
+      )
+
+    case 'period':
+      return (
+        <select className={INPUT_CLASS} value={typeof value === 'string' ? value : ''}
+          disabled={disabled} aria-label={label}
+          onChange={(event) => onChange(event.target.value === '' ? null : event.target.value)}>
+          <option value="">{messages.filters.chooseValue}</option>
+          {PERIODS.map((period) => <option key={period} value={period}>
+            {messages.picker.period(period, period)}</option>)}
         </select>
       )
 

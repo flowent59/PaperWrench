@@ -113,6 +113,12 @@ destroys the session and the user signs in again. The relevant settings are:
 | `PAPERWRENCH_SESSION_REVALIDATE_SECONDS` | `300` | Interval before PaperWrench asks Paperless to validate the token again; `0` checks every request. |
 | `PAPERWRENCH_SESSION_COOKIE_SECURE` | `false` in Compose | Set `true` behind HTTPS when the original scheme is forwarded correctly. Direct application execution auto-detects it when unset. |
 
+## Time zone
+
+Set `TZ` in `.env`, for example `TZ=Europe/Paris`. It decides when periods such as
+"This month" or "Last 7 days" begin in the choice of documents, for everyone. The
+default is UTC. Automations keep the time zone of the browser that turned them on.
+
 ## Links to Paperless
 
 Set `PAPERWRENCH_PAPERLESS_PUBLIC_URL` to the address you type in a browser to open

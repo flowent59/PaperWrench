@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Expectation } from '@/api/types'
 import { mockApi, renderPage, scan } from '@/components/scans/test-utils'
 
+import { fillIn } from '@/i18n/format'
+import { messages } from '@/i18n/messages'
+
 import { ExpectationsPage } from './index'
 import { periodLabel } from './model'
 
@@ -28,54 +31,70 @@ const coverage = {
 
 afterEach(() => vi.unstubAllGlobals())
 
-describe('expected documents', () => {
-  it('creates an expectation from named groups', async () => {
+const m = messages.expectations
+
+describe('missing documents', () => {
+  it('needs only documents and how often they come', async () => {
     let list: Expectation[] = []
     const calls = mockApi({
       'GET /expectations': () => list,
-      'POST /expectations': (call: { body: unknown }) => {
-        list = [{ ...(call.body as Expectation), id: 3 }]
-        return list[0]
-      },
-      'GET /scans/latest': null,
+      'POST /expectations': (call: { body: unknown }) => { list = [{ ...(call.body as Expectation), id: 3 }]; return list[0] },
+      'GET /scans/latest': null, 'POST /expectations/3/scans': done,
+      'GET /expectations/3/coverage': { ...coverage, other_groups: [], rows: [{ ...coverage.rows[0], value: null, label: null }] },
     })
     renderPage(<ExpectationsPage />)
-    await screen.findByRole('option', { name: 'Correspondent' })
-    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Statements' } })
-    fireEvent.change(screen.getByLabelText('First expected period (any day in it)'),
-      { target: { value: '2026-10-01' } })
-    fireEvent.change(screen.getByLabelText('One document per'), { target: { value: 'core:correspondent' } })
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
-    fireEvent.click(await screen.findByLabelText('Bank'))
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(await screen.findByRole('button', { name: 'Check all documents' })).toBeInTheDocument()
-    expect(calls.find(call => call.method === 'POST')?.body).toMatchObject({
-      name: 'Statements', definition: { expected_groups: [5], frequency: 'monthly', end: null },
-    })
+    fireEvent.click(await screen.findByRole('button', { name: m.newFirst }))
+    fireEvent.click(screen.getByRole('button', { name: m.frequencies.quarterly }))
+    fireEvent.change(screen.getByLabelText(m.start), { target: { value: '2026-10-01' } })
+    const save = screen.getByRole('button', { name: m.save })
+    await waitFor(() => expect(save).toBeEnabled())
+    fireEvent.click(save)
+    // The first check starts by itself: its result is what the person wants to see.
+    expect(await screen.findByText(m.verdict(1, '1'))).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Nov 2026/ })).toHaveTextContent(m.states.missing)
+    expect(calls.find(call => call.path === '/expectations' && call.method === 'POST')?.body).toMatchObject({
+      name: 'All documents, one a quarter', definition: { frequency: 'quarterly', start: '2026-10-01', end: null,
+        group_by: null, expected_groups: [], period_field: { source: 'core', name: 'created' } } })
   })
 
-  it('names every cell, records an exception and adds a found group', async () => {
+  it('expects one document for each chosen value', async () => {
+    const calls = mockApi({ 'GET /expectations': [], 'POST /expectations': saved, 'GET /scans/latest': null })
+    renderPage(<ExpectationsPage />)
+    fireEvent.click(await screen.findByRole('button', { name: m.newFirst }))
+    // The document picker has its own advanced settings, above.
+    fireEvent.click(screen.getAllByText(m.advanced, { selector: 'summary' }).at(-1)!)
+    await screen.findAllByRole('option', { name: 'Correspondent' })
+    fireEvent.change(screen.getByLabelText(m.groupBy), { target: { value: 'core:correspondent' } })
+    expect(screen.getByText(m.chooseGroups)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: m.save })).toBeDisabled()
+    fireEvent.click(await screen.findByLabelText('Bank'))
+    fireEvent.change(screen.getByLabelText(m.name), { target: { value: 'Statements' } })
+    fireEvent.click(screen.getByRole('button', { name: m.save }))
+    await waitFor(() => expect(calls.find(call => call.method === 'POST' && call.path === '/expectations')?.body).toMatchObject({
+      name: 'Statements', definition: { expected_groups: [5], frequency: 'monthly', end: null } }))
+  })
+
+  it('names every cell, records an exception and adds a found value', async () => {
     const calls = mockApi({
       'GET /expectations': [saved],
       'GET /scans/latest': done,
       'GET /expectations/3/coverage': coverage,
       'GET /expectations/3/documents': { total: 1, items: [
         { document_id: 7, available: true, title: 'October', period_value: '2026-10-31' }] },
-      'PUT /expectations/3/exceptions': undefined,
+      'PUT /expectations/3/exceptions': undefined, 'PUT /expectations/3': saved, 'POST /expectations/3/scans': done,
     })
     renderPage(<ExpectationsPage />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Statements' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Bank, Oct 2026: Present, 2 documents' }))
-    expect(await screen.findByText('October (#7)')).toHaveAttribute('href', '/documents/7')
-    fireEvent.click(screen.getByRole('button', { name: 'Bank, Nov 2026: Missing' }))
-    fireEvent.change(await screen.findByLabelText('Reason (optional)'), { target: { value: 'Closed' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Mark as an exception' }))
-    await waitFor(() => expect(calls.find(call => call.method === 'PUT')?.body)
+    fireEvent.click(await screen.findByRole('button', { name: `Bank, Oct 2026: ${m.states.covered}, 2 documents` }))
+    expect(await screen.findByRole('link', { name: 'October' })).toHaveAttribute('href', '/documents/7')
+    fireEvent.click(screen.getByRole('button', { name: fillIn(m.cell, { group: 'Bank', period: 'Nov 2026', state: m.states.missing }) }))
+    fireEvent.change(await screen.findByLabelText(m.reason), { target: { value: 'Closed' } })
+    fireEvent.click(screen.getByRole('button', { name: m.excuse }))
+    await waitFor(() => expect(calls.find(call => call.path.endsWith('/exceptions'))?.body)
       .toEqual({ group: 5, period: '2026-11', reason: 'Closed' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add Insurer' }))
-    expect(screen.getByText('Save the changes before checking.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Check again' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: /Insurer$/ }))
+    await waitFor(() => expect(calls.find(call => call.method === 'PUT' && call.path === '/expectations/3')?.body)
+      .toMatchObject({ definition: { expected_groups: [5, 6] } }))
   })
 
   it('labels months, quarters and years', () => {

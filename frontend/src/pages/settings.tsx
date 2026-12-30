@@ -38,11 +38,11 @@ export function SettingsPage() {
     }
   }
 
-  return <div className="mx-auto max-w-4xl space-y-5 p-4 sm:p-6">
+  return <div className="mx-auto max-w-4xl space-y-5">
     <h1 className="text-2xl font-semibold">{messages.nav.settings}</h1>
     <div className="grid gap-4 md:grid-cols-2">
-      <section className="space-y-3 rounded-lg border p-4">
-        <h2 className="text-lg font-medium">{m.preferences}</h2>
+      <section className="min-w-0 space-y-3 rounded-lg border bg-card p-4 shadow-sm">
+        <h2 className="text-lg font-semibold">{m.preferences}</h2>
         <label className="block space-y-1">
           <span className="block">{messages.locale.language}</span>
           <select className="rounded-md border bg-background p-2" value={locale} disabled={savingLocale}
@@ -63,12 +63,12 @@ export function SettingsPage() {
         <p className="text-sm text-muted-foreground">{m.themeScope}</p>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       </section>
-      <section className="space-y-3 rounded-lg border p-4">
-        <h2 className="text-lg font-medium">{messages.auth.account}</h2>
-        <AccountSettings inline />
+      <section className="min-w-0 space-y-3 rounded-lg border bg-card p-4 shadow-sm">
+        <h2 className="text-lg font-semibold">{messages.auth.account}</h2>
+        <AccountSettings />
       </section>
-      <section className="space-y-3 rounded-lg border p-4 md:col-span-2">
-        <h2 className="text-lg font-medium">{m.paperless}</h2>
+      <section className="min-w-0 space-y-3 rounded-lg border bg-card p-4 shadow-sm md:col-span-2">
+        <h2 className="text-lg font-semibold">{m.paperless}</h2>
         <p className="text-sm text-muted-foreground">{m.operatorScope}</p>
         <p role="status">{diagnosis}</p>
         <Button type="button" variant="outline" disabled={status.isFetching} onClick={() => void status.refetch()}>

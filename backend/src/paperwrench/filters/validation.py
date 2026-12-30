@@ -54,6 +54,7 @@ from paperwrench.filters.model import FilterGroup
 from paperwrench.filters.model import FilterNot
 from paperwrench.filters.model import FilterOperator
 from paperwrench.filters.model import FilterSet
+from paperwrench.filters.model import Period
 
 #: Total leaf conditions allowed in one FilterSet. Well above anything a
 #: human builds in the UI and well below anything that could be used to make
@@ -359,6 +360,11 @@ class _Validator:
                     field=key,
                     operator=operator,
                 )
+            return
+
+        if shape is ValueShape.PERIOD:
+            if not isinstance(raw, str) or raw not in list(Period):
+                wrong("one of " + ", ".join(Period))
             return
 
         if shape is ValueShape.BOOLEAN:

@@ -1,102 +1,134 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
-import { afterEach, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { Transformation } from '@/api/types'
+import type { RuleSchedule, SavedRule, TransformationOperation } from '@/api/types'
+import {
+  capabilities, CUSTOM_FIELDS, job, mockApi, PICKER_FIELDS, preview, renderPage, retitled, rowsPage,
+} from '@/components/scans/test-utils'
+import { fillIn } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
-
-import { SaveRule } from '@/pages/transformations/save-rule'
 
 import { RulesPage } from './index'
 
+const m = messages.automate
+const operation: TransformationOperation = { operation: 'set', field: { source: 'core', name: 'correspondent' }, value: 5 }
+const query = { filters: { root: { kind: 'group' as const, operator: 'and' as const, children: [{ kind: 'condition' as const,
+  field: { source: 'core' as const, name: 'title' }, operator: 'contains' as const, value: 'bank' }] } } }
+const rule: SavedRule = { id: 7, name: 'Bank papers', description: null, revision: 3, created_at: '', updated_at: '',
+  definition: { target: { kind: 'filter', query }, operations: [operation] } }
+const schedule: RuleSchedule = { id: 4, rule_id: 7, rule_revision: 3, approved_at: '', autonomous: true, enabled: true,
+  next_run_at: '2026-12-31T06:00:00Z', trigger_created_at: null, status: 'enabled', notification: null,
+  recurrence: { timezone: 'Europe/Paris', frequency: 'daily', hour: 7, minute: 0, weekday: 0, monthday: 1 } }
+const transformation = { targets: { source: 'dataset' as const, query }, operations: [operation] }
+const base = {
+  'GET /filters/capabilities': capabilities(PICKER_FIELDS), 'GET /metadata/custom-fields': CUSTOM_FIELDS,
+  'GET /rules': [], 'GET /schedules': [], 'GET /schedules/options': { autonomous_available: true, triggers_available: true },
+  'POST /rules/7/preview': { ...preview(), transformation },
+  'GET /previews/p1/documents': rowsPage([retitled(1, 'Scan', 'Bank')]), 'DELETE /previews/p1': undefined,
+}
+const sent = (calls: ReturnType<typeof mockApi>, method: string, path: string) =>
+  calls.find(call => call.method === method && call.path === path)?.body
+
+beforeEach(() => vi.stubGlobal('confirm', () => true))
 afterEach(() => vi.unstubAllGlobals())
 
-/** What the assistant receives when it is opened from a rule. */
-function Assistant() {
-  const { state } = useLocation()
-  return <output>{JSON.stringify(state)}</output>
-}
+describe('automations', () => {
+  it('answers three questions, sees a trial on real documents, then turns it on', async () => {
+    const calls = mockApi({ ...base, 'POST /rules': rule, 'POST /schedules': schedule })
+    renderPage(<RulesPage />, '/rules')
+    expect(await screen.findByText(m.empty)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: m.new }))
+    const tryIt = screen.getByRole('button', { name: m.try })
+    expect(tryIt).toBeDisabled()
 
-it('saves a filtered rule and requests its own mandatory preview', async () => {
-  const spec: Transformation = {
-    targets: { source: 'dataset', query: { search: { mode: 'title', text: 'invoice' } } },
-    operations: [{ operation: 'set', field: { source: 'core', name: 'title' }, value: 'New' }],
-  }
-  const saved = { id: 7, name: 'Rename invoices', description: null, revision: 1,
-    created_at: '2026-09-30T12:00:00Z', updated_at: '2026-09-30T12:00:00Z',
-    definition: { target: { kind: 'filter', query: spec.targets.source === 'dataset'
-      ? spec.targets.query : {} }, operations: spec.operations } }
-  let rules: typeof saved[] = []
-  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const path = String(input)
-    if (path.endsWith('/rules') && init?.method === 'POST') {
-      rules = [saved]
-      return new Response(JSON.stringify(saved), { status: 201 })
-    }
-    if (path.endsWith('/rules')) return new Response(JSON.stringify(rules))
-    if (path.endsWith('/collections')) return new Response(JSON.stringify([]))
-    if (path.endsWith('/rules/7/preview')) return new Response(JSON.stringify({
-      id: 'a'.repeat(32), preview_token: 'token', transformation: spec,
-      version: 1, created_at: saved.created_at,
-      expires_at: new Date(Date.now() + 600_000).toISOString(),
-      matched: 1, evaluated: 1, changed: 1, unchanged: 0, errors: 0,
-      selection_fingerprint: 's', spec_fingerprint: 'p', target_fingerprint: 't',
-      result_fingerprint: 'r', confirmed: false,
-    }), { status: 201 })
-    if (path.includes('/previews/')) return new Response(JSON.stringify({
-      items: [], page: 1, page_size: 25, total: 0, page_count: 0,
-    }))
-    return new Response(JSON.stringify([]))
-  })
-  vi.stubGlobal('fetch', fetchMock)
-  const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(<QueryClientProvider client={cache}><MemoryRouter initialEntries={['/transformations']}><Routes>
-    <Route path="/transformations" element={<><SaveRule build={() => spec} /><Assistant /></>} />
-    <Route path="/rules" element={<RulesPage />} />
-  </Routes></MemoryRouter></QueryClientProvider>)
-  fireEvent.change(screen.getByLabelText(messages.rules.name), {
-    target: { value: 'Rename invoices' },
-  })
-  fireEvent.click(screen.getByRole('button', { name: messages.rules.save }))
-  fireEvent.click(await screen.findByRole('link', { name: messages.rules.openRule }))
-  await screen.findByRole('heading', { name: 'Rename invoices' })
-  expect(JSON.parse(String(fetchMock.mock.calls.find(([url, options]) =>
-    String(url).endsWith('/rules') && options?.method === 'POST')?.[1]?.body)).definition)
-    .toEqual(saved.definition)
-  fireEvent.click(screen.getByRole('button', { name: messages.preview.create }))
-  await waitFor(() => expect(fetchMock.mock.calls.some(([url]) =>
-    String(url).endsWith('/rules/7/preview'))).toBe(true))
-  expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/previews'))).toBe(false)
-  // The assistant opens on this rule, with its filter and operations.
-  fireEvent.click(screen.getByRole('link', { name: messages.rules.modify }))
-  expect(JSON.parse((await screen.findByRole('status', { name: '' })).textContent ?? ''))
-    .toEqual({ targets: spec.targets, operations: spec.operations, rule: saved })
-})
+    fireEvent.click(await screen.findByRole('button', { name: messages.modify.actions.correspondent }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Bank/ }))
+    // Without a criterion it would cover every document, now and later.
+    expect(await screen.findByText(m.needsCriterion)).toBeInTheDocument()
+    expect(tryIt).toBeDisabled()
+    const search = screen.getByRole('combobox', { name: messages.picker.searchLabel })
+    fireEvent.change(search, { target: { value: 'invoice' } })
+    fireEvent.click(await screen.findByRole('option', { name: 'Title containing “invoice”' }))
+    expect(await screen.findByText(/^Every day at .*, for “Title containing “invoice””: set Correspondent to “Bank”\.$/)).toBeInTheDocument()
+    await waitFor(() => expect(tryIt).toBeEnabled())
+    fireEvent.click(tryIt)
 
-it('replaces the rule being modified, at the revision it was read', async () => {
-  const operations: Transformation['operations'] = [
-    { operation: 'set', field: { source: 'core', name: 'title' }, value: 'New' }]
-  const rule = { id: 7, name: 'Rename invoices', description: null, revision: 3,
-    created_at: '2026-09-30T12:00:00Z', updated_at: '2026-09-30T12:00:00Z',
-    definition: { target: { kind: 'collection' as const, collection_id: 4 }, operations } }
-  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
-    String(input).endsWith('/rules/7') && init?.method
-      ? new Response(JSON.stringify({ ...rule, revision: 4 }))
-      : new Response(JSON.stringify(String(input).endsWith('/collections') ? [{ id: 4, name: 'Taxes' }] : [])))
-  vi.stubGlobal('fetch', fetchMock)
-  const cache = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(<QueryClientProvider client={cache}><MemoryRouter>
-    <SaveRule rule={rule} build={() => ({ targets: { source: 'ids', document_ids: [1] }, operations })} />
-  </MemoryRouter></QueryClientProvider>)
-  await screen.findByRole('option', { name: 'Taxes' })
-  const replace = screen.getByRole('button', { name: messages.rules.replace.replace('{name}', rule.name) })
-  const sent = () => fetchMock.mock.calls.filter(([, init]) => init?.method)
-    .map(([, init]) => JSON.parse(String(init?.body)))
-  fireEvent.click(replace)
-  expect(await screen.findByText(messages.rules.saved)).toBeInTheDocument()
-  expect(sent()).toEqual([{ name: rule.name, description: '', definition: rule.definition, expected_revision: 3 }])
-  fireEvent.click(replace)
-  await waitFor(() => expect(sent()).toHaveLength(2))
-  expect(sent()[1].expected_revision).toBe(4)
+    const trial = await screen.findByRole('group', { name: m.trialTitle })
+    expect(trial).toHaveTextContent(m.trial(1, '1'))
+    expect(trial).toHaveTextContent(m.consent)
+    expect(within(trial).getByRole('checkbox', { name: m.autonomous })).toBeChecked()
+    expect(sent(calls, 'POST', '/rules')).toMatchObject({ name: expect.stringContaining('Set Correspondent to “Bank”'),
+      definition: { operations: [operation], target: { kind: 'filter' } } })
+    expect(calls.some(call => call.path === '/schedules' && call.method === 'POST')).toBe(false)
+    fireEvent.click(within(trial).getByRole('button', { name: new RegExp(`^${m.activate}`) }))
+    await waitFor(() => expect(sent(calls, 'POST', '/schedules')).toMatchObject({ rule_id: 7, preview: { preview_id: 'p1' },
+      recurrence: { frequency: 'daily' }, autonomous: true }))
+    expect(await screen.findByRole('region', { name: m.list })).toBeInTheDocument()
+  })
+
+  it('cannot be turned on while a document would be left in error', async () => {
+    mockApi({ ...base, 'GET /rules': [rule], 'PUT /rules/7': rule,
+      'POST /rules/7/preview': { ...preview({ errors: 2 }), transformation } })
+    renderPage(<RulesPage />, '/rules')
+    fireEvent.click(await screen.findByRole('switch', { name: fillIn(m.toggle, { name: rule.name }) }))
+    const trial = await screen.findByRole('group', { name: m.trialTitle })
+    expect(trial).toHaveTextContent(m.blocked(2, '2'))
+    expect(within(trial).queryByRole('button', { name: new RegExp(`^${m.activate}`) })).not.toBeInTheDocument()
+  })
+
+  it('says so when it stops with the session', async () => {
+    mockApi({ ...base, 'GET /rules': [rule], 'PUT /rules/7': rule,
+      'GET /schedules/options': { autonomous_available: false, triggers_available: false } })
+    renderPage(<RulesPage />, '/rules')
+    fireEvent.click(await screen.findByRole('switch', { name: fillIn(m.toggle, { name: rule.name }) }))
+    const trial = await screen.findByRole('group', { name: m.trialTitle })
+    expect(within(trial).getByText(m.session)).toBeInTheDocument()
+    expect(within(trial).queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+
+  it('keeps an automation too precise for the simple form, at the revision it was read', async () => {
+    const precise: TransformationOperation = { operation: 'normalize', field: { source: 'core', name: 'title' }, mode: 'trim' }
+    const calls = mockApi({ ...base, 'GET /rules': [{ ...rule, definition: { ...rule.definition, operations: [precise] } }],
+      'PUT /rules/7': { ...rule, revision: 4 } })
+    renderPage(<RulesPage />, '/rules')
+    fireEvent.click(await screen.findByRole('button', { name: `${m.change}: ${rule.name}` }))
+    expect(await screen.findByText(m.preset)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: m.changeDetails })).toHaveAttribute('href', '/transformations')
+    fireEvent.change(screen.getByLabelText(m.name), { target: { value: 'Tidy titles' } })
+    const tryIt = screen.getByRole('button', { name: m.try })
+    await waitFor(() => expect(tryIt).toBeEnabled())
+    fireEvent.click(tryIt)
+    await waitFor(() => expect(sent(calls, 'PUT', '/rules/7')).toMatchObject({ name: 'Tidy titles', expected_revision: 3,
+      definition: { operations: [precise] } }))
+  })
+
+  it('stops at once with the switch, runs on demand and acknowledges a problem', async () => {
+    const calls = mockApi({ ...base, 'GET /rules': [rule], 'GET /schedules': [{ ...schedule, notification: 'AUTH_REQUIRED' }],
+      'POST /schedules/4/disable': schedule, 'POST /schedules/4/acknowledge': schedule,
+      'POST /rules/7/apply': job(), 'GET /jobs/31': job() })
+    renderPage(<RulesPage />, '/rules')
+    expect(await screen.findByText(new RegExp(m.reasons.AUTH_REQUIRED))).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: m.seen }))
+    await waitFor(() => expect(calls.some(call => call.path === '/schedules/4/acknowledge')).toBe(true))
+    const toggle = screen.getByRole('switch', { name: fillIn(m.toggle, { name: rule.name }) })
+    expect(toggle).toBeChecked()
+    await waitFor(() => expect(toggle).toBeEnabled())
+    fireEvent.click(toggle)
+    await waitFor(() => expect(calls.some(call => call.path === '/schedules/4/disable')).toBe(true))
+
+    fireEvent.click(screen.getByRole('button', { name: `${m.runNow}: ${rule.name}` }))
+    fireEvent.click(screen.getByRole('button', { name: messages.modify.check }))
+    const yes = await screen.findByRole('button', { name: messages.modify.yes })
+    expect(calls.some(call => call.path === '/rules/7/apply')).toBe(false)
+    await waitFor(() => expect(yes).toBeEnabled())
+    fireEvent.click(yes)
+    expect(await screen.findByText(messages.change.done(1, '1'))).toBeInTheDocument()
+  })
+
+  it('opens ready to repeat a change made on another page', async () => {
+    mockApi(base)
+    renderPage(<RulesPage />, { pathname: '/rules', state: { operations: [operation], query } })
+    expect(await screen.findByText(/for “Title containing “bank””: set Correspondent to “Bank”/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: m.try })).toBeEnabled())
+  })
 })

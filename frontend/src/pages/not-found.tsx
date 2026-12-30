@@ -11,7 +11,7 @@ export function NotFoundPage() {
         {messages.placeholder.milestone}
       </p>
       <Link to="/" className={buttonVariants({ variant: 'outline' })}>
-        {messages.nav.dashboard}
+        {messages.nav.home}
       </Link>
     </div>
   )

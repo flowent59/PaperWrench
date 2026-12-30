@@ -84,7 +84,7 @@ See [ADR-0014](docs/decisions/0014-durable-jobs-and-write-provenance.md).
 See the [latest GitHub Release](https://github.com/flowent59/PaperWrench/releases/latest)
 for the current version; the reference Compose files pin that version. Releases since the 0.1.0 MVP added
 per-user local accounts with encrypted credentials, English/French UI,
-dynamic collections and saved Explorer views, analytics, selected-document
+dynamic collections and saved displays, analytics, selected-document
 rollback, and scheduled reusable rules. See the [changelog](CHANGELOG.md),
 [installation/upgrade/backup guide](docs/deployment.md) and
 [release process](docs/releasing.md). The [0.1.0 release overview](docs/releases/0.1.0.md)
@@ -95,22 +95,24 @@ Image vulnerability reviews and their current status are recorded in the
 [audit guide](docs/image-security-ci.md). Read them before a new deployment.
 
 The original MVP was verified with Paperless-ngx 3.2.1 in its recorded CI run.
-Explorer uses the Dataset/FilterSet
-engine and can send selected IDs or all matching documents to Transformations.
-Dry Run shows paginated before/intended values and changed/unchanged/error
-counts without writing to Paperless. **Confirm and apply** atomically creates a
+The menu follows what people come to do: find documents, keep them in collections,
+edit them, check them, automate, and look back at the history. Documents are chosen
+the same way everywhere, by typing or with buttons, see
+[Choosing documents](docs/filter-workflows.md).
+**Edit** starts from an action, shows before and after on real documents, then checks
+every document without writing to Paperless. **Yes, change them** atomically creates a
 durable Job from the reviewed targets. History shows progress, conflicts, errors,
 ambiguous outcomes and before/intended/verified written values. Concurrency defaults
-to 4 (maximum 16); losing the runtime lock stops new Job sends. History offers
-rollback preview and confirmation: changed values conflict, uncertain writes are
-never automatically restored. A Job can be paused,
+to 4 (maximum 16); losing the runtime lock stops new Job sends. **Undo the changes**
+shows what goes back before you confirm: changed values conflict, uncertain writes are
+never automatically restored. A change can be paused,
 resumed or stopped; stopping keeps what was already written.
 The external GET/PATCH race remains; pause other writers. Inspector edits are
 recorded in the document's history and can be restored.
-**Extraction** reads a reference, date, amount or period from titles or existing
+**Reading a value in the document** finds a reference, date, amount or period from titles or existing
 OCR text and fills empty fields through the same preview and Jobs. See
 [Extraction](docs/extraction.md).
-**CSV corrections** exports values to correct in a spreadsheet and imports them
+**With a spreadsheet** exports values to correct in Excel or LibreOffice and imports them
 through the same preview and Jobs. See [CSV corrections](docs/csv-corrections.md).
 **AI suggestions**, off by default, proposes values for empty custom fields with a
 local Ollama or another provider you configure. See

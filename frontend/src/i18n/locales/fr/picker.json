@@ -1,0 +1,98 @@
+{
+  "title": "Quels documents ?",
+  "searchLabel": "Tapez ce que vous cherchez, ou choisissez ci-dessous",
+  "placeholder": "Par exemple : edf, facture, 2026…",
+  "suggestions": "Propositions",
+  "suggestion": "{field} : {value}",
+  "otherField": "Autre champ",
+  "chooseField": "Sur quel champ ?",
+  "fromCollection": "Reprendre une collection",
+  "chooseCollection": "Quelle collection ?",
+  "noCollection": "Aucune collection qui se complète toute seule pour l’instant.",
+  "done": "Terminé",
+  "remove": "Retirer {field}",
+  "chosen": "{field} : {value}",
+  "find": "Chercher dans la liste",
+  "nothingFound": "Rien ne correspond.",
+  "noValue": "Aucune valeur dans Paperless pour l’instant.",
+  "unfilled": "Vide",
+  "filled": "Rempli",
+  "withoutValue": {
+    "_type": "lookup",
+    "values": {
+      "core:document_type": "Sans type",
+      "core:correspondent": "Sans correspondant",
+      "core:tags": "Sans étiquette"
+    }
+  },
+  "yes": "Oui",
+  "no": "Non",
+  "or": "ou",
+  "and": "et",
+  "without": "sans {names}",
+  "containing": "contient « {text} »",
+  "exactly": "« {text} »",
+  "textLabel": "Le texte contient",
+  "exactLabel": "Exactement ce texte, rien de plus",
+  "apply": "Appliquer",
+  "period": {
+    "_type": "lookup",
+    "values": {
+      "last_7_days": "7 derniers jours",
+      "last_30_days": "30 derniers jours",
+      "this_month": "Ce mois-ci",
+      "last_month": "Le mois dernier",
+      "last_3_months": "3 derniers mois",
+      "this_year": "Cette année",
+      "last_year": "L’année dernière"
+    }
+  },
+  "exactDates": "Dates précises",
+  "from": "Du",
+  "to": "Au",
+  "min": "Au moins",
+  "max": "Au plus",
+  "since": "depuis le {value}",
+  "until": "jusqu’au {value}",
+  "betweenDates": "du {min} au {max}",
+  "atLeast": "au moins {value}",
+  "atMost": "au plus {value}",
+  "between": "entre {min} et {max}",
+  "badRange": "La première valeur doit être la plus petite.",
+  "tagMode": {
+    "_type": "lookup",
+    "values": {
+      "has_any_of": "Au moins une de ces étiquettes",
+      "has_all_of": "Toutes ces étiquettes",
+      "has_none_of": "Aucune de ces étiquettes"
+    }
+  },
+  "tagModeLabel": "Le document doit porter",
+  "fieldUnfilled": "{field} vide",
+  "fieldFilled": "{field} rempli",
+  "fieldValue": "{field} {value}",
+  "titleHas": "titre contenant « {text} »",
+  "contentHas": "texte contenant « {text} »",
+  "queryIs": "recherche « {text} »",
+  "everything": "Tous les documents",
+  "advancedSelection": "sélection avancée",
+  "advanced": "Réglages avancés",
+  "advancedOnly": "Cette sélection est trop précise pour les boutons ci-dessus. Vous pouvez la modifier dans les réglages avancés.",
+  "advancedSearch": "Recherche dans",
+  "advancedSearchText": "Texte recherché",
+  "reset": "Tout afficher",
+  "count": {
+    "_type": "plural",
+    "one": "{shown} document",
+    "other": "{shown} documents"
+  },
+  "counting": "Recherche…",
+  "more": {
+    "_type": "plural",
+    "one": "et {shown} autre",
+    "other": "et {shown} autres"
+  },
+  "empty": "Aucun document. Retirez un critère pour en voir davantage.",
+  "cannotRun": "Paperless ne peut pas répondre à cette demande. Retirez ou changez un critère.",
+  "sentQuery": "Requête envoyée à Paperless"
+}

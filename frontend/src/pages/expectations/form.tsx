@@ -1,17 +1,18 @@
 import * as React from 'react'
 
 import type { Expectation, ExpectationInput, FieldCapability, FieldRef, GroupValue } from '@/api/types'
+import { DocumentPicker } from '@/components/document-picker'
+import { describeQuery } from '@/components/document-picker/model'
 import { FieldSelect } from '@/components/scans/field-select'
 import { fieldFor, type FieldOptions } from '@/components/scans/fields'
-import { ScopeEditor } from '@/components/scans/scope-editor'
 import { inputClass } from '@/components/scans/styles'
 import { useScopeReady } from '@/components/scans/use-scope-ready'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { Choice, Step } from '@/components/ui/choice'
 import { fillIn } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
 
-import { problem } from './model'
+import { blankExpectation, problem } from './model'
 
 const GROUP_TYPES = ['text', 'select', 'reference', 'integer']
 const FREQUENCIES = ['monthly', 'quarterly', 'yearly'] as const
@@ -57,80 +58,91 @@ function GroupPicker({ field, value, onChange, options }: {
   </div>
 }
 
-export function ExpectationForm({ selected, draft, onChange, onSave, onDelete, options, busy }: {
+export function ExpectationForm({ selected, onSave, onDelete, onCancel, options, busy }: {
   selected: Expectation | null
-  draft: ExpectationInput
-  onChange: (draft: ExpectationInput) => void
-  onSave: () => void
+  onSave: (draft: ExpectationInput) => void
   onDelete: () => void
+  onCancel: () => void
   options: FieldOptions
   busy: boolean
 }) {
   const m = messages.expectations
+  const [draft, setDraft] = React.useState<ExpectationInput>(() => selected
+    ? { name: selected.name, definition: selected.definition } : blankExpectation())
   const { definition } = draft
   const set = (change: Partial<ExpectationInput['definition']>) =>
-    onChange({ ...draft, definition: { ...definition, ...change } })
+    setDraft({ ...draft, definition: { ...definition, ...change } })
   const scopeReady = useScopeReady(definition.applies_when)
   const missing = problem(draft)
   const groupField = definition.group_by ? fieldFor(definition.group_by, options.fields) : undefined
+  const autoName = fillIn(m.autoName[definition.frequency], {
+    documents: describeQuery(definition.applies_when, options) }).slice(0, 255)
+  const special = definition.group_by !== null || definition.end !== null
+    || definition.period_field.source !== 'core' || definition.period_field.name !== 'created'
 
-  return <Card><CardContent className="space-y-5 pt-6">
-    <h2 className="text-lg font-semibold">{selected ? m.edit : m.create}</h2>
-    <label className="block space-y-1 text-sm">{m.name}
-      <input className={`${inputClass} block w-full`} value={draft.name} maxLength={255}
-        placeholder={m.namePlaceholder}
-        onChange={event => onChange({ ...draft, name: event.target.value })} />
-    </label>
-    <div className="grid gap-4 text-sm sm:grid-cols-2">
-      <label className="flex min-w-0 flex-col gap-1">{m.frequency}
-        <select className={inputClass} value={definition.frequency}
-          onChange={event => set({ frequency: event.target.value as (typeof FREQUENCIES)[number] })}>
-          {FREQUENCIES.map(item => <option key={item} value={item}>{m.frequencies[item]}</option>)}
-        </select>
-      </label>
-      <label className="flex min-w-0 flex-col gap-1">{m.periodField}
-        <FieldSelect value={definition.period_field}
-          fields={options.fields.filter(field => ['date', 'datetime'].includes(field.field_type))}
-          onChange={next => { if (next) set({ period_field: next }) }} />
-      </label>
-      <label className="flex min-w-0 flex-col gap-1">{m.start}
+  return <div className="space-y-5">
+    <Step number={1} title={m.which}>
+      <DocumentPicker title={null} query={definition.applies_when} onChange={applies_when => set({ applies_when })} />
+    </Step>
+    <Step number={2} title={m.howOften}>
+      <div className="flex flex-wrap gap-2">{FREQUENCIES.map(item => <Choice key={item}
+        active={definition.frequency === item} onClick={() => set({ frequency: item })}>{m.frequencies[item]}</Choice>)}</div>
+      <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm">{m.start}
         <input type="date" className={inputClass} value={definition.start}
           onChange={event => set({ start: event.target.value })} />
       </label>
-      <label className="flex min-w-0 flex-col gap-1">{m.end}
-        <input type="date" className={inputClass} value={definition.end ?? ''}
-          min={definition.start || undefined}
-          onChange={event => set({ end: event.target.value || null })} />
+      <details className="rounded-lg border" open={special || undefined}>
+        <summary className="cursor-pointer px-4 py-2.5 text-sm text-muted-foreground focus-ring">{m.advanced}</summary>
+        <div className="space-y-4 border-t p-4">
+          <div className="grid gap-4 text-sm sm:grid-cols-2">
+            <label className="flex min-w-0 flex-col gap-1">{m.periodField}
+              <FieldSelect value={definition.period_field}
+                fields={options.fields.filter(field => ['date', 'datetime'].includes(field.field_type))}
+                onChange={next => { if (next) set({ period_field: next }) }} />
+            </label>
+            <label className="flex min-w-0 flex-col gap-1">{m.end}
+              <input type="date" className={inputClass} value={definition.end ?? ''}
+                min={definition.start || undefined}
+                onChange={event => set({ end: event.target.value || null })} />
+            </label>
+            <label className="flex min-w-0 flex-col gap-1">{m.grace}
+              <input type="number" min={0} max={366} step={1} className={inputClass} value={definition.grace_days}
+                onChange={event => set({
+                  grace_days: Math.min(366, Math.max(0, Math.trunc(Number(event.target.value)))),
+                })} />
+              <span className="text-xs text-muted-foreground">
+                {fillIn(m.graceHelp, { timezone: definition.timezone })}</span>
+            </label>
+            <label className="flex min-w-0 flex-col gap-1">{m.groupBy}
+              <FieldSelect value={definition.group_by} empty={m.noGroup}
+                fields={options.fields.filter(field => GROUP_TYPES.includes(field.field_type))}
+                onChange={(next: FieldRef | null) => set({ group_by: next, expected_groups: [] })} />
+            </label>
+          </div>
+          {groupField && <fieldset className="min-w-0 space-y-2">
+            <legend className="font-semibold">{m.groups}</legend>
+            <p className="text-sm text-muted-foreground">{m.groupsHelp}</p>
+            {['text', 'integer'].includes(groupField.field_type)
+              ? <GroupLines key={groupField.key} field={groupField} value={definition.expected_groups}
+                onChange={expected_groups => set({ expected_groups })} />
+              : <GroupPicker field={groupField} value={definition.expected_groups} options={options}
+                onChange={expected_groups => set({ expected_groups })} />}
+          </fieldset>}
+        </div>
+      </details>
+    </Step>
+    <div className="space-y-4 rounded-lg bg-muted/60 p-4 sm:p-5">
+      <label className="block space-y-1 text-sm">{m.name}
+        <input className={`${inputClass} block w-full`} value={draft.name} maxLength={255} placeholder={autoName}
+          onChange={event => setDraft({ ...draft, name: event.target.value })} />
       </label>
-      <label className="flex min-w-0 flex-col gap-1">{m.grace}
-        <input type="number" min={0} max={366} step={1} className={inputClass} value={definition.grace_days}
-          onChange={event => set({
-            grace_days: Math.min(366, Math.max(0, Math.trunc(Number(event.target.value)))),
-          })} />
-        <span className="text-xs text-muted-foreground">
-          {fillIn(m.graceHelp, { timezone: definition.timezone })}</span>
-      </label>
-      <label className="flex min-w-0 flex-col gap-1">{m.groupBy}
-        <FieldSelect value={definition.group_by} empty={m.noGroup}
-          fields={options.fields.filter(field => GROUP_TYPES.includes(field.field_type))}
-          onChange={(next: FieldRef | null) => set({ group_by: next, expected_groups: [] })} />
-      </label>
+      {missing && <p role="status" className="text-sm">{missing}</p>}
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={busy || missing !== null || !scopeReady}
+          onClick={() => onSave({ ...draft, name: draft.name.trim() || autoName })}>{m.save}</Button>
+        <Button variant="outline" disabled={busy} onClick={onCancel}>{messages.system.cancelEdit}</Button>
+        {selected && <Button variant="ghost" disabled={busy} onClick={onDelete}>{m.delete}</Button>}
+      </div>
     </div>
-    {groupField && <fieldset className="min-w-0 space-y-2">
-      <legend className="font-semibold">{m.groups}</legend>
-      <p className="text-sm text-muted-foreground">{m.groupsHelp}</p>
-      {['text', 'integer'].includes(groupField.field_type)
-        ? <GroupLines key={groupField.key} field={groupField} value={definition.expected_groups}
-          onChange={expected_groups => set({ expected_groups })} />
-        : <GroupPicker field={groupField} value={definition.expected_groups} options={options}
-          onChange={expected_groups => set({ expected_groups })} />}
-    </fieldset>}
-    <ScopeEditor query={definition.applies_when} options={options}
-      onChange={applies_when => set({ applies_when })} />
-    {missing && <p role="status" className="text-sm">{missing}</p>}
-    <div className="flex flex-wrap gap-2">
-      <Button disabled={busy || missing !== null || !scopeReady} onClick={onSave}>{m.save}</Button>
-      {selected && <Button variant="outline" disabled={busy} onClick={onDelete}>{m.delete}</Button>}
-    </div>
-  </CardContent></Card>
+  </div>
 }

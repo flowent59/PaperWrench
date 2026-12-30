@@ -34,7 +34,6 @@ import type {
   GroupingCapabilities,
 } from '@/api/types'
 import { Button } from '@/components/ui/button'
-import { useDocuments, useFilterValidation } from '@/api/queries'
 import { messages } from '@/i18n/messages'
 import { errorMessage, issueMessage } from '@/i18n/errors'
 import { cn } from '@/lib/utils'
@@ -58,8 +57,6 @@ import {
   withOperator,
   withValue,
 } from './model'
-import { FilterLibraryPicker } from './library-picker'
-import { canEditSimply, SimpleFilters } from './simple'
 import { ValueInput, type ReferenceOption } from './value-input'
 
 const SELECT_CLASS =
@@ -71,8 +68,6 @@ export interface FilterBuilderProps {
   fields: FieldCapability[]
   grouping: GroupingCapabilities | undefined
   issues: FilterIssue[]
-  embeddedPreview?: boolean
-  library?: boolean
   /** Metadata options per `reference_kind`, for reference-valued conditions. */
   referenceOptions: Record<string, ReferenceOption[]>
 }
@@ -358,24 +353,6 @@ function AdvancedFilters({
   )
 }
 
-export function FilterPreview({ filters }: { filters: FilterSet }) {
-  const validation = useFilterValidation(filters, true)
-  const documents = useDocuments({ filters, page: 1, page_size: 25 }, validation.data?.compilable === true)
-  if (validation.isError) return <p role="alert">{errorMessage(validation.error)}</p>
-  if (validation.data?.compilable === false) return <p role="alert">{messages.filters.notCompilable}</p>
-  if (documents.isError) return <p role="alert">{errorMessage(documents.error)}</p>
-  if (!validation.data || !documents.data || documents.isPlaceholderData) {
-    return <p role="status">{messages.filters.counting}</p>
-  }
-  return <div role="status" className="space-y-1 text-sm">
-    <p>{messages.filters.matching.replace('{count}', String(documents.data.total))}</p>
-    {documents.data.items.length > 0
-      ? <ul className="list-disc pl-5">{documents.data.items.slice(0, 5).map((item) =>
-        <li key={item.id} className="break-words">{item.title}</li>)}</ul>
-      : <p>{messages.filters.emptyMatches}</p>}
-  </div>
-}
-
 function GroupChoice({ filters, onChange }: Pick<FilterBuilderProps, 'filters' | 'onChange'>) {
   const [open, setOpen] = React.useState(false)
   const options = useQuery({
@@ -403,38 +380,10 @@ function GroupChoice({ filters, onChange }: Pick<FilterBuilderProps, 'filters' |
   </div>
 }
 
+/** The complete form, for what the document picker cannot say. */
 export function FilterBuilder(props: FilterBuilderProps) {
-  const [previewOpen, setPreviewOpen] = React.useState(false)
-  const [advanced, setAdvanced] = React.useState(false)
-  const simple = canEditSimply(props.filters, props.fields)
-  const showAdvanced = advanced || !simple
   return <div className="space-y-3">
-    <div className="flex flex-wrap gap-2">
-      <Button type="button" size="sm" variant={showAdvanced ? 'outline' : 'default'}
-        disabled={!simple} onClick={() => setAdvanced(false)}>{messages.filters.simpleMode}</Button>
-      <Button type="button" size="sm" variant={showAdvanced ? 'default' : 'outline'}
-        onClick={() => setAdvanced(true)}>{messages.filters.advancedMode}</Button>
-    </div>
-    {!simple && <p role="status" className="text-sm text-muted-foreground">{messages.filters.advancedRequired}</p>}
-    {showAdvanced ? <>
-      <GroupChoice filters={props.filters} onChange={props.onChange} />
-      <AdvancedFilters {...props} />
-    </> : <>
-      <SimpleFilters {...props} />
-      <Button type="button" variant="outline" size="sm" disabled={!props.fields[0]} onClick={() => {
-        const field = props.fields[0]
-        if (!field) return
-        setAdvanced(true)
-        props.onChange(addCondition(props.filters, conditionFor(field)))
-      }}>{messages.filters.addCondition}</Button>
-      {props.issues.map((issue) => <p key={issue.code + issue.path} className="text-sm text-destructive">
-        {issueMessage(issue)}</p>)}
-    </>}
-    {props.library !== false && <FilterLibraryPicker filters={props.filters} onChange={props.onChange} />}
-    {!props.embeddedPreview && <>
-      <Button type="button" variant="outline" size="sm" aria-expanded={previewOpen}
-        onClick={() => setPreviewOpen(!previewOpen)}>{messages.filters.previewResults}</Button>
-      {previewOpen && <FilterPreview filters={props.filters} />}
-    </>}
+    <GroupChoice filters={props.filters} onChange={props.onChange} />
+    <AdvancedFilters {...props} />
   </div>
 }

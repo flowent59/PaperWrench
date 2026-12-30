@@ -1,0 +1,130 @@
+{
+  "title": "Change documents",
+  "chooseAction": "What do you want to do?",
+  "chooseDocuments": "On which documents?",
+  "actions": {
+    "rename": "Rename",
+    "type": "Change the type",
+    "correspondent": "Change the correspondent",
+    "add_tag": "Add a tag",
+    "remove_tag": "Remove a tag",
+    "fill": "Fill an empty field",
+    "clear": "Empty a field",
+    "replace": "Correct a word",
+    "sheet": "With a spreadsheet"
+  },
+  "questions": {
+    "rename": "What should they be called?",
+    "type": "Which type?",
+    "correspondent": "Which correspondent?",
+    "add_tag": "Which tag to add?",
+    "remove_tag": "Which tag to remove?",
+    "fill": "Which field to fill?",
+    "clear": "Which field to empty?",
+    "replace": "Which word to correct?",
+    "sheet": "Correct in Excel or LibreOffice"
+  },
+  "dateBlock": {
+    "_type": "lookup",
+    "values": {
+      "YYYY-MM": "Month",
+      "YYYY-MM-DD": "Date",
+      "YYYY": "Year",
+      "YYYYMMDD": "Date",
+      "DD/MM/YYYY": "Date",
+      "MM/YYYY": "Month",
+      "DD-MM-YYYY": "Date",
+      "DD.MM.YYYY": "Date"
+    }
+  },
+  "currentTitle": "Current title",
+  "sample": {
+    "type": "Invoice",
+    "correspondent": "EDF"
+  },
+  "renameHelp": "Choose a model, or make your own.",
+  "chosenBlocks": "Parts of the name",
+  "removeBlock": "Remove {name}",
+  "addBlock": "Add:",
+  "ownText": "My text",
+  "add": "Add",
+  "separator": "Between the parts",
+  "replaceIn": "Where?",
+  "find": "Replace",
+  "replaceWith": "With",
+  "caseHelp": "Capitals matter: “Scan” and “scan” are different.",
+  "whereFrom": "Where is the value?",
+  "ways": {
+    "read": "Read it in the document",
+    "same": "Put the same value everywhere",
+    "copy": "Copy it from another field",
+    "ai": "Ask the AI"
+  },
+  "valueLabel": "Value",
+  "amountExample": "For example: 79.60",
+  "keepsFilled": "Fields already filled in do not change.",
+  "aiHelp": "The AI suggests a value for each document, you keep the ones that fit.",
+  "aiOpen": "Open the suggestions",
+  "readHelp": "Click the value in this example. PaperWrench will look for it in the same place in the other documents.",
+  "reading": "Reading the document…",
+  "noText": "Paperless found no text in this document.",
+  "nothingToRead": "No value of this kind in this document.",
+  "noExample": "Choose documents first.",
+  "otherExample": "Try another document",
+  "readUnsupported": "This field cannot be read in the document.",
+  "sheetHelp": "Download the table, correct it, then give it back here. Nothing changes before you agree.",
+  "result": "Here is what it will give",
+  "start": "Choose an action to see the result on your documents.",
+  "waiting": "Answer question 3 to see the result.",
+  "others": {
+    "_type": "plural",
+    "one": "And {shown} other document.",
+    "other": "And {shown} other documents."
+  },
+  "check": "Check every document",
+  "checking": "Checking every document…",
+  "left": {
+    "_type": "plural",
+    "one": "{shown} document will be left as is",
+    "other": "{shown} documents will be left as is"
+  },
+  "nothing": "Nothing to change: these documents are already right.",
+  "confirmLabel": "Confirmation",
+  "ask": {
+    "_type": "plural",
+    "one": "Change {shown} document in Paperless?",
+    "other": "Change {shown} documents in Paperless?"
+  },
+  "canUndo": "You will be able to undo afterwards.",
+  "yes": "Yes, change them",
+  "expired": "This check is too old. Run it again.",
+  "automate": "Do it automatically from now on",
+  "another": "Change something else",
+  "tickedDocuments": {
+    "_type": "plural",
+    "one": "{shown} document picked by hand",
+    "other": "{shown} documents picked by hand"
+  },
+  "chooseOthers": "Choose others",
+  "advancedOperations": "These changes were prepared with the advanced settings. They are used as they are.",
+  "startOver": "Choose another action",
+  "advanced": "Advanced settings",
+  "templates": "Reading templates",
+  "describe": {
+    "rename": "rename to “{value}”",
+    "build": "build {field}: “{value}”",
+    "set": "set {field} to “{value}”",
+    "fill": "fill {field} with “{value}” if empty",
+    "copy": "copy {value} into {field}",
+    "copyEmpty": "copy {value} into {field} if empty",
+    "clear": "empty {field}",
+    "replace": "replace “{find}” with “{value}” in {field}",
+    "normalize": "tidy {field}",
+    "extract": "read {field} in the document",
+    "addTags": "add the tag {value}",
+    "removeTags": "remove the tag {value}"
+  },
+  "impossible": "No document can be changed. Here is why.",
+  "more": "Other ways to edit",
+  "ai": "AI suggestions"
+}

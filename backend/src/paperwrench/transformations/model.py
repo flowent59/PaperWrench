@@ -146,6 +146,16 @@ class CopyOperation(BaseModel):
     operation: Literal["copy"]
     field: FieldRef
     source_field: FieldRef
+    #: Only write over these states. Empty: always write.
+    when: list[MissingState] = Field(default_factory=list, max_length=4)
+
+    @model_serializer(mode="wrap")
+    def _omit_unused_when(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        # Same reason as TemplateOperation: approved text must not change.
+        data: dict[str, Any] = handler(self)
+        if not self.when:
+            data.pop("when", None)
+        return data
 
 
 class FillOperation(BaseModel):

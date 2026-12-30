@@ -29,10 +29,9 @@ test('compiled SPA keeps nested routes after direct load and reload', async ({ p
 
   for (const [path, heading] of [
     ['/documents/42', 'Inspector'],
-    ['/jobs/42', 'Job #42'],
-    ['/collections/7', 'Collections'],
-    ['/rules', 'Saved rules'],
-    ['/schedules', 'Schedules'],
+    ['/modify', 'Change documents'],
+    ['/transformations', 'Precise changes'],
+    ['/rules', 'Automate'],
     ['/unknown/deep-route', '404'],
   ]) {
     const response = await page.goto(path)
@@ -43,11 +42,20 @@ test('compiled SPA keeps nested routes after direct load and reload', async ({ p
     expect(new URL(page.url()).pathname).toBe(path)
   }
 
-  // The address of earlier versions leads to the only list of jobs.
-  await page.goto('/history')
-  await expect(page).toHaveURL('/jobs')
+  // These two have a title of their own once Paperless answers: here, their way back is enough.
+  for (const [path, back] of [['/jobs/42', 'Back: History'], ['/collections/7', 'All collections']]) {
+    await page.goto(path)
+    await expect(page.getByRole('link', { name: back })).toBeVisible()
+  }
 
-  await page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: 'Dashboard' }).click()
+  // The addresses of earlier versions still lead somewhere useful.
+  for (const [former, current] of [['/history', '/jobs'], ['/schedules', '/rules'], ['/filters', '/collections'],
+    ['/corrections', '/modify']]) {
+    await page.goto(former)
+    await expect(page).toHaveURL(current)
+  }
+
+  await page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: 'Home' }).click()
   await expect(page).toHaveURL('/')
   expect(pageErrors).toEqual([])
   expect(failedAssets).toEqual([])

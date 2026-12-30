@@ -189,6 +189,7 @@ OPERATOR_LABELS: dict[FilterOperator, str] = {
     FilterOperator.IS_NULL: "is null",
     FilterOperator.HAS_VALUE: "has a value",
     FilterOperator.IS_EMPTY: "is empty",
+    FilterOperator.IN_PERIOD: "is in",
 }
 
 SEARCH_MODE_CAPABILITIES = [

@@ -1,0 +1,130 @@
+{
+  "title": "Modifier des documents",
+  "chooseAction": "Que voulez-vous faire ?",
+  "chooseDocuments": "Sur quels documents ?",
+  "actions": {
+    "rename": "Renommer",
+    "type": "Changer le type",
+    "correspondent": "Changer le correspondant",
+    "add_tag": "Ajouter une étiquette",
+    "remove_tag": "Retirer une étiquette",
+    "fill": "Remplir un champ vide",
+    "clear": "Vider un champ",
+    "replace": "Corriger un mot",
+    "sheet": "Avec un tableur"
+  },
+  "questions": {
+    "rename": "Quel nom leur donner ?",
+    "type": "Quel type leur donner ?",
+    "correspondent": "Quel correspondant ?",
+    "add_tag": "Quelle étiquette ajouter ?",
+    "remove_tag": "Quelle étiquette retirer ?",
+    "fill": "Quel champ remplir ?",
+    "clear": "Quel champ vider ?",
+    "replace": "Quel mot corriger ?",
+    "sheet": "Corriger dans Excel ou LibreOffice"
+  },
+  "dateBlock": {
+    "_type": "lookup",
+    "values": {
+      "YYYY-MM": "Mois",
+      "YYYY-MM-DD": "Date",
+      "YYYY": "Année",
+      "YYYYMMDD": "Date",
+      "DD/MM/YYYY": "Date",
+      "MM/YYYY": "Mois",
+      "DD-MM-YYYY": "Date",
+      "DD.MM.YYYY": "Date"
+    }
+  },
+  "currentTitle": "Titre actuel",
+  "sample": {
+    "type": "Facture",
+    "correspondent": "EDF"
+  },
+  "renameHelp": "Choisissez un modèle, ou composez le vôtre.",
+  "chosenBlocks": "Informations du nom",
+  "removeBlock": "Retirer {name}",
+  "addBlock": "Ajouter :",
+  "ownText": "Mon texte",
+  "add": "Ajouter",
+  "separator": "Entre les informations",
+  "replaceIn": "Où ?",
+  "find": "Remplacer",
+  "replaceWith": "Par",
+  "caseHelp": "Les majuscules comptent : « Scan » et « scan » sont différents.",
+  "whereFrom": "Où trouver la valeur ?",
+  "ways": {
+    "read": "La lire dans le document",
+    "same": "Mettre la même valeur partout",
+    "copy": "La recopier d’un autre champ",
+    "ai": "Demander à l’IA"
+  },
+  "valueLabel": "Valeur",
+  "amountExample": "Par exemple : 79,60",
+  "keepsFilled": "Les champs déjà remplis ne changent pas.",
+  "aiHelp": "L’IA propose une valeur par document, vous gardez celles qui conviennent.",
+  "aiOpen": "Ouvrir les suggestions",
+  "readHelp": "Cliquez sur la valeur dans cet exemple. PaperWrench la cherchera au même endroit dans les autres documents.",
+  "reading": "Lecture du document…",
+  "noText": "Paperless n’a trouvé aucun texte dans ce document.",
+  "nothingToRead": "Aucune valeur de ce genre dans ce document.",
+  "noExample": "Choisissez d’abord des documents.",
+  "otherExample": "Essayer avec un autre document",
+  "readUnsupported": "Ce champ ne peut pas être lu dans le document.",
+  "sheetHelp": "Téléchargez le tableau, corrigez-le, puis redonnez-le ici. Rien ne change avant votre accord.",
+  "result": "Voici ce que cela donnera",
+  "start": "Choisissez une action pour voir le résultat sur vos documents.",
+  "waiting": "Répondez à la question 3 pour voir le résultat.",
+  "others": {
+    "_type": "plural",
+    "one": "Et {shown} autre document.",
+    "other": "Et {shown} autres documents."
+  },
+  "check": "Vérifier tous les documents",
+  "checking": "Vérification de tous les documents…",
+  "left": {
+    "_type": "plural",
+    "one": "{shown} document sera laissé tel quel",
+    "other": "{shown} documents seront laissés tels quels"
+  },
+  "nothing": "Rien à modifier : ces documents sont déjà bons.",
+  "confirmLabel": "Confirmation",
+  "ask": {
+    "_type": "plural",
+    "one": "Modifier {shown} document dans Paperless ?",
+    "other": "Modifier {shown} documents dans Paperless ?"
+  },
+  "canUndo": "Vous pourrez annuler ensuite.",
+  "yes": "Oui, modifier",
+  "expired": "Cette vérification est trop ancienne. Recommencez-la.",
+  "automate": "Le refaire tout seul à l’avenir",
+  "another": "Modifier autre chose",
+  "tickedDocuments": {
+    "_type": "plural",
+    "one": "{shown} document choisi à la main",
+    "other": "{shown} documents choisis à la main"
+  },
+  "chooseOthers": "En choisir d’autres",
+  "advancedOperations": "Ces changements ont été préparés avec les réglages avancés. Ils sont repris tels quels.",
+  "startOver": "Choisir une autre action",
+  "advanced": "Réglages avancés",
+  "templates": "Modèles de lecture",
+  "describe": {
+    "rename": "renommer en « {value} »",
+    "build": "composer {field} : « {value} »",
+    "set": "mettre {field} à « {value} »",
+    "fill": "remplir {field} avec « {value} » si vide",
+    "copy": "recopier {value} dans {field}",
+    "copyEmpty": "recopier {value} dans {field} si vide",
+    "clear": "vider {field}",
+    "replace": "remplacer « {find} » par « {value} » dans {field}",
+    "normalize": "nettoyer {field}",
+    "extract": "lire {field} dans le document",
+    "addTags": "ajouter l’étiquette {value}",
+    "removeTags": "retirer l’étiquette {value}"
+  },
+  "impossible": "Aucun document ne peut être modifié. Voici pourquoi.",
+  "more": "Autres façons de modifier",
+  "ai": "Suggestions de l’IA"
+}

@@ -1,5 +1,5 @@
 import type {
-  CustomFieldDefinition, FillState, Normalization, FieldRef, FilterSet, SearchSpec, Transformation,
+  CustomFieldDefinition, FillState, Normalization, FieldRef,
   TemplateDateFormat, TemplateSourceOptions, TransformationOperation,
 } from '@/api/types'
 import { messages } from '@/i18n/messages'
@@ -32,13 +32,20 @@ export function emptyOperation(fieldKey = 'core:title'): OperationDraft {
 }
 
 /** Reopen an operation prepared elsewhere as an editable draft. */
-export function draftOf(operation: TransformationOperation): OperationDraft {
+export function draftOf(operation: Exclude<TransformationOperation, { operation: 'extract' }>): OperationDraft {
   const base = emptyOperation(refKey(operation.field))
   switch (operation.operation) {
-    case 'set': return { ...base, value: String(operation.value) }
-    case 'copy': return { ...base, operation: 'copy', copySource: refKey(operation.source_field) }
+    case 'set': return { ...base, value: String(operation.value ?? '') }
+    case 'fill': return { ...base, operation: 'fill', value: String(operation.value ?? ''), when: operation.when }
+    case 'clear': return { ...base, operation: 'clear', clearState: operation.state ?? 'absent' }
+    case 'replace': return { ...base, operation: 'replace', find: operation.find, replacement: operation.replacement }
+    case 'tags_delta': return { ...base, operation: 'tags_delta', addTags: operation.add, removeTags: operation.remove }
+    case 'template': return { ...base, operation: 'template', template: operation.template,
+      bindings: Object.fromEntries(Object.entries(operation.bindings).map(([name, field]) => [name, refKey(field)])),
+      options: Object.fromEntries(Object.entries(operation.options ?? {}).map(([name, item]) =>
+        [name, { dateFormat: item.date_format ?? 'YYYY-MM-DD', fallback: item.fallback ?? undefined }])) }
+    case 'copy': return { ...base, operation: 'copy', copySource: refKey(operation.source_field), when: operation.when ?? [] }
     case 'normalize': return { ...base, operation: 'normalize', normalize: operation.mode }
-    default: return base
   }
 }
 
@@ -124,7 +131,8 @@ export function serializeOperation(
   if (draft.operation === 'normalize') return { operation: 'normalize', field, mode: draft.normalize }
   if (draft.operation === 'copy') {
     if (!draft.copySource) throw new Error(messages.transformations.chooseSource)
-    return { operation: 'copy', field, source_field: fieldRef(draft.copySource, fields) }
+    return { operation: 'copy', field, source_field: fieldRef(draft.copySource, fields),
+      ...(draft.when.length ? { when: draft.when } : {}) }
   }
   if (draft.operation === 'tags_delta') {
     return { operation: 'tags_delta', field, add: draft.addTags, remove: draft.removeTags }
@@ -152,20 +160,6 @@ export function serializeOperation(
     return { operation: 'fill', field, value, when: draft.when }
   }
   return { operation: 'set', field, value }
-}
-
-export function serializeTransformation(
-  source: 'ids' | 'dataset', ids: string, search: SearchSpec | null,
-  filters: FilterSet, drafts: OperationDraft[], fields: CustomFieldDefinition[],
-  ordering?: string | null,
-): Transformation {
-  const targets = source === 'ids'
-    ? { source: 'ids' as const, document_ids: ids.split(',').map((part) => Number(part.trim())) }
-    : { source: 'dataset' as const, query: { search, filters, ...(ordering ? { ordering } : {}) } }
-  if (source === 'ids' && (targets.source !== 'ids' || targets.document_ids.some(
-    (id) => !Number.isSafeInteger(id) || id <= 0,
-  ))) throw new Error(messages.transformations.enterDocumentIds)
-  return { targets, operations: drafts.map((draft) => serializeOperation(draft, fields)) }
 }
 
 export function copyType(key: string, fields: CustomFieldDefinition[]): string {

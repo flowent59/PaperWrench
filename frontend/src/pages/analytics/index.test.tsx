@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { CustomFieldReport, FilterCapabilities } from '@/api/types'
 
+import { messages } from '@/i18n/messages'
+
 import { AnalyticsPage } from './index'
 
 const capabilities: FilterCapabilities = {
@@ -53,6 +55,7 @@ function setup() {
     if (path.endsWith('/analytics/reports')) return json(report)
     if (path.endsWith('/analytics/reports/export')) return new Response('field,group\nBalance,2026-09',
       { status: 200, headers: { 'Content-Type': 'text/csv' } })
+    if (path.endsWith('/documents/query')) return json({ items: [], total: 0, page: 1, page_size: 25, page_count: 0 })
     throw new Error(`Unexpected request: ${path}`)
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -67,17 +70,17 @@ describe('custom-field analytics', () => {
   it('offers reportable fields and explains non-additive snapshots', async () => {
     setup()
     const user = userEvent.setup()
-    const field = await screen.findByLabelText('Custom field')
+    const field = await screen.findByLabelText(messages.analytics.field)
     await screen.findByRole('option', { name: 'Balance' })
     expect(screen.queryByRole('option', { name: 'Comment' })).not.toBeInTheDocument()
     await user.selectOptions(field, '11')
-    await user.selectOptions(screen.getByLabelText('Numeric meaning'), 'snapshot')
-    const run = screen.getByRole('button', { name: 'Run report' })
+    await user.selectOptions(screen.getByLabelText(messages.analytics.semantics), 'snapshot')
+    const run = screen.getByRole('button', { name: messages.analytics.run })
     await waitFor(() => expect(run).toBeEnabled())
     fireEvent.click(run)
-    await screen.findByText('Snapshot values are non-additive. Do not total the groups.')
+    await screen.findByText(messages.analytics.nonAdditive)
     expect(screen.getByText('€1,200.50')).toBeInTheDocument()
-    expect(screen.getByText('Field absent')).toBeInTheDocument()
+    expect(screen.getByText(messages.analytics.absent)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /2026/ })).toHaveAttribute(
       'href', expect.stringContaining('/documents?quality_query='),
     )
@@ -91,14 +94,14 @@ describe('custom-field analytics', () => {
     Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createObjectURL })
     Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: revokeObjectURL })
     const { calls } = setup()
-    const field = await screen.findByLabelText('Custom field')
+    const field = await screen.findByLabelText(messages.analytics.field)
     await screen.findByRole('option', { name: 'Balance' })
     await user.selectOptions(field, '11')
-    const run = screen.getByRole('button', { name: 'Run report' })
+    const run = screen.getByRole('button', { name: messages.analytics.run })
     await waitFor(() => expect(run).toBeEnabled())
     fireEvent.click(run)
     await screen.findByRole('link', { name: /2026/ })
-    fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }))
+    fireEvent.click(screen.getByRole('button', { name: messages.analytics.export }))
     await waitFor(() => expect(calls.some((path) => path.endsWith('/analytics/reports/export'))).toBe(true))
     expect(createObjectURL).toHaveBeenCalled()
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:report')

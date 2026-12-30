@@ -22,15 +22,65 @@ function lookup(message: unknown, key: string, fallback: string): string {
   return descriptor.values[key] ?? fallback
 }
 
+/** French keeps its punctuation on the line of the word it follows. */
+function withFrenchSpaces<T>(value: T): T {
+  if (typeof value === 'string') return value.replace(/« /g, '«\u00a0').replace(/ (?=[»:;?!%])/g, '\u00a0') as T
+  if (typeof value !== 'object' || value === null) return value
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, withFrenchSpaces(item)])) as T
+}
+
 function materialize(catalog: RawCatalog, locale: Locale) {
   return {
     ...catalog,
     collections: {
       ...catalog.collections,
-      count: (count: number) => plural(catalog.collections.count, count, locale, { count }),
+      count: (count: number, shown: string) => plural(catalog.collections.count, count, locale, { shown }),
       page: (page: number, total: number) => interpolate(catalog.collections.page, {
         page, total: Math.max(1, total),
       }),
+    },
+    explorer: {
+      ...catalog.explorer,
+      selectedCount: (count: number) => plural(catalog.explorer.selectedCount, count, locale, { count }),
+      modifySelection: (count: number) => plural(catalog.explorer.modifySelection, count, locale, { count }),
+    },
+    change: {
+      ...catalog.change,
+      done: (count: number, shown: string) => plural(catalog.change.done, count, locale, { shown }),
+      restored: (count: number, shown: string) => plural(catalog.change.restored, count, locale, { shown }),
+      refused: (count: number, shown: string) => plural(catalog.change.refused, count, locale, { shown }),
+      undoAsk: (count: number, shown: string) => plural(catalog.change.undoAsk, count, locale, { shown }),
+      undoLeft: (count: number, shown: string) => plural(catalog.change.undoLeft, count, locale, { shown }),
+      retryAsk: (count: number, shown: string) => plural(catalog.change.retryAsk, count, locale, { shown }),
+      retryLeft: (count: number, shown: string) => plural(catalog.change.retryLeft, count, locale, { shown }),
+    },
+    dashboard: {
+      ...catalog.dashboard,
+      toComplete: (count: number, shown: string, name: string) => plural(catalog.dashboard.toComplete, count, locale, { shown, name }),
+      alike: (count: number, shown: string) => plural(catalog.dashboard.alike, count, locale, { shown }),
+      notArrived: (count: number, shown: string, name: string) => plural(catalog.dashboard.notArrived, count, locale, { shown, name }),
+      unfiled: (count: number, shown: string) => plural(catalog.dashboard.unfiled, count, locale, { shown }),
+    },
+    automate: {
+      ...catalog.automate,
+      trial: (count: number, shown: string) => plural(catalog.automate.trial, count, locale, { shown }),
+      blocked: (count: number, shown: string) => plural(catalog.automate.blocked, count, locale, { shown }),
+    },
+    modify: {
+      ...catalog.modify,
+      others: (count: number, shown: string) => plural(catalog.modify.others, count, locale, { shown }),
+      left: (count: number, shown: string) => plural(catalog.modify.left, count, locale, { shown }),
+      ask: (count: number, shown: string) => plural(catalog.modify.ask, count, locale, { shown }),
+      tickedDocuments: (count: number, shown: string) => plural(catalog.modify.tickedDocuments, count, locale, { shown }),
+      dateBlock: (key: string, fallback: string) => lookup(catalog.modify.dateBlock, key, fallback),
+    },
+    picker: {
+      ...catalog.picker,
+      count: (count: number, shown: string) => plural(catalog.picker.count, count, locale, { shown }),
+      more: (count: number, shown: string) => plural(catalog.picker.more, count, locale, { shown }),
+      period: (key: string, fallback: string) => lookup(catalog.picker.period, key, fallback),
+      tagMode: (key: string, fallback: string) => lookup(catalog.picker.tagMode, key, fallback),
+      withoutValue: (key: string, fallback: string) => lookup(catalog.picker.withoutValue, key, fallback),
     },
     cleanup: {
       ...catalog.cleanup,
@@ -53,18 +103,17 @@ function materialize(catalog: RawCatalog, locale: Locale) {
     expectations: {
       ...catalog.expectations,
       count: (count: number) => plural(catalog.expectations.count, count, locale, { count }),
+      verdict: (count: number, shown: string) => plural(catalog.expectations.verdict, count, locale, { shown }),
     },
     quality: {
       ...catalog.quality,
-      withViolations: (count: number) =>
-        plural(catalog.quality.withViolations, count, locale, { count }),
+      withViolations: (count: number, shown: string) =>
+        plural(catalog.quality.withViolations, count, locale, { shown }),
+      found: (count: number, shown: string) => plural(catalog.quality.found, count, locale, { shown }),
+      showAll: (count: number, shown: string) => plural(catalog.quality.showAll, count, locale, { shown }),
       sameValues: (count: number) => plural(catalog.quality.sameValues, count, locale, { count }),
-      uncorrected: (count: number) => plural(catalog.quality.uncorrected, count, locale, { count }),
       correctionCount: (count: number) =>
         plural(catalog.quality.correctionCount, count, locale, { count }),
-      ruleCount: (index: number, count: number) =>
-        plural(catalog.quality.ruleCount, count, locale, { index, count }),
-      page: (page: number, pages: number) => interpolate(catalog.quality.page, { page, pages }),
       customField: (id: number) => interpolate(catalog.quality.customField, { id }),
       exactIdsSelection: (count: number) =>
         plural(catalog.quality.exactIdsSelection, count, locale, { count }),
@@ -72,19 +121,20 @@ function materialize(catalog: RawCatalog, locale: Locale) {
     },
     schemas: {
       ...catalog.schemas,
-      matching: (total: number, page: number, pages: number) =>
-        plural(catalog.schemas.matching, total, locale, { total, page, pages }),
+      verdict: (count: number, shown: string) => plural(catalog.schemas.verdict, count, locale, { shown }),
+      complete: (count: number, shown: string, total: string) =>
+        plural(catalog.schemas.complete, count, locale, { shown, total }),
+      digitsRun: (count: number, shown: string) => plural(catalog.schemas.digitsRun, count, locale, { shown }),
+      lettersRun: (count: number, shown: string) => plural(catalog.schemas.lettersRun, count, locale, { shown }),
       ruleField: (index: number) => interpolate(catalog.schemas.ruleField, { index }),
       ruleKind: (index: number) => interpolate(catalog.schemas.ruleKind, { index }),
     },
     transformations: {
       ...catalog.transformations,
-      coreField: (key: string, fallback: string) => lookup(catalog.transformations.coreField, key, fallback),
     },
     filters: {
       ...catalog.filters,
-      coreField: (key: string, fallback: string) => locale === 'en'
-        ? fallback : lookup(catalog.filters.coreField, key, fallback),
+      coreField: (key: string, fallback: string) => lookup(catalog.filters.coreField, key, fallback),
       operatorLabel: (operator: string, fallback: string) =>
         locale === 'en' ? fallback : lookup(catalog.filters.operatorLabel, operator, fallback),
       operatorNote: (fieldType: string, operator: string, fallback: string) =>
@@ -104,7 +154,7 @@ function materialize(catalog: RawCatalog, locale: Locale) {
 }
 
 export const englishMessages = materialize(rawCatalogs.en, 'en')
-export const frenchMessages = materialize(rawCatalogs.fr, 'fr')
+export const frenchMessages = materialize(withFrenchSpaces(rawCatalogs.fr), 'fr')
 
 type Widen<T> = T extends (...args: infer Args) => string
   ? (...args: Args) => string
