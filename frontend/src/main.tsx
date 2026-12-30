@@ -25,6 +25,7 @@ const QualityPageView = lazy(async () => ({ default: (await import('@/pages/qual
 const CollectionsPage = lazy(async () => ({ default: (await import('@/pages/collections')).CollectionsPage }))
 const CollectionPage = lazy(async () => ({ default: (await import('@/pages/collections')).CollectionPage }))
 const AnalyticsPage = lazy(async () => ({ default: (await import('@/pages/analytics')).AnalyticsPage }))
+const OrganizationPage = lazy(async () => ({ default: (await import('@/pages/organization')).OrganizationPage }))
 const SuggestionsPage = lazy(async () => ({ default: (await import('@/pages/suggestions')).SuggestionsPage }))
 const DuplicatesPage = lazy(async () => ({ default: (await import('@/pages/duplicates')).DuplicatesPage }))
 const ExpectationsPage = lazy(async () => ({ default: (await import('@/pages/expectations')).ExpectationsPage }))
@@ -75,6 +76,7 @@ createRoot(container).render(
               <Route path="duplicates" element={<DuplicatesPage />} />
               <Route path="expectations" element={<ExpectationsPage />} />
               <Route path="corrections" element={<Navigate to="/modify" state={{ action: 'sheet' }} replace />} />
+              <Route path="organization" element={<OrganizationPage />} />
               <Route path="suggestions" element={<SuggestionsPage />} />
               <Route path="collections" element={<CollectionsPage />} />
               <Route path="collections/:collectionId" element={<CollectionPage />} />

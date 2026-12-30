@@ -289,8 +289,9 @@ an approved rule a secret address that Paperless calls. See
 be on the local network, so PaperWrench can be made to send a fixed message there;
 its answer is never shown. Set `PAPERWRENCH_WEBHOOKS=false` to turn both off.
 
-Optional AI suggestions use the `PAPERWRENCH_AI_*` variables described in
-[AI suggestions](ai-suggestions.md). They are off when left empty.
+An AI is optional. A Paperless administrator connects it in **Settings**, or the
+`PAPERWRENCH_AI_*` variables do: see [AI suggestions](ai-suggestions.md). An administrator
+can therefore make PaperWrench call an address of the local network.
 
 ## Advanced: reverse proxy and HTTPS (optional)
 

@@ -7,6 +7,7 @@ import { useTheme, type Theme } from '@/components/theme-provider'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { messages, type Locale } from '@/i18n/messages'
+import { AiSettings } from './ai-settings'
 import { NotificationSettings } from './notification-settings'
 import { StorageSettings } from './storage-settings'
 
@@ -75,6 +76,7 @@ export function SettingsPage() {
           {m.checkAgain}
         </Button>
       </section>
+      <AiSettings />
       <NotificationSettings />
       <StorageSettings />
     </div>

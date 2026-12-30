@@ -1,3 +1,5 @@
+import enAi from './locales/en/ai.json'
+import enOrganization from './locales/en/organization.json'
 import enAutomate from './locales/en/automate.json'
 import enChange from './locales/en/change.json'
 import enModify from './locales/en/modify.json'
@@ -34,6 +36,8 @@ import enStorage from './locales/en/storage.json'
 import enSystem from './locales/en/system.json'
 import enTheme from './locales/en/theme.json'
 import enTransformations from './locales/en/transformations.json'
+import frAi from './locales/fr/ai.json'
+import frOrganization from './locales/fr/organization.json'
 import frAutomate from './locales/fr/automate.json'
 import frChange from './locales/fr/change.json'
 import frModify from './locales/fr/modify.json'
@@ -74,6 +78,7 @@ import frTransformations from './locales/fr/transformations.json'
 export const rawCatalogs = {
   en: {
     scans: enScans, duplicates: enDuplicates, expectations: enExpectations,
+    ai: enAi, organization: enOrganization,
     automate: enAutomate,
   change: enChange, modify: enModify, picker: enPicker, corrections: enCorrections, suggestions: enSuggestions, schedules: enSchedules, extraction: enExtraction,
     auth: enAuth, analytics: enAnalytics, collections: enCollections, quality: enQuality, schemas: enSchemas,
@@ -84,6 +89,7 @@ export const rawCatalogs = {
   },
   fr: {
     scans: frScans, duplicates: frDuplicates, expectations: frExpectations,
+    ai: frAi, organization: frOrganization,
     automate: frAutomate,
   change: frChange, modify: frModify, picker: frPicker, corrections: frCorrections, suggestions: frSuggestions, schedules: frSchedules, extraction: frExtraction,
     auth: frAuth, analytics: frAnalytics, collections: frCollections, quality: frQuality, schemas: frSchemas,

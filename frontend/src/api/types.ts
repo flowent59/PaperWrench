@@ -924,6 +924,64 @@ export interface CsvImportReport {
   issue_count: number
   preview: CreatedPreview | null
 }
+/** `url` and the form are for Paperless administrators only. */
+export interface AiSettingsView {
+  editable: boolean
+  source: 'none' | 'server' | 'saved'
+  url: string | null
+  model: string | null
+  has_key: boolean
+  daily_documents: number
+  timeout: number
+}
+export interface AiSettingsInput {
+  url: string
+  /** Null keeps the saved key, an empty text removes it. */
+  key: string | null
+  model: string
+  daily_documents: number
+  timeout: number
+}
+
+export type OrganizationKind = 'document_type' | 'tag' | 'custom_field'
+export type NewFieldType = 'string' | 'monetary' | 'date'
+export interface OrganizationOverview {
+  documents: number
+  without_type: number
+  tags_used_once: number
+  close_names: number
+}
+export interface OrganizationSample {
+  total: number
+  items: { document_id: number; title: string | null; text: string; shortened: boolean; masked: number }[]
+}
+export interface OrganizationReading {
+  document_id: number
+  kind: string | null
+  subject: string | null
+  details: { name: string; format: 'text' | 'amount' | 'date' }[]
+}
+export interface PlanItem {
+  kind: OrganizationKind
+  name: string
+  data_type: string | null
+  existing_id: number | null
+  documents: number
+  seen_as: string[]
+  kept: boolean
+}
+export interface OrganizationDraft {
+  source: 'ai' | 'starter'
+  total: number
+  read: number
+  items: PlanItem[]
+}
+export interface OrganizationCreation {
+  kind: OrganizationKind
+  name: string
+  status: 'created' | 'exists' | 'forbidden' | 'refused' | 'unknown'
+}
+
 export interface SuggestionStatus {
   enabled: boolean
   host: string | null

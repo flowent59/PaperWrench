@@ -28,6 +28,7 @@ export function getSections(): Section[] {
       { to: '/duplicates', label: m.tabs.duplicates },
       { to: '/expectations', label: m.tabs.expectations },
       { to: '/cleanup', label: m.tabs.cleanup },
+      { to: '/organization', label: m.tabs.organization },
     ] },
     { to: '/rules', label: m.automate, icon: Repeat },
     { to: '/jobs', label: m.history, icon: History },

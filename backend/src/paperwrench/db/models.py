@@ -764,6 +764,33 @@ class RuleSchedule(Base):
     notification: Mapped[str | None] = mapped_column(String(80))
 
 
+class AiSettings(Base):
+    """The provider chosen in the interface, for the whole instance. No row: the environment."""
+
+    __tablename__ = "ai_settings"
+    __table_args__ = (CheckConstraint("id = 1", name="singleton"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    url: Mapped[str] = mapped_column(Text, nullable=False)
+    model: Mapped[str] = mapped_column(String(200), nullable=False)
+    #: Encrypted, and never shown again.
+    encrypted_key: Mapped[str | None] = mapped_column(Text)
+    daily_documents: Mapped[int] = mapped_column(Integer, nullable=False)
+    timeout: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class OrganizationDraft(Base):
+    """The organization an owner is preparing: short labels, never document text (ADR-0035)."""
+
+    __tablename__ = "organization_drafts"
+
+    owner_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    data_json: Mapped[str] = mapped_column(Text, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+
 class NotificationSettings(Base):
     """Where an owner is told about finished jobs. No row: nowhere."""
 

@@ -42,6 +42,7 @@ edited: a new record supersedes it, and the old one is marked accordingly.
 | [0032](0032-secret-address-per-approved-rule.md) | An approved rule can have a secret address | Accepted |
 | [0033](0033-local-accounts-only.md) | Signing in always uses a local account | Accepted; amends 0016 and 0019 |
 | [0034](0034-start-from-the-action.md) | Start from the action, choose documents one way everywhere | Accepted; amends 0012, 0013 and 0027 |
+| [0035](0035-organization-assistant.md) | An AI proposes types, tags and fields; administrators choose it on screen | Accepted |
 
 ## Format
 

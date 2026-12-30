@@ -21,7 +21,24 @@ dates, use the [AI of Paperless-ngx 3](https://docs.paperless-ngx.com/ai/).
 A value is set aside when its passage is not in the text, when it does not suit the
 field, or when an amount, number or date is not readable in its passage.
 
+To decide which types, tags and fields you need in the first place, see
+[Organization](organization.md).
+
 ## Configuration
+
+In **Settings**, under **Artificial intelligence**, a Paperless administrator enters
+the address of the server, an optional key, and picks a model from the list the server
+gives. **Test** sends an invented text, never a document. The change applies at once, for
+every user, and each of them agrees again before anything is sent.
+
+The key is encrypted with `PAPERWRENCH_CREDENTIAL_KEY` and never shown again. It is sent
+only to the server it was given for: changing the address drops it.
+
+### Environment variables
+
+They still work, as a starting value: what is saved in Settings replaces the address, the
+model, the key, the daily limit and the timeout. **Remove this setting** goes back to them.
+Masking and the text length are only set here.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -34,22 +51,20 @@ field, or when an amount, number or date is not readable in its passage.
 | `PAPERWRENCH_AI_DAILY_DOCUMENTS` | `100` | Documents per UTC day for the whole instance. Restarts with the process. |
 | `PAPERWRENCH_AI_TIMEOUT` | `120` | Seconds to wait for one answer. |
 
-Restart PaperWrench after a change. To turn the feature off, empty the URL and the model.
+Restart PaperWrench after changing a variable. To turn the feature off, remove the setting
+in Settings and leave the URL and the model empty here.
 
 ### Ollama on your network
 
-```dotenv
-PAPERWRENCH_AI_URL=http://ollama:11434/v1
-PAPERWRENCH_AI_MODEL=qwen2.5:3b
-PAPERWRENCH_AI_TIMEOUT=300
-```
-
+Enter `http://192.168.1.20:11434` (your own address) and press **Find the models**; `/v1`
+is added for you. Without a graphics card, raise the wait to 300 seconds in the advanced
+settings.
 The container must reach that address: `localhost` would be PaperWrench itself.
 Ollama may cut a long text without an error when its context is too small. The
 OpenAI-compatible API cannot change it, so set `num_ctx` in a
 [Modelfile](https://docs.ollama.com/api/openai-compatibility); 8192 suits the
 default 8000 characters. A reverse proxy in front of PaperWrench needs a timeout at
-least as long as `PAPERWRENCH_AI_TIMEOUT`.
+least as long as that wait.
 
 ### External provider
 
