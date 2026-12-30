@@ -25,11 +25,8 @@ import enNav from './locales/en/nav.json'
 import enPlaceholder from './locales/en/placeholder.json'
 import enPreview from './locales/en/preview.json'
 import enQuality from './locales/en/quality.json'
-import enRetry from './locales/en/retry.json'
 import enRollback from './locales/en/rollback.json'
-import enRules from './locales/en/rules.json'
 import enSchedules from './locales/en/schedules.json'
-import enSafety from './locales/en/safety.json'
 import enSchemas from './locales/en/schemas.json'
 import enStatus from './locales/en/status.json'
 import enNotifications from './locales/en/notifications.json'
@@ -64,11 +61,8 @@ import frNav from './locales/fr/nav.json'
 import frPlaceholder from './locales/fr/placeholder.json'
 import frPreview from './locales/fr/preview.json'
 import frQuality from './locales/fr/quality.json'
-import frRetry from './locales/fr/retry.json'
 import frRollback from './locales/fr/rollback.json'
-import frRules from './locales/fr/rules.json'
 import frSchedules from './locales/fr/schedules.json'
-import frSafety from './locales/fr/safety.json'
 import frSchemas from './locales/fr/schemas.json'
 import frStatus from './locales/fr/status.json'
 import frNotifications from './locales/fr/notifications.json'
@@ -83,22 +77,20 @@ export const rawCatalogs = {
     automate: enAutomate,
   change: enChange, modify: enModify, picker: enPicker, corrections: enCorrections, suggestions: enSuggestions, schedules: enSchedules, extraction: enExtraction,
     auth: enAuth, analytics: enAnalytics, collections: enCollections, quality: enQuality, schemas: enSchemas,
-    transformations: enTransformations, preview: enPreview, rollback: enRollback, retry: enRetry, rules: enRules,
-    jobs: enJobs, inspector: enInspector, app: enApp, nav: enNav, status: enStatus,
+    transformations: enTransformations, preview: enPreview, rollback: enRollback,    jobs: enJobs, inspector: enInspector, app: enApp, nav: enNav, status: enStatus,
     cleanup: enCleanup, documentPreview: enDocumentPreview,
     notifications: enNotifications, storage: enStorage, system: enSystem, dashboard: enDashboard, placeholder: enPlaceholder, filters: enFilters,
-    explorer: enExplorer, safety: enSafety, locale: enLocale, theme: enTheme, errors: enErrors,
+    explorer: enExplorer, locale: enLocale, theme: enTheme, errors: enErrors,
   },
   fr: {
     scans: frScans, duplicates: frDuplicates, expectations: frExpectations,
     automate: frAutomate,
   change: frChange, modify: frModify, picker: frPicker, corrections: frCorrections, suggestions: frSuggestions, schedules: frSchedules, extraction: frExtraction,
     auth: frAuth, analytics: frAnalytics, collections: frCollections, quality: frQuality, schemas: frSchemas,
-    transformations: frTransformations, preview: frPreview, rollback: frRollback, retry: frRetry, rules: frRules,
-    jobs: frJobs, inspector: frInspector, app: frApp, nav: frNav, status: frStatus,
+    transformations: frTransformations, preview: frPreview, rollback: frRollback,    jobs: frJobs, inspector: frInspector, app: frApp, nav: frNav, status: frStatus,
     cleanup: frCleanup, documentPreview: frDocumentPreview,
     notifications: frNotifications, storage: frStorage, system: frSystem, dashboard: frDashboard, placeholder: frPlaceholder, filters: frFilters,
-    explorer: frExplorer, safety: frSafety, locale: frLocale, theme: frTheme, errors: frErrors,
+    explorer: frExplorer, locale: frLocale, theme: frTheme, errors: frErrors,
   },
 } as const
 

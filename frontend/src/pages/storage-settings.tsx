@@ -18,7 +18,7 @@ export function StorageSettings() {
   const storage = useQuery({ queryKey: storageKey, queryFn: maintenanceApi.storage })
   const view = storage.data
   return <section className="space-y-4 rounded-lg border p-4 md:col-span-2" aria-label={m.title}>
-    <h2 className="text-lg font-medium">{m.title}</h2>
+    <h2 className="text-lg font-semibold">{m.title}</h2>
     {storage.isError && <p role="alert" className="text-sm text-destructive">{errorMessage(storage.error)}</p>}
     {view && <>
       <p>{fillIn(m.size, { size: formatBytes(view.database_bytes) })}
@@ -83,7 +83,7 @@ function Retention({ days, jobs }: { days: number | null; jobs: number }) {
     </label>
     <p className="text-sm text-muted-foreground">{m.scope}</p>
     {choice !== days && choice !== null && <div className="space-y-2 rounded-md border p-3">
-      <p className="font-medium">{m.warning}</p>
+      <p className="font-semibold">{m.warning}</p>
       {affected === null
         ? <Button type="button" variant="outline" disabled={busy} onClick={() => choose(choice)}>{messages.errors.retry}</Button>
         : <>
@@ -118,7 +118,7 @@ function Backups({ backups }: { backups: StorageView['backups'] }) {
   }
 
   return <div className="space-y-2">
-    <h3 className="font-medium">{m.backups}</h3>
+    <h3 className="font-semibold">{m.backups}</h3>
     {!backups.available ? <p>{m.unavailable}</p> : <>
       <p className="text-sm text-muted-foreground">{m.backupScope}</p>
       <p>{backups.interval_hours > 0

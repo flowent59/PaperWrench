@@ -93,7 +93,5 @@
     "other": "and {shown} more"
   },
   "empty": "No document. Remove a criterion to see more.",
-  "allHint": "Without any criterion, every document is included.",
-  "cannotRun": "Paperless cannot answer this request. Remove or change a criterion.",
-  "showList": "See the documents"
+  "cannotRun": "Paperless cannot answer this request. Remove or change a criterion."
 }

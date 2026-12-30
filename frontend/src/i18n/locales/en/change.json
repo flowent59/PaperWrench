@@ -49,5 +49,6 @@
     "_type": "plural",
     "one": "{shown} document is still in error and will be left as it is.",
     "other": "{shown} documents are still in error and will be left as they are."
-  }
+  },
+  "race": "Meanwhile, avoid changing these documents elsewhere."
 }

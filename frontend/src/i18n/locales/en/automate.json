@@ -72,7 +72,6 @@
   "delete": "Delete",
   "deleteConfirm": "Delete this automation? Changes already made stay in the history.",
   "advancedNote": "Several changes at once? Use the advanced settings.",
-  "unknown": "Deleted automation",
   "reasons": {
     "AUTH_REQUIRED": "You were signed out.",
     "JOB_REQUIRES_ATTENTION": "Some documents could not be changed."

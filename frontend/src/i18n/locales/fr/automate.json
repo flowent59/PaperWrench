@@ -72,7 +72,6 @@
   "delete": "Supprimer",
   "deleteConfirm": "Supprimer cette automatisation ? Les changements déjà faits restent dans l’historique.",
   "advancedNote": "Plusieurs changements à la fois ? Passez par les réglages avancés.",
-  "unknown": "Automatisation supprimée",
   "reasons": {
     "AUTH_REQUIRED": "Vous étiez déconnecté.",
     "JOB_REQUIRES_ATTENTION": "Certains documents n’ont pas pu être modifiés."

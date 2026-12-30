@@ -33,8 +33,9 @@ export function AccountSettings() {
   }
 
   return <div className="space-y-3">
-      <p className="break-words text-sm">{messages.auth.username}: {session.username}</p>
-      <form className="space-y-3" onSubmit={save}>
+      <p className="break-words text-sm">{messages.auth.username} <strong>{session.username}</strong></p>
+      <details className="text-sm"><summary className="cursor-pointer focus-ring">{messages.auth.changeAccess}</summary>
+      <form className="mt-3 space-y-3" onSubmit={save}>
         <p className="text-xs text-muted-foreground">{messages.auth.replaceHelp}</p>
         <label className="block text-sm">{messages.auth.token}
           <input className="mt-1 w-full rounded border bg-background p-2" type="password"
@@ -48,11 +49,13 @@ export function AccountSettings() {
         <Button type="submit" disabled={busy}>{messages.auth.saveCredentials}</Button>
         <Button type="button" variant="ghost" disabled={busy}
           onClick={() => { setToken(''); setPassword(''); setError(null) }}>{messages.system.cancelEdit}</Button>
-      </form>
+      </form></details>
+      <details className="text-sm"><summary className="cursor-pointer focus-ring">{messages.auth.deleteTitle}</summary>
+      <div className="mt-3 space-y-3">
       <p className="text-xs text-muted-foreground">{messages.auth.deleteHelp}</p>
       <Button type="button" variant="outline" disabled={busy} onClick={() => { if (window.confirm(messages.auth.deleteHelp)) void remove() }}>
         {messages.auth.deleteCredentials}
-      </Button>
+      </Button></div></details>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {saved && <p role="status" className="text-sm">{messages.auth.saved}</p>}
   </div>

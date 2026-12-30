@@ -86,8 +86,6 @@
   "openAutomation": "Voir cette automatisation",
   "technical": "Informations techniques",
   "number": "Numéro {id}",
-  "race": "PaperWrench remplace d’un bloc les champs personnalisés d’un document. Évitez de les modifier ailleurs pendant ce temps.",
-  "acknowledgeRace": "J’ai compris, rien d’autre ne modifie ces documents en ce moment.",
   "operationStatuses": {
     "pending": "En attente",
     "ambiguous": "À vérifier dans Paperless",

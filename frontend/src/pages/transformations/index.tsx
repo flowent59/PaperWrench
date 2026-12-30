@@ -195,8 +195,7 @@ export function TransformationsPage({ state = null }: { state?: PreciseState | n
       <p className="text-sm text-muted-foreground">{m.subtitle}</p>
     </header>
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-      <fieldset disabled={applied} className="min-w-0 space-y-5">
-        <legend className="sr-only">{m.title}</legend>
+      <fieldset disabled={applied} aria-label={m.title} className="min-w-0 space-y-5">
         <Step number={1} title={messages.modify.chooseDocuments}>
           <TargetChoice targets={targets} onChange={setTargets} disabled={applied} />
         </Step>

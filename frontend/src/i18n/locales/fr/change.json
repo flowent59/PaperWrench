@@ -49,5 +49,6 @@
     "_type": "plural",
     "one": "{shown} document reste en erreur et sera laissé tel quel.",
     "other": "{shown} documents restent en erreur et seront laissés tels quels."
-  }
+  },
+  "race": "Pendant ce temps, évitez de modifier ces documents ailleurs."
 }

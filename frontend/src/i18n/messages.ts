@@ -22,6 +22,13 @@ function lookup(message: unknown, key: string, fallback: string): string {
   return descriptor.values[key] ?? fallback
 }
 
+/** French keeps its punctuation on the line of the word it follows. */
+function withFrenchSpaces<T>(value: T): T {
+  if (typeof value === 'string') return value.replace(/« /g, '«\u00a0').replace(/ (?=[»:;?!%])/g, '\u00a0') as T
+  if (typeof value !== 'object' || value === null) return value
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, withFrenchSpaces(item)])) as T
+}
+
 function materialize(catalog: RawCatalog, locale: Locale) {
   return {
     ...catalog,
@@ -147,7 +154,7 @@ function materialize(catalog: RawCatalog, locale: Locale) {
 }
 
 export const englishMessages = materialize(rawCatalogs.en, 'en')
-export const frenchMessages = materialize(rawCatalogs.fr, 'fr')
+export const frenchMessages = materialize(withFrenchSpaces(rawCatalogs.fr), 'fr')
 
 type Widen<T> = T extends (...args: infer Args) => string
   ? (...args: Args) => string

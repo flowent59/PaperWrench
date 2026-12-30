@@ -84,7 +84,7 @@ export function StagedReview({ title, back, preview, onApply, onApplied, onDisca
         <Link className="text-primary underline" to="/jobs">{messages.jobs.open}</Link></p>
         : <div role="group" aria-label={m.confirmLabel} className="space-y-3 rounded-lg border border-primary p-4">
           <p className="font-semibold">{preview.changed === 0 ? m.nothing : m.ask(preview.changed, formatNumber(preview.changed))}</p>
-          {preview.changed > 0 && <p className="text-sm text-muted-foreground">{m.canUndo}</p>}
+          {preview.changed > 0 && <p className="text-sm text-muted-foreground">{m.canUndo}{preview.requires_external_race_ack && ` ${messages.change.race}`}</p>}
           <div className="flex flex-wrap gap-2">
             {preview.changed > 0 && <Button disabled={busy || expired || !rows.data} onClick={() => void apply()}>{m.yes}</Button>}
             <Button variant="ghost" disabled={busy} onClick={onDiscard}>{back}</Button>

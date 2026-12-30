@@ -86,8 +86,6 @@
   "openAutomation": "See this automation",
   "technical": "Technical information",
   "number": "Number {id}",
-  "race": "PaperWrench replaces the custom fields of a document all at once. Avoid changing them elsewhere in the meantime.",
-  "acknowledgeRace": "I understand, nothing else is changing these documents right now.",
   "operationStatuses": {
     "pending": "Waiting",
     "ambiguous": "To check in Paperless",

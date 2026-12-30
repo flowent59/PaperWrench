@@ -136,7 +136,7 @@ export function ApplyChanges({ transformation, ruleId, options, fields, sample, 
         {preview.errors > 0 ? m.impossible : m.nothing}</p>
       : <div role="group" aria-label={m.confirmLabel} className="space-y-3 rounded-lg border border-primary bg-background p-4">
         <p className="font-semibold">{m.ask(preview.changed, formatNumber(preview.changed))}</p>
-        <p className="text-sm text-muted-foreground">{m.canUndo}</p>
+        <p className="text-sm text-muted-foreground">{m.canUndo}{preview.requires_external_race_ack && ` ${messages.change.race}`}</p>
         <div className="flex flex-wrap gap-2">
           <Button disabled={busy || rows.isPending || rows.isError} onClick={() => void apply()}>{m.yes}</Button>
           <Button variant="ghost" disabled={busy} onClick={() => { release(); setPreview(null) }}>{messages.change.no}</Button>

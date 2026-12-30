@@ -132,6 +132,7 @@ function ReviewedJob({ action, prepare, confirm, nothing, ask, left, yes, onDone
         {rows.isError && <p role="alert">{errorMessage(rows.error)}</p>}
         {rows.data && rows.data.items.length > 0 && <ChangeList rows={rows.data.items} options={options} fields={fields} />}
         <Pager page={page} pages={rows.data?.page_count ?? 1} onChange={setPage} />
+        {preview.changed > 0 && preview.requires_external_race_ack && <p className="text-muted-foreground">{m.race}</p>}
         <div className="flex flex-wrap gap-2">
           {preview.changed > 0 && <Button disabled={busy || !rows.data} onClick={() => void apply()}>{yes}</Button>}
           <Button variant="ghost" disabled={busy} onClick={() => { release(); setPreview(null) }}>

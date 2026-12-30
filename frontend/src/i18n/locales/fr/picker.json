@@ -93,7 +93,5 @@
     "other": "et {shown} autres"
   },
   "empty": "Aucun document. Retirez un critère pour en voir davantage.",
-  "allHint": "Sans critère, tous les documents sont concernés.",
-  "cannotRun": "Paperless ne peut pas répondre à cette demande. Retirez ou changez un critère.",
-  "showList": "Voir les documents"
+  "cannotRun": "Paperless ne peut pas répondre à cette demande. Retirez ou changez un critère."
 }
