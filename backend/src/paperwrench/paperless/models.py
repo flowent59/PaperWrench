@@ -295,8 +295,6 @@ class Tag(BaseModel):
     id: int
     name: str
     slug: str | None = None
-    #: Documents this account can see. Shown next to a choice, never used to decide.
-    document_count: int | None = None
     color: str | None = None
     is_inbox_tag: bool | None = None
     owner: int | None = None
@@ -352,8 +350,6 @@ class Correspondent(BaseModel):
     id: int
     name: str
     slug: str | None = None
-    #: Documents this account can see. Shown next to a choice, never used to decide.
-    document_count: int | None = None
     owner: int | None = None
     user_can_change: bool | None = None
     document_count: int | None = None
@@ -373,8 +369,6 @@ class DocumentType(BaseModel):
     id: int
     name: str
     slug: str | None = None
-    #: Documents this account can see. Shown next to a choice, never used to decide.
-    document_count: int | None = None
     owner: int | None = None
     user_can_change: bool | None = None
     document_count: int | None = None
@@ -394,8 +388,6 @@ class StoragePath(BaseModel):
     id: int
     name: str
     slug: str | None = None
-    #: Documents this account can see. Shown next to a choice, never used to decide.
-    document_count: int | None = None
     path: str | None = None
     owner: int | None = None
     user_can_change: bool | None = None
