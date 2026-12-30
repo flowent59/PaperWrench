@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { Expectation } from '@/api/types'
@@ -12,7 +12,7 @@ import { periodLabel } from './model'
 
 const saved: Expectation = { id: 3, name: 'Statements', definition: {
   applies_when: {}, frequency: 'monthly', start: '2026-10-01', end: null,
-  period_field: { source: 'core', name: 'created' }, grace_days: 10, timezone: 'Europe/Paris',
+  period_field: { source: 'core', name: 'created' }, day_first: null, grace_days: 10, timezone: 'Europe/Paris',
   group_by: { source: 'core', name: 'correspondent' }, expected_groups: [5],
 } }
 const done = scan({ kind: 'expectation', target_id: 3 })
@@ -32,6 +32,11 @@ const coverage = {
 afterEach(() => vi.unstubAllGlobals())
 
 const m = messages.expectations
+const created = { field: { source: 'core', name: 'created' }, read: 2, unread: 0,
+  examples: [{ title: 'Scan', value: '2026-05-04', period: '2026-05' }] }
+const written = { field: { source: 'custom_field', field_id: 1 }, read: 24, unread: 1, examples: [
+  { title: 'Scan 2', value: 'avrl 26', period: null }, { title: 'Scan', value: 'Avril 2026', period: '2026-04' }] }
+const PERIODS = 'POST /expectations/period-fields'
 
 describe('missing documents', () => {
   it('needs only documents and how often they come', async () => {
@@ -39,7 +44,7 @@ describe('missing documents', () => {
     const calls = mockApi({
       'GET /expectations': () => list,
       'POST /expectations': (call: { body: unknown }) => { list = [{ ...(call.body as Expectation), id: 3 }]; return list[0] },
-      'GET /scans/latest': null, 'POST /expectations/3/scans': done,
+      'GET /scans/latest': null, 'POST /expectations/3/scans': done, [PERIODS]: { sampled: 2, fields: [created] },
       'GET /expectations/3/coverage': { ...coverage, other_groups: [], rows: [{ ...coverage.rows[0], value: null, label: null }] },
     })
     renderPage(<ExpectationsPage />)
@@ -47,6 +52,8 @@ describe('missing documents', () => {
     fireEvent.click(screen.getByRole('button', { name: m.frequencies.quarterly }))
     fireEvent.change(screen.getByLabelText(m.start), { target: { value: '2026-10-01' } })
     const save = screen.getByRole('button', { name: m.save })
+    // Only the document date gives a period: there is nothing to ask.
+    expect(screen.queryByRole('region', { name: m.periodField })).toBeNull()
     await waitFor(() => expect(save).toBeEnabled())
     fireEvent.click(save)
     // The first check starts by itself: its result is what the person wants to see.
@@ -58,7 +65,8 @@ describe('missing documents', () => {
   })
 
   it('expects one document for each chosen value', async () => {
-    const calls = mockApi({ 'GET /expectations': [], 'POST /expectations': saved, 'GET /scans/latest': null })
+    const calls = mockApi({ 'GET /expectations': [], 'POST /expectations': saved, 'GET /scans/latest': null,
+      [PERIODS]: { sampled: 0, fields: [] } })
     renderPage(<ExpectationsPage />)
     fireEvent.click(await screen.findByRole('button', { name: m.newFirst }))
     // The document picker has its own advanced settings, above.
@@ -72,6 +80,34 @@ describe('missing documents', () => {
     fireEvent.click(screen.getByRole('button', { name: m.save }))
     await waitFor(() => expect(calls.find(call => call.method === 'POST' && call.path === '/expectations')?.body).toMatchObject({
       name: 'Statements', definition: { expected_groups: [5], frequency: 'monthly', end: null } }))
+  })
+
+  it('shows what gives the period, with what was understood', async () => {
+    const calls = mockApi({ 'GET /expectations': [], 'POST /expectations': saved, 'GET /scans/latest': null,
+      [PERIODS]: { sampled: 25, fields: [written, created] } })
+    renderPage(<ExpectationsPage />)
+    fireEvent.click(await screen.findByRole('button', { name: m.newFirst }))
+    const step = await screen.findByRole('region', { name: m.periodField })
+    const [first, second] = within(step).getAllByRole('button')
+    expect(first).toHaveAttribute('aria-pressed', 'true')
+    expect(first).toHaveTextContent('Document date4 May 2026 → May 2026')
+    expect(second).toHaveTextContent('Invoice number“Avril 2026” → Apr 2026')
+    fireEvent.click(second!)
+    // What was not understood is said before saving, not discovered afterwards.
+    expect(within(step).getByRole('status')).toHaveTextContent('“avrl 26”')
+    fireEvent.click(screen.getByRole('button', { name: m.save }))
+    await waitFor(() => expect(calls.find(call => call.method === 'POST' && call.path === '/expectations')?.body)
+      .toMatchObject({ definition: { period_field: { source: 'custom_field', field_id: 1 }, day_first: null } }))
+  })
+
+  it('says when the chosen information never gives a period', async () => {
+    mockApi({ 'GET /expectations': [saved], 'GET /scans/latest': done, 'GET /expectations/3/coverage': coverage,
+      [PERIODS]: { sampled: 4, fields: [created] } })
+    renderPage(<ExpectationsPage />)
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${m.change}`) }))
+    await screen.findAllByRole('option', { name: 'Invoice number' })
+    fireEvent.change(screen.getByLabelText(m.otherPeriodField), { target: { value: 'custom_field:1' } })
+    expect(await screen.findByText(fillIn(m.neverRead, { field: 'Invoice number' }))).toBeInTheDocument()
   })
 
   it('names every cell, records an exception and adds a found value', async () => {
@@ -95,6 +131,14 @@ describe('missing documents', () => {
     fireEvent.click(screen.getByRole('button', { name: /Insurer$/ }))
     await waitFor(() => expect(calls.find(call => call.method === 'PUT' && call.path === '/expectations/3')?.body)
       .toMatchObject({ definition: { expected_groups: [5, 6] } }))
+  })
+
+  it('never says that nothing is missing while a period is to check', async () => {
+    mockApi({ 'GET /expectations': [saved], 'GET /scans/latest': done, 'GET /expectations/3/coverage': { ...coverage,
+      totals: { ...coverage.totals, missing: 0, undetermined: 2 } } })
+    renderPage(<ExpectationsPage />)
+    expect(await screen.findByText(m.verdictToCheck(2, '2'))).toBeInTheDocument()
+    expect(screen.queryByText(`✓ ${m.allThere}`)).toBeNull()
   })
 
   it('labels months, quarters and years', () => {

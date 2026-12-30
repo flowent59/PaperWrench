@@ -1150,12 +1150,21 @@ export interface ExpectationInput {
     start: string
     end: string | null
     period_field: FieldRef
+    /** How a written "05/04/2026" is read. Null leaves it to check. */
+    day_first: boolean | null
     grace_days: number
     timezone: string
     group_by: FieldRef | null
     expected_groups: GroupValue[]
   }
 }
+
+export interface PeriodReading { title: string; value: string; period: string | null }
+
+/** How well one field gives the period of the latest documents. */
+export interface PeriodField { field: FieldRef; read: number; unread: number; examples: PeriodReading[] }
+
+export interface PeriodFields { sampled: number; fields: PeriodField[] }
 
 export interface Expectation extends ExpectationInput { id: number }
 

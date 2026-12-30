@@ -6,10 +6,12 @@ const labels = {
   en: { check: 'Check now', question: 'Is this the same document?', duplicates: 'Yes, it is a duplicate',
     noted: 'Noted. Nothing was deleted in Paperless.', verdict: '1 missing document.', missing: 'Nov 2026: Missing',
     excuse: 'There was none', excused: 'Nov 2026: No document', allThere: 'Nothing is missing.',
+    another: 'Expect another document', period: 'What tells the period?', written: /“April 2026” → Apr 2026/, unread: /Not understood: “soon”/,
     violations: '1 document to review.', prepare: 'See this correction', picked: '1 document picked by hand' },
   fr: { check: 'Vérifier maintenant', question: 'Est-ce le même document ?', duplicates: 'Oui, c’est un doublon',
     noted: 'C’est noté. Rien n’a été supprimé dans Paperless.', verdict: '1 document absent.', missing: 'nov. 2026 : Absent',
     excuse: 'Il n’y en a pas eu', excused: 'nov. 2026 : Pas de document', allThere: 'Rien ne manque.',
+    another: 'Attendre un autre document', period: 'Qu’est-ce qui indique la période ?', written: /« April 2026 » → avr. 2026/, unread: /Pas compris\s:\s«\ssoon\s»/,
     violations: '1 document à revoir.', prepare: 'Voir cette correction', picked: '1 document choisi à la main' },
 } as const
 
@@ -85,6 +87,10 @@ async function mockQuality(page: Page, locale: Locale) {
     if (path === '/expectations') return [{ id: 3, name: 'Statements', definition: {
       applies_when: {}, frequency: 'monthly', start: '2026-10-01', end: null, period_field: created,
       grace_days: 10, timezone: 'Europe/Paris', group_by: null, expected_groups: [] } }]
+    if (path === '/expectations/period-fields') return { sampled: 25, fields: [
+      { field: created, read: 25, unread: 0, examples: [{ title: 'Statement', value: '2026-05-04', period: '2026-05' }] },
+      { field: reference, read: 24, unread: 1, examples: [{ title: 'Scan', value: 'soon', period: null },
+        { title: 'Statement', value: 'April 2026', period: '2026-04' }] }] }
     if (path === '/expectations/3/scans') return start('expectation', 3)
     if (path === '/expectations/3/exceptions') {
       excused = true
@@ -126,6 +132,11 @@ for (const [locale, viewport] of LAYOUTS) {
     await page.getByRole('button', { name: l.excuse }).click()
     await expect(page.getByRole('button', { name: l.excused })).toBeVisible()
     await expect(page.getByText(l.allThere)).toBeVisible()
+    // The period can be a text: what was understood shows before anything is saved.
+    await page.getByRole('button', { name: l.another }).click()
+    await page.getByRole('region', { name: l.period }).getByRole('button', { name: l.written }).click()
+    await expect(page.getByText(l.unread)).toBeVisible()
+    await checkPage(page)
 
     await page.goto('/quality')
     await expect(page.getByText(l.violations)).toBeVisible()
