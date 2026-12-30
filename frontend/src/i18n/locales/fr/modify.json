@@ -95,7 +95,7 @@
     "one": "Modifier {shown} document dans Paperless ?",
     "other": "Modifier {shown} documents dans Paperless ?"
   },
-  "canUndo": "Évitez de modifier ces documents dans Paperless en même temps. Vous pourrez annuler ensuite.",
+  "canUndo": "Vous pourrez annuler ensuite.",
   "yes": "Oui, modifier",
   "expired": "Cette vérification est trop ancienne. Recommencez-la.",
   "automate": "Le refaire tout seul à l’avenir",

@@ -1,9 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { DashboardSnapshot } from '@/api/types'
+import { capabilities, job, PICKER_FIELDS, rowsPage, scan } from '@/components/scans/test-utils'
+
+import { messages } from '@/i18n/messages'
 
 import { DashboardPage } from './dashboard'
 
@@ -32,11 +35,20 @@ function response(body: unknown): Response {
   return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
 }
 
-function setup() {
-  const fetchMock = vi.fn(async (input: RequestInfo | URL) => response({
-    ...snapshot,
-    range: String(input).includes('range=90d') ? '90d' : '30d',
-  }))
+const quiet: Record<string, unknown> = {
+  '/schemas': [], '/expectations': [], '/schedules': [], '/rules': [], '/filters/capabilities': capabilities(PICKER_FIELDS),
+  '/filters/count': { count: 0, compiled: null }, '/jobs?page=1&page_size=25&scope=all&state=all': rowsPage([]),
+}
+
+function setup(change: Record<string, unknown> = {}) {
+  const others = { ...quiet, ...change }
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
+    const path = String(input).replace(/^.*\/api\/v1/u, '')
+    if (path in others) return response(others[path])
+    if (path.startsWith('/metadata/')) return response([])
+    if (path.startsWith('/scans/latest')) return response(null)
+    return response({ ...snapshot, range: path.includes('range=90d') ? '90d' : '30d' })
+  })
   vi.stubGlobal('fetch', fetchMock)
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(<QueryClientProvider client={queryClient}><MemoryRouter><DashboardPage /></MemoryRouter></QueryClientProvider>)
@@ -62,5 +74,35 @@ describe('analytics dashboard', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining('range=90d'), expect.anything(),
     ))
+  })
+
+  it('starts from what the person wants to do, and says when nothing is waiting', async () => {
+    setup()
+    const m = messages.dashboard
+    for (const [task, page] of [['find', '/documents'], ['modify', '/modify'], ['check', '/quality'], ['automate', '/rules']] as const) {
+      expect(screen.getByRole('link', { name: new RegExp(m.tasks[task]) })).toHaveAttribute('href', page)
+    }
+    expect(await screen.findByText(m.allGood)).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: m.lastChange })).not.toBeInTheDocument()
+  })
+
+  it('gathers what deserves a look without starting any check', async () => {
+    const m = messages.dashboard
+    const fetchMock = setup({
+      '/schemas': [{ id: 4, name: 'Invoices', description: null, applies_when: {}, rules: [] }],
+      '/scans/latest?kind=schema&target_id=4': scan({ summary: { documents: 3 } }),
+      '/filters/count': { count: 2, compiled: null },
+      '/schedules': [{ id: 1, rule_id: 9, status: 'needs_approval', notification: null }],
+      '/rules': [{ id: 9, name: 'Rename bills' }],
+      '/jobs?page=1&page_size=25&scope=all&state=all': rowsPage([job()]),
+    })
+    const attention = await screen.findByRole('region', { name: m.attention })
+    expect(await within(attention).findByText(m.toComplete(3, '3', 'Invoices'))).toBeInTheDocument()
+    expect(await within(attention).findByText(m.unfiled(2, '2'))).toBeInTheDocument()
+    expect(await within(attention).findByText(/Rename bills/)).toBeInTheDocument()
+    const last = await screen.findByRole('region', { name: m.lastChange })
+    expect(within(last).getByRole('button', { name: messages.change.undo })).toBeInTheDocument()
+    const posts = fetchMock.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'POST')
+    expect(posts.map(([url]) => String(url))).toEqual(['/api/v1/filters/count'])
   })
 })

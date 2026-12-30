@@ -3,18 +3,14 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { CsvImportReport } from '@/api/types'
-import { mockApi, renderPage } from '@/components/scans/test-utils'
+import { job, mockApi, preview, renderPage } from '@/components/scans/test-utils'
 import { messages } from '@/i18n/messages'
 
-import { CorrectionsPage } from '.'
+import { ExportCard } from './export'
+import { ImportCard } from './import'
 
 const m = messages.corrections
-const preview = { id: 'p1', version: 1, created_at: new Date().toISOString(),
-  expires_at: new Date(Date.now() + 30 * 60_000).toISOString(),
-  matched: 2, evaluated: 2, changed: 1, unchanged: 1, errors: 0, selection_fingerprint: 's',
-  spec_fingerprint: 'x', target_fingerprint: 't', result_fingerprint: 'r', confirmed: false,
-  requires_external_race_ack: true, preview_token: 'secret' }
-const valid = { rows: 2, changed: 1, unchanged: 1, ignored_columns: [], issues: [], issue_count: 0, preview }
+const valid = { rows: 2, changed: 1, unchanged: 1, ignored_columns: [], issues: [], issue_count: 0, preview: preview() }
 const rows = { page: 1, page_size: 25, total: 1, page_count: 1, items: [{ document_id: 7, title: 'Invoice',
   status: 'change', issue: null, changes: [
     { field: { source: 'custom_field', field_id: 1 }, status: 'change', issue: null,
@@ -29,9 +25,9 @@ function setup(report: CsvImportReport | object = valid) {
       { id: 9, name: 'Linked documents', data_type: 'documentlink', extra_data: {} }],
     'GET /corrections/exports': [], 'POST /corrections/exports': {},
     'POST /corrections/imports': report, 'GET /previews/p1/documents': rows,
-    'POST /corrections/apply': { id: 31 }, 'DELETE /previews/p1': undefined,
+    'POST /corrections/apply': job({ type: 'edit' }), 'GET /jobs/31': job(), 'DELETE /previews/p1': undefined,
   })
-  const page = renderPage(<CorrectionsPage />)
+  const page = renderPage(<><ExportCard targets={{ source: 'ids', document_ids: [7, 8] }} /><ImportCard /></>)
   return { calls, page, user: userEvent.setup() }
 }
 
@@ -57,22 +53,20 @@ describe('CSV corrections', () => {
     await user.click(screen.getByRole('button', { name: m.export }))
     await screen.findByText(m.exported)
     expect(calls.find(call => call.method === 'POST' && call.path === '/corrections/exports')?.body).toEqual({
-      targets: { source: 'dataset', query: {} }, delimiter: ',',
+      targets: { source: 'ids', document_ids: [7, 8] }, delimiter: ',',
       columns: [{ source: 'core', name: 'title' }, { source: 'custom_field', field_id: 1 }] })
   })
 
-  it('applies nothing before the preview and both warnings are acknowledged', async () => {
+  it('changes nothing before the person has seen it and said yes', async () => {
     const { calls, page, user } = setup()
     await importFile(user)
     expect(await screen.findByText('FA-1')).toBeInTheDocument()
-    expect(screen.getByText('Bank')).toBeInTheDocument()
-    const apply = screen.getByRole('button', { name: m.apply })
-    await user.click(screen.getByRole('checkbox', { name: m.acknowledge }))
-    expect(apply).toBeDisabled()
-    await user.click(screen.getByRole('checkbox', { name: messages.jobs.acknowledgeRace }))
+    expect(await screen.findByText('Bank')).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: messages.modify.confirmLabel })).toHaveTextContent(messages.change.race)
     expect(calls.some(call => call.path === '/corrections/apply')).toBe(false)
-    await user.click(apply)
-    expect(await screen.findByRole('link', { name: 'Follow Job #31' })).toHaveAttribute('href', '/jobs/31')
+    await user.click(screen.getByRole('button', { name: messages.modify.yes }))
+    expect(await screen.findByText(messages.change.done(1, '1'))).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: messages.change.undo })).toBeInTheDocument()
     expect(calls.find(call => call.path === '/corrections/apply')?.body).toMatchObject({
       preview_id: 'p1', preview_token: 'secret', acknowledge: true, acknowledge_external_race: true })
     page.unmount()
@@ -88,7 +82,7 @@ describe('CSV corrections', () => {
     const row = screen.getByText(messages.errors.codes.CSV_UNKNOWN_MARKER).closest('tr') as HTMLElement
     expect(within(row).getByText('4')).toBeInTheDocument()
     expect(within(row).getByText('Invoice number')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: m.apply })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: messages.modify.yes })).not.toBeInTheDocument()
   })
 
   it('discards the preview when another way of reading dates is chosen', async () => {
@@ -96,7 +90,7 @@ describe('CSV corrections', () => {
     await importFile(user)
     await screen.findByText('FA-1')
     await user.selectOptions(screen.getByLabelText(m.dateFormat), 'dmy')
-    expect(screen.queryByRole('button', { name: m.apply })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: messages.modify.yes })).not.toBeInTheDocument()
     await waitFor(() => expect(calls.some(call => call.method === 'DELETE' && call.path === '/previews/p1')).toBe(true))
   })
 })

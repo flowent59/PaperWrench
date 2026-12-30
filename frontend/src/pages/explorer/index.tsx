@@ -84,6 +84,7 @@ export function ExplorerPage() {
     sorting: SortingState
     selected: number[]
   }>(navigationKey)
+  const [returning] = React.useState(restored !== undefined)
   const [page, setPage] = React.useState(restored?.page ?? 1)
   const [pageSize, setPageSize] = React.useState<DocumentPageSize>(restored?.pageSize ?? 100)
   const [query, setQuery] = React.useState<DatasetQuery>(() => restored?.query ?? scopeOf(initialQuery))
@@ -290,7 +291,7 @@ export function ExplorerPage() {
 
       <div className="flex flex-wrap items-center justify-end gap-2">
         {picking && initialQuery === null && <SavedViews views={savedViews.data ?? []}
-          {...(defaultView && !restored ? { initial: defaultView } : {})}
+          {...(defaultView && !returning ? { initial: defaultView } : {})}
           definition={{ query: dataset, page_size: pageSize, column_visibility: columnVisibility }}
           onOpen={applySavedView} />}
         <div className="relative">

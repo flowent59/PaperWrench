@@ -59,7 +59,7 @@ export function valueLabel(ref: FieldRef, value: unknown, options: FieldOptions)
   if (field?.field_type === 'select') {
     return field.select_options.find(option => option.id === value)?.label ?? String(value)
   }
-  if (field?.field_type === 'reference') {
+  if (field?.field_type === 'reference' || field?.field_type === 'tag_set') {
     return options.references[field.reference_kind ?? '']?.find(option => option.id === value)?.name
       ?? `#${String(value)}`
   }

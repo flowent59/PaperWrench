@@ -93,5 +93,6 @@
     "other": "and {shown} more"
   },
   "empty": "No document. Remove a criterion to see more.",
-  "cannotRun": "Paperless cannot answer this request. Remove or change a criterion."
+  "cannotRun": "Paperless cannot answer this request. Remove or change a criterion.",
+  "sentQuery": "Request sent to Paperless"
 }

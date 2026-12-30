@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { mockApi, renderPage, type Call } from '@/components/scans/test-utils'
+import { job, mockApi, preview, renderPage, type Call } from '@/components/scans/test-utils'
 import { messages } from '@/i18n/messages'
 
 import { SuggestionsPage } from '.'
@@ -15,13 +15,7 @@ const candidate = (id: number) => ({ document_id: id, title: `Invoice ${id}`, fi
 const answer = (id: number) => ({ document_id: id, revision: `r${id}`, items: [
   { field_id: 1, value: `FA-${id}`, evidence: `Ref FA-${id}`, literal: true, rejection: null },
   { field_id: 4, value: 'opt-1', evidence: 'looks fine', literal: false, rejection: null }] })
-const preview = { id: 'p1', version: 1, created_at: new Date().toISOString(),
-  expires_at: new Date(Date.now() + 30 * 60_000).toISOString(),
-  matched: 1, evaluated: 1, changed: 1, unchanged: 0, errors: 0, selection_fingerprint: 's',
-  spec_fingerprint: 'x', target_fingerprint: 't', result_fingerprint: 'r', confirmed: false,
-  requires_external_race_ack: true, preview_token: 'secret' }
-
-function setup(routes: Record<string, unknown> = {}) {
+function setup(routes: Record<string, unknown> = {}, at: Parameters<typeof renderPage>[1] = '/suggestions') {
   const calls = mockApi({
     'GET /suggestions/status': status,
     'GET /metadata/custom-fields': [
@@ -30,11 +24,11 @@ function setup(routes: Record<string, unknown> = {}) {
       { id: 9, name: 'Linked documents', data_type: 'documentlink', extra_data: {} }],
     'POST /suggestions/candidates': { total: 200, examined: 100, items: [candidate(7), candidate(8)] },
     'POST /suggestions/documents/7': answer(7), 'POST /suggestions/documents/8': answer(8),
-    'POST /suggestions/previews': preview, 'POST /suggestions/apply': { id: 31 },
+    'POST /suggestions/previews': preview(), 'POST /suggestions/apply': job(), 'GET /jobs/31': job(),
     'GET /previews/p1/documents': { page: 1, page_size: 25, total: 0, page_count: 1, items: [] },
     'DELETE /previews/p1': undefined, ...routes,
   })
-  return { calls, page: renderPage(<SuggestionsPage />), user: userEvent.setup() }
+  return { calls, page: renderPage(<SuggestionsPage />, at), user: userEvent.setup() }
 }
 type User = ReturnType<typeof userEvent.setup>
 
@@ -67,7 +61,7 @@ describe('AI suggestions', () => {
     expect(screen.getByRole('button', { name: m.ask })).toBeDisabled()
     expect(asked(calls)).toEqual([])
     await agreeAndAsk(user)
-    await screen.findByText('Invoice 8 (#8)')
+    await screen.findByText('Invoice 8')
     expect(calls.find(call => call.path === '/suggestions/documents/7')?.body).toEqual({
       field_ids: [1, 4], host: 'ollama:11434', model: 'tiny' })
   })
@@ -84,11 +78,11 @@ describe('AI suggestions', () => {
     expect(screen.getAllByText(m.literal)).toHaveLength(2)
     await user.click(screen.getByRole('checkbox', { name: 'Keep Invoice number: FA-8' }))
     await user.click(screen.getByRole('button', { name: m.preview }))
-    await user.click(await screen.findByRole('checkbox', { name: m.acknowledge }))
-    expect(screen.getByRole('button', { name: m.apply })).toBeDisabled()
-    await user.click(screen.getByRole('checkbox', { name: messages.jobs.acknowledgeRace }))
-    await user.click(screen.getByRole('button', { name: m.apply }))
-    expect(await screen.findByRole('link', { name: 'Follow Job #31' })).toHaveAttribute('href', '/jobs/31')
+    const yes = await screen.findByRole('button', { name: messages.modify.yes })
+    expect(calls.some(call => call.path === '/suggestions/apply')).toBe(false)
+    await waitFor(() => expect(yes).toBeEnabled())
+    await user.click(yes)
+    expect(await screen.findByText(messages.change.done(1, '1'))).toBeInTheDocument()
     expect(calls.find(call => call.path === '/suggestions/previews')?.body).toEqual({ documents: [
       { document_id: 8, revision: 'r8', values: [{ field_id: 1, value: 'FA-8' }] }] })
     page.unmount()
@@ -107,11 +101,11 @@ describe('AI suggestions', () => {
     await agreeAndAsk(user)
     await user.click(await screen.findByRole('button', { name: m.stop }))
     finish(null)
-    await screen.findByText('Invoice 7 (#7)')
+    await screen.findByText('Invoice 7')
     await waitFor(() => expect(screen.getByRole('button', { name: m.ask })).toBeEnabled())
     expect(asked(calls)).toEqual(['/suggestions/documents/7'])
     await user.click(screen.getByRole('button', { name: m.ask }))
-    await screen.findByText('Invoice 8 (#8)')
+    await screen.findByText('Invoice 8')
     expect(asked(calls)).toEqual(['/suggestions/documents/7', '/suggestions/documents/8'])
   })
 
@@ -121,10 +115,19 @@ describe('AI suggestions', () => {
     await agreeAndAsk(user)
     await user.click(await screen.findByRole('checkbox', { name: 'Keep Invoice number: FA-8' }))
     await user.click(screen.getByRole('button', { name: m.preview }))
-    await screen.findByRole('button', { name: m.apply })
+    await screen.findByRole('button', { name: messages.modify.yes })
     await user.click(screen.getByRole('checkbox', { name: 'Category' }))
-    expect(screen.queryByRole('button', { name: m.apply })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: messages.modify.yes })).not.toBeInTheDocument()
     await waitFor(() => expect(calls.some(call => call.method === 'DELETE')).toBe(true))
+  })
+
+  it('opens on the field and the documents of the page that led here', async () => {
+    const query = { search: { mode: 'title' as const, text: 'invoice' } }
+    const { calls, user } = setup({}, { pathname: '/suggestions', state: { query, fieldId: 4 } })
+    expect(await screen.findByRole('checkbox', { name: 'Category' })).toBeChecked()
+    await user.click(screen.getByRole('button', { name: m.prepare }))
+    await waitFor(() => expect(calls.find(call => call.path === '/suggestions/candidates')?.body)
+      .toEqual({ targets: { source: 'dataset', query }, field_ids: [4] }))
   })
 })
 

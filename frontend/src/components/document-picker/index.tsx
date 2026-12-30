@@ -150,6 +150,10 @@ function Advanced({ query, onChange, options, allowSearch, forced }: {
       <FilterBuilder filters={filters} onChange={next => onChange({ ...query, filters: next })}
         fields={options.fields} grouping={options.grouping} issues={validation.data?.issues ?? []}
         referenceOptions={options.references} />
+      {validation.data?.compiled && <details className="text-sm">
+        <summary className="cursor-pointer text-muted-foreground focus-ring">{m.sentQuery}</summary>
+        <pre className="mt-2 overflow-x-auto rounded bg-muted p-3 text-xs">{Object.entries(validation.data.compiled.params)
+          .map(([name, value]) => `${name}=${value}`).join('\n')}</pre></details>}
     </div>}
   </details>
 }

@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { DuplicateReview } from '@/api/types'
 import { mockApi, renderPage, scan } from '@/components/scans/test-utils'
 
+import { messages } from '@/i18n/messages'
+
 import { DuplicatesPage } from './index'
 
 const done = scan({ kind: 'duplicates', target_id: 0, summary: { groups: 1, documents: 2 } })
@@ -16,6 +18,8 @@ const member = (id: number, title: string, amount: string) => ({
 
 afterEach(() => vi.unstubAllGlobals())
 
+const m = messages.duplicates
+
 describe('duplicates workshop', () => {
   it('asks for the fields a combination needs before searching', async () => {
     const calls = mockApi({
@@ -26,14 +30,14 @@ describe('duplicates workshop', () => {
         page_count: 0, counts: {} },
     })
     renderPage(<DuplicatesPage />)
-    fireEvent.click(await screen.findByLabelText('Same reference'))
-    const start = screen.getByRole('button', { name: 'Check all documents' })
+    fireEvent.click(await screen.findByLabelText(m.combinations.reference))
+    const start = screen.getByRole('button', { name: messages.scans.start })
     expect(start).toBeDisabled()
     await screen.findByRole('option', { name: 'Invoice number' })
-    fireEvent.change(screen.getByLabelText('Reference field'), { target: { value: 'custom_field:1' } })
+    fireEvent.change(screen.getByLabelText(m.referenceField), { target: { value: 'custom_field:1' } })
     expect(start).toBeEnabled()
     fireEvent.click(start)
-    expect(await screen.findByText(/No probable duplicate was found/)).toBeInTheDocument()
+    expect(await screen.findByText(`✓ ${m.noCandidates}`)).toBeInTheDocument()
     expect(calls.find(call => call.path === '/duplicates/scans')?.body).toMatchObject({ criteria: {
       combinations: [['reference'], ['date', 'title'], ['correspondent', 'title']],
       reference_field: { source: 'custom_field', field_id: 1 }, amount_field: null,
@@ -59,17 +63,19 @@ describe('duplicates workshop', () => {
       },
     })
     renderPage(<DuplicatesPage />)
-    expect(await screen.findByLabelText('Same title and same date')).toBeChecked()
-    expect(screen.getByLabelText('Same correspondent and same title')).not.toBeChecked()
-    fireEvent.click(await screen.findByRole('button', { name: 'Compare Statement' }))
-    expect(await screen.findByText('date + title: documents #7, #8')).toBeInTheDocument()
-    expect(screen.getByText('Same file as #8')).toBeInTheDocument()
-    expect(within(screen.getByRole('row', { name: /^Title/ })).getByText('Different value')).toBeInTheDocument()
-    expect(within(screen.getByRole('row', { name: /^Amount/ })).queryByText('Different value')).toBeNull()
+    expect(await screen.findByLabelText(m.combinations.date_title)).toBeChecked()
+    expect(screen.getByLabelText(m.combinations.correspondent_title)).not.toBeChecked()
+    // The first pair is asked about without choosing it.
+    const question = await screen.findByRole('region', { name: m.question })
+    expect(await within(question).findByText('Why they are alike: same date, same title.')).toBeInTheDocument()
+    expect(within(question).getByText(m.sameFile)).toBeInTheDocument()
+    // The file names differ, the amounts do not.
+    expect(within(question).getAllByText(m.rows.file)[0]?.parentElement).toHaveTextContent('different')
+    expect(within(question).getAllByText(m.rows.amount)[0]?.parentElement).not.toHaveTextContent('different')
 
-    fireEvent.change(screen.getByLabelText(/Document to keep as reference/), { target: { value: '7' } })
-    fireEvent.click(screen.getByRole('button', { name: 'These are duplicates' }))
-    expect(await screen.findByRole('button', { name: 'Cancel this decision' })).toBeInTheDocument()
+    fireEvent.change(within(question).getByLabelText(/Which one to keep/), { target: { value: '7' } })
+    fireEvent.click(within(question).getByRole('button', { name: m.markDuplicates }))
+    expect(await screen.findByText(m.noted)).toBeInTheDocument()
     await waitFor(() => expect(calls.find(call => call.method === 'PUT')?.body)
       .toEqual({ decision: 'duplicates', reference_document_id: 7 }))
   })

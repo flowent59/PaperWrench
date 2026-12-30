@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { DocumentPage, FilterCapabilities } from '@/api/types'
 
+import { messages } from '@/i18n/messages'
+
 import { ExplorerPage } from './index'
 import { exactQueryHref } from '@/pages/quality/navigation'
 
@@ -214,7 +216,8 @@ describe('ExplorerPage', () => {
       (request.search as { mode?: string } | undefined)?.mode === 'advanced' &&
       request.page_size === 25 && request.ordering === '-created')).toBe(true))
     expect(screen.getByLabelText('Rows per page')).toHaveValue('25')
-    expect(screen.getByLabelText('Saved views')).toHaveValue('9')
+    await userEvent.click(screen.getByRole('button', { name: 'My displays' }))
+    expect(screen.getByRole('combobox', { name: 'My displays' })).toHaveValue('9')
     if (originalVisibility === null) window.localStorage.removeItem(storageKey)
     else window.localStorage.setItem(storageKey, originalVisibility)
   })
@@ -243,20 +246,21 @@ describe('ExplorerPage', () => {
     })
     renderWithProviders(<ExplorerPage />)
     const user = userEvent.setup()
-    await user.type(screen.getByLabelText('View name'), 'Invoices')
-    await user.click(screen.getByLabelText('Default view'))
-    await user.click(screen.getByRole('button', { name: 'Save view' }))
+    await user.click(await screen.findByRole('button', { name: 'My displays' }))
+    await user.type(screen.getByLabelText('Name of the display'), 'Invoices')
+    await user.click(screen.getByLabelText('Open at start'))
+    await user.click(screen.getByRole('button', { name: 'Keep this display' }))
     await waitFor(() => expect(writes[0]?.method).toBe('POST'))
     expect(writes[0]?.body).toMatchObject({ name: 'Invoices', is_default: true,
-      definition: { query: {}, page_size: 100, column_visibility: {} } })
-    await user.click(await screen.findByRole('button', { name: 'Delete view' }))
+      definition: { query: {}, page_size: 100 } })
+    await user.click(await screen.findByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(writes[1]?.method).toBe('DELETE'))
   })
 
   it('refuses malformed Quality URLs without widening to the normal dataset', () => {
     const spy = mockFetchRouter()
     renderWithProviders(<ExplorerPage />, '/documents?quality_ids=1,not-an-id')
-    expect(screen.getByRole('alert')).toHaveTextContent('Invalid Quality drill-down')
+    expect(screen.getByRole('alert')).toHaveTextContent(messages.quality.invalidDrilldown)
     expect(bodiesFor(spy, '/api/v1/documents/query')).toEqual([])
     expect(bodiesFor(spy, '/api/v1/documents/by-ids')).toEqual([])
   })
@@ -269,7 +273,7 @@ describe('ExplorerPage', () => {
     })
     renderWithProviders(<ExplorerPage />, '/documents?quality_ids=1,999')
     expect(await screen.findByText('Invoice #1')).toBeInTheDocument()
-    expect(screen.getByText('1 document is unavailable.')).toBeInTheDocument()
+    expect(screen.getByText(messages.quality.unavailable(1).trim())).toBeInTheDocument()
     expect(bodiesFor(spy, '/api/v1/documents/by-ids')).toEqual([{ document_ids: [1, 999] }])
     expect(bodiesFor(spy, '/api/v1/documents/query')).toEqual([])
   })
@@ -312,7 +316,7 @@ describe('ExplorerPage', () => {
     })
     renderWithProviders(<ExplorerPage />)
 
-    expect(await screen.findByText('No documents')).toBeInTheDocument()
+    expect(await screen.findByText(messages.picker.empty)).toBeInTheDocument()
   })
 
   it('renders the error state and allows retrying', async () => {
@@ -419,13 +423,13 @@ describe('ExplorerPage', () => {
     }
     await user.click(rowCheckbox)
 
-    expect(await screen.findByText('1 selected')).toBeInTheDocument()
+    expect(await screen.findByText('1 document ticked')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Clear selection' }))
-    expect(screen.queryByText('1 selected')).not.toBeInTheDocument()
+    expect(screen.queryByText('1 document ticked')).not.toBeInTheDocument()
 
     await user.click(screen.getByLabelText('Select all on this page'))
-    expect(await screen.findByText('2 selected')).toBeInTheDocument()
+    expect(await screen.findByText('2 documents ticked')).toBeInTheDocument()
   })
 
   it('saves exact IDs selected on two Explorer pages', async () => {
@@ -458,9 +462,9 @@ describe('ExplorerPage', () => {
     const secondPageRow = secondPageTitle.closest('tr')
     if (secondPageRow === null) throw new Error('expected the second-page document row')
     await user.click(within(secondPageRow).getByLabelText('Select row', { selector: 'input' }))
-    expect(await screen.findByText('2 selected')).toBeInTheDocument()
+    expect(await screen.findByText('2 documents ticked')).toBeInTheDocument()
     await user.type(screen.getByLabelText('Name'), 'Vacations')
-    await user.click(screen.getByRole('button', { name: 'Save selected IDs' }))
+    await user.click(screen.getByRole('button', { name: 'Add' }))
     await waitFor(() => expect(saved).toEqual([1, 4]))
     expect(spy).toHaveBeenCalled()
   })
@@ -480,7 +484,7 @@ describe('ExplorerPage', () => {
     const user = userEvent.setup()
     await user.click(screen.getAllByLabelText('Select row', { selector: 'input' })[0]!)
     await user.selectOptions(screen.getByLabelText('Collection'), '7')
-    await user.click(screen.getByRole('button', { name: 'Save selected IDs' }))
+    await user.click(screen.getByRole('button', { name: 'Add' }))
     await waitFor(() => expect(added).toEqual([1]))
   })
 
@@ -501,7 +505,7 @@ describe('ExplorerPage', () => {
     const user = userEvent.setup()
     await user.click(screen.getByLabelText('Select all on this page'))
     await user.click(screen.getByRole('button', { name: 'Columns' }))
-    await user.click(screen.getByRole('button', { name: /Filters/ }))
+    await user.click(screen.getByText(messages.picker.advanced))
 
     for (const call of spy.mock.calls) {
       const init = call[1] as RequestInit | undefined
@@ -550,7 +554,7 @@ describe('ExplorerPage', () => {
 describe('ExplorerPage - Filter Builder (M4)', () => {
   async function openFilters() {
     const user = userEvent.setup()
-    await user.click(screen.getByRole('button', { name: /Filters/ }))
+    await user.click(screen.getByText(messages.picker.advanced))
     return user
   }
 
@@ -675,20 +679,6 @@ describe('ExplorerPage - Filter Builder (M4)', () => {
     })
   })
 
-  it('shows the Filter Engine count next to the results', async () => {
-    mockFetchRouter({
-      '/api/v1/filters/count': () =>
-        jsonResponse({ count: 1438, compiled: { params: {} } }),
-    })
-    renderWithProviders(<ExplorerPage />)
-    await screen.findByText('Invoice #1')
-
-    const user = await openFilters()
-    await user.click(screen.getByRole('button', { name: 'Add condition' }))
-
-    expect(await screen.findByText('1438 documents match')).toBeInTheDocument()
-  })
-
   it('reports "valid but not compilable" differently from an invalid filter', async () => {
     // Not a user error: Paperless simply cannot express the question, and
     // PaperWrench will not run an approximation of it.
@@ -717,18 +707,16 @@ describe('ExplorerPage - Filter Builder (M4)', () => {
     const user = await openFilters()
     await user.click(screen.getByRole('button', { name: 'Add condition' }))
 
-    // Said in two places on purpose: the verdict line under the builder, and
-    // in place of the grid - so a stale result set is never left on screen
+    // Said in place of the grid, so a stale result set is never left on screen
     // looking like it belongs to the filter above it.
     expect(
-      await screen.findAllByText('Paperless cannot run this filter'),
-    ).toHaveLength(2)
+      await screen.findAllByText(messages.picker.cannotRun),
+    ).toHaveLength(1)
     expect(
       screen.getByText(
-        /Split these conditions into separate searches\./,
+        /Make two searches\./,
       ),
     ).toBeInTheDocument()
-    expect(screen.queryByText('Filter is not valid')).not.toBeInTheDocument()
   })
 
   it('does not fetch documents while the filter is not compilable', async () => {
@@ -758,7 +746,7 @@ describe('ExplorerPage - Filter Builder (M4)', () => {
 
     const user = await openFilters()
     await user.click(screen.getByRole('button', { name: 'Add condition' }))
-    await screen.findAllByText('Paperless cannot run this filter')
+    await screen.findByText(messages.picker.cannotRun)
 
     // The strong form of the assertion: no documents request ever carried
     // the filter, so no page of rows can have come from it.
@@ -795,7 +783,6 @@ describe('ExplorerPage - Filter Builder (M4)', () => {
     await user.click(screen.getByRole('button', { name: 'Add condition' }))
 
     expect(await screen.findByText('Enter a value for this condition.')).toBeInTheDocument()
-    expect(screen.getByText('Filter is not valid')).toBeInTheDocument()
   })
 
   it('offers an OR group only for custom fields', async () => {
@@ -804,7 +791,6 @@ describe('ExplorerPage - Filter Builder (M4)', () => {
     await screen.findByText('Invoice #1')
 
     const user = await openFilters()
-    await user.click(screen.getByRole('button', { name: 'Advanced filters' }))
     await user.click(screen.getByRole('button', { name: 'Add "any of" group' }))
 
     const fieldSelects = await screen.findAllByLabelText('Field', { selector: 'select' })
@@ -856,7 +842,7 @@ describe('ExplorerPage - Filter Builder (M4)', () => {
 
     const user = await openFilters()
     await user.click(screen.getByRole('button', { name: 'Add condition' }))
-    await user.click(await screen.findByRole('button', { name: 'Show query' }))
+    await user.click(await screen.findByText(messages.picker.sentQuery))
 
     expect(
       await screen.findByText('custom_field_query=[2,"exists",false]'),
@@ -871,8 +857,9 @@ describe('ExplorerPage - Filter Builder (M4)', () => {
     await screen.findByText('Invoice #1')
 
     const user = userEvent.setup()
-    await user.type(screen.getByLabelText('Search by title...'), 'vacations')
-    await user.selectOptions(screen.getByLabelText('Search in'), 'content')
+    await user.click(screen.getByText(messages.picker.advanced))
+    await user.type(screen.getByLabelText(messages.picker.advancedSearchText), 'vacations')
+    await user.selectOptions(screen.getByLabelText(messages.picker.advancedSearch), 'content')
 
     await waitFor(() => {
       const bodies = bodiesFor(spy, '/api/v1/documents/query')
@@ -897,7 +884,7 @@ describe('ExplorerPage - Filter Builder (M4)', () => {
       expect(bodies[bodies.length - 1]?.page).toBe(2)
     })
 
-    await user.click(screen.getByRole('button', { name: /Filters/ }))
+    await user.click(screen.getByText(messages.picker.advanced))
     await user.click(screen.getByRole('button', { name: 'Add condition' }))
 
     await waitFor(() => {
@@ -915,30 +902,51 @@ describe('ExplorerPage - Filter Builder (M4)', () => {
     await user.click(screen.getByRole('button', { name: 'Add condition' }))
     expect(await screen.findByLabelText('Field', { selector: 'select' })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    await user.click(screen.getByRole('button', { name: messages.picker.reset }))
 
     expect(screen.queryByLabelText('Field', { selector: 'select' })).not.toBeInTheDocument()
-    expect(screen.getByText('No filters. Every document matches.')).toBeInTheDocument()
+    expect(screen.getByText(messages.picker.everything)).toBeInTheDocument()
   })
 
-  it('never fetches every matching document to build the filter panel', async () => {
-    // The count comes from the Filter Engine (which asks Paperless for its
-    // own count) - it is never derived by paging through matches.
+  it('shows the total Paperless gives without reading every page', async () => {
     const spy = mockFetchRouter({
-      '/api/v1/filters/count': () =>
-        jsonResponse({ count: 50000, compiled: { params: {} } }),
+      '/api/v1/documents/query': () => jsonResponse(makePage({ total: 50000, page_count: 500 })),
     })
     renderWithProviders(<ExplorerPage />)
-    await screen.findByText('Invoice #1')
+    expect(await screen.findByText('50,000 documents')).toBeInTheDocument()
 
     const user = await openFilters()
     await user.click(screen.getByRole('button', { name: 'Add condition' }))
-    await screen.findByText('50000 documents match')
-
     const pages = bodiesFor(spy, '/api/v1/documents/query')
     for (const body of pages) {
       expect([25, 50, 100, 250]).toContain(body.page_size)
     }
     expect(pages.length).toBeLessThan(6)
+  })
+
+  it('hands the ticked documents, or else the search, to the page that changes them', async () => {
+    mockFetchRouter()
+    renderWithProviders(<ExplorerPage />)
+    await screen.findByText('Invoice #1')
+    expect(screen.getByRole('link', { name: messages.explorer.modifyThese })).toHaveAttribute('href', '/modify')
+    await userEvent.click(screen.getByLabelText('Select all on this page'))
+    expect(screen.getByRole('link', { name: 'Change the 2 ticked documents' })).toHaveAttribute('href', '/modify')
+  })
+
+  it('keeps the search as a collection that fills itself', async () => {
+    const spy = mockFetchRouter({ '/api/v1/collections': init => init?.method === 'POST'
+      ? jsonResponse({ id: 3, name: 'Kept', kind: 'dynamic' }, 201) : jsonResponse([]) })
+    renderWithProviders(<ExplorerPage />)
+    await screen.findByText('Invoice #1')
+    const user = userEvent.setup()
+    expect(screen.queryByRole('button', { name: messages.collections.keep })).not.toBeInTheDocument()
+    await user.type(screen.getByRole('combobox', { name: messages.picker.searchLabel }), 'vacation{Enter}')
+    await user.click(await screen.findByRole('button', { name: messages.collections.keep }))
+    expect(screen.getByLabelText(messages.collections.askName)).toHaveValue('Title containing “vacation”')
+    await waitFor(() => expect(screen.getByRole('button', { name: messages.collections.save })).toBeEnabled())
+    await user.click(screen.getByRole('button', { name: messages.collections.save }))
+    expect(await screen.findByRole('link', { name: messages.collections.open })).toHaveAttribute('href', '/collections/3')
+    expect(bodiesFor(spy, '/api/v1/collections').find(body => body.name)).toMatchObject({ kind: 'dynamic',
+      filters: { root: { children: [{ operator: 'contains', value: 'vacation' }] } } })
   })
 })

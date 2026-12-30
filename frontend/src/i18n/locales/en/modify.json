@@ -95,7 +95,7 @@
     "one": "Change {shown} document in Paperless?",
     "other": "Change {shown} documents in Paperless?"
   },
-  "canUndo": "Avoid changing these documents in Paperless at the same time. You will be able to undo.",
+  "canUndo": "You will be able to undo afterwards.",
   "yes": "Yes, change them",
   "expired": "This check is too old. Run it again.",
   "automate": "Do it automatically from now on",

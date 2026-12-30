@@ -1,136 +1,74 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import type { ExtractOperation, Transformation } from '@/api/types'
+import {
+  capabilities, CUSTOM_FIELDS, mockApi, PICKER_FIELDS, preview, renderPage, retitled, rowsPage,
+} from '@/components/scans/test-utils'
 import { messages } from '@/i18n/messages'
-import type { TransformationTarget } from '@/api/types'
 
-import { TransformationsPage } from './index'
+import { TransformationsRoute, type PreciseState } from './index'
 
 const m = messages.transformations
-const fields = [{ id: 7, name: 'Période concernée', data_type: 'string', extra_data: {} }]
 
-function renderPage(initialTargets?: TransformationTarget) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(<QueryClientProvider client={queryClient}><TransformationsPage initialTargets={initialTargets} /></QueryClientProvider>)
+function setup(state?: PreciseState, routes: Record<string, unknown> = {}) {
+  const calls = mockApi({ 'GET /filters/capabilities': capabilities(PICKER_FIELDS), 'GET /metadata/custom-fields': CUSTOM_FIELDS,
+    'POST /transformations/validate': { valid: true, issues: [] },
+    'POST /transformations/documents/7/evaluate': retitled(7, 'Scan 1', 'FA-1'),
+    'POST /transformations/documents/8/evaluate': { document_id: 8, changes: [] },
+    'POST /previews': preview(), 'GET /previews/p1/documents': rowsPage([retitled(7, 'Scan 1', 'FA-1')]),
+    'DELETE /previews/p1': undefined, ...routes })
+  renderPage(<TransformationsRoute />, { pathname: '/transformations', state })
+  return calls
 }
+const choose = (name: string, value: string) => fireEvent.change(screen.getByRole('combobox', { name }), { target: { value } })
 
 afterEach(() => vi.unstubAllGlobals())
 
-describe('M6 authoring page', () => {
-  it('preserves the dataset identity passed from Explorer, including ordering', async () => {
-    const targets: TransformationTarget = { source: 'dataset', query: {
-      search: { mode: 'content', text: 'été' }, ordering: '-created',
-      filters: { root: { kind: 'group', operator: 'and', children: [] } },
-    } }
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      void init
-      if (String(input).endsWith('/previews')) return new Response(JSON.stringify({
-        error: { code: 'VALIDATION_ERROR', message: 'Captured selection' },
-      }), { status: 422 })
-      if (String(input).endsWith('/transformations/validate')) return new Response(JSON.stringify({
-        valid: true, issues: [],
-      }))
-      return new Response(JSON.stringify(String(input).endsWith('/metadata/custom-fields') ? fields : []))
-    })
-    vi.stubGlobal('fetch', fetchMock)
-    renderPage(targets)
-    expect(screen.getByLabelText(messages.preview.ordering)).toHaveValue('-created')
-    fireEvent.click(screen.getByRole('button', { name: m.continue }))
-    await screen.findAllByRole('option', { name: 'Période concernée' })
-    fireEvent.change(screen.getByRole('combobox', { name: `${m.operation} 1` }), { target: { value: 'template' } })
-    fireEvent.change(screen.getByLabelText(m.template), { target: { value: '{Période concernée}' } })
-    fireEvent.change(screen.getByLabelText('{Période concernée}'), { target: { value: 'custom_field:7' } })
-    fireEvent.click(screen.getByRole('button', { name: m.continue }))
-    await screen.findByText(m.review, { selector: 'h2' })
-    fireEvent.click(screen.getByRole('button', { name: m.continue }))
-    fireEvent.click(screen.getByRole('button', { name: messages.preview.create }))
-    await screen.findByText('The submitted data is invalid.')
-    const call = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/previews'))
-    expect(JSON.parse(String(call?.[1]?.body)).targets).toEqual(targets)
+describe('precise changes', () => {
+  it('shows real documents while the change is written, with stable field identities', async () => {
+    const calls = setup()
+    expect(await screen.findByText(m.waiting)).toBeInTheDocument()
+    choose(`${m.operation} 1`, 'template')
+    fireEvent.change(screen.getByLabelText(m.template), { target: { value: 'Bill – {number}' } })
+    // A placeholder without its field is an unfinished answer.
+    expect(screen.queryByRole('button', { name: messages.modify.check })).not.toBeInTheDocument()
+    choose('{number}', 'custom_field:1')
+    expect((await screen.findByText('FA-1')).tagName).toBe('INS')
+    const evaluated = calls.find(call => call.path === '/transformations/documents/7/evaluate')?.body as Transformation
+    expect(evaluated.operations).toMatchObject([{ operation: 'template', template: 'Bill – {number}',
+      bindings: { number: { source: 'custom_field', field_id: 1 } } }])
+    expect(calls.some(call => call.path === '/previews')).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: messages.modify.check }))
+    expect(await screen.findByRole('group', { name: messages.modify.confirmLabel })).toBeInTheDocument()
   })
 
-  it('prefills explicit Explorer IDs without fetching the entire dataset', async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify([])))
-    vi.stubGlobal('fetch', fetchMock)
-    renderPage({ source: 'ids', document_ids: [7, 900] })
-    expect(screen.getByLabelText(m.ids)).toHaveValue('7, 900')
-    expect(screen.getByLabelText(m.explicitIds)).toBeChecked()
-    expect(fetchMock.mock.calls.length).toBeGreaterThan(0)
+  it('opens on the documents and the changes another page gives, in their order', async () => {
+    const extract = { operation: 'extract', field: { source: 'custom_field', field_id: 1 }, source: 'content', overwrite: false,
+      origin: null, pattern: { pattern: 'x', group: 1, ignore_case: true, accept_identical: false, conversion: { kind: 'text' } } } as ExtractOperation
+    const targets = { source: 'dataset' as const, query: { search: { mode: 'content' as const, text: 'été' }, ordering: '-created' as const } }
+    const calls = setup({ targets, operations: [extract,
+      { operation: 'set', field: { source: 'core', name: 'title' }, value: 'New' }] })
+    expect(await screen.findByLabelText(messages.modify.valueLabel)).toHaveValue('New')
+    fireEvent.click(await screen.findByRole('button', { name: messages.modify.check }))
+    await waitFor(() => expect(calls.find(call => call.path === '/previews')?.body).toMatchObject({ targets,
+      operations: [{ operation: 'extract' }, { operation: 'set', value: 'New' }] }))
   })
 
-  it('serializes stable template binding and explicit target IDs', async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      const path = String(input)
-      if (path.endsWith('/metadata/custom-fields')) return new Response(JSON.stringify(fields), { status: 200 })
-      if (path.endsWith('/transformations/validate')) return new Response(JSON.stringify({
-        valid: true, issues: [],
-      }), { status: 200 })
-      if (path.includes('/transformations/documents/')) return new Response(JSON.stringify({
-        document_id: 100,
-        changes: [{ field: { source: 'core', name: 'title' }, operation: 'template',
-          status: 'change', before: { kind: 'present', raw: 'Old' },
-          intended: { kind: 'present', raw: 'Relevé de vacations – Juillet' }, issue: null }],
-      }), { status: 200 })
-      void init
-      return new Response(JSON.stringify([]), { status: 200 })
-    })
-    vi.stubGlobal('fetch', fetchMock)
-    renderPage()
-    fireEvent.change(screen.getByLabelText(m.ids), { target: { value: '100' } })
-    fireEvent.click(screen.getByRole('button', { name: m.continue }))
-    await screen.findAllByRole('option', { name: 'Période concernée' })
-    fireEvent.change(screen.getByRole('combobox', { name: `${m.operation} 1` }), { target: { value: 'template' } })
-    fireEvent.change(screen.getByLabelText(m.template), { target: { value: 'Relevé de vacations – {Période concernée}' } })
-    fireEvent.change(screen.getByLabelText('{Période concernée}'), {
-      target: { value: 'custom_field:7' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: m.continue }))
-    await screen.findByText(m.review, { selector: 'h2' })
-    fireEvent.click(screen.getByRole('button', { name: m.evaluate }))
-    await screen.findByText(/Relevé de vacations – Juillet/u)
-    const call = fetchMock.mock.calls.find(([input]) => String(input).includes('/transformations/documents/'))
-    expect(call).toBeDefined()
-    const body = JSON.parse(String(call?.[1]?.body))
-    expect(body.targets).toEqual({ source: 'ids', document_ids: [100] })
-    expect(body.operations[0].bindings['Période concernée'].field_id).toBe(7)
-    expect(call?.[1]?.method).toBe('POST')
+  it('adds and removes changes, and sends an automation back where it came from', async () => {
+    setup({ operations: [{ operation: 'set', field: { source: 'core', name: 'title' }, value: 'New' }], ruleId: 7 })
+    expect(await screen.findByRole('link', { name: m.keepInRule })).toHaveAttribute('href', '/rules?rule=7')
+    fireEvent.click(screen.getByRole('button', { name: m.add }))
+    expect(screen.queryByRole('link', { name: m.keepInRule })).not.toBeInTheDocument()
+    const second = screen.getByRole('combobox', { name: `${m.operation} 2` }).closest('li') as HTMLElement
+    fireEvent.click(within(second).getByRole('button', { name: m.remove }))
+    expect(screen.getByRole('link', { name: m.keepInRule })).toBeInTheDocument()
   })
 
-  it('switches target source and reports missing template bindings', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) =>
-      new Response(JSON.stringify(String(input).endsWith('/metadata/custom-fields') ? fields : []),
-        { status: 200 })))
-    renderPage()
-    fireEvent.click(screen.getByLabelText(m.dataset))
-    expect(screen.getByText(m.search)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: m.continue }))
-    fireEvent.change(screen.getByRole('combobox', { name: `${m.operation} 1` }), { target: { value: 'template' } })
-    fireEvent.change(screen.getByLabelText(m.template), { target: { value: '{Missing field}' } })
-    fireEvent.click(screen.getByRole('button', { name: m.continue }))
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Choose a field'))
-  })
-
-  it('shows server validation errors before requesting a document', async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-      const path = String(input)
-      if (path.endsWith('/metadata/custom-fields')) return new Response(JSON.stringify(fields))
-      if (path.endsWith('/transformations/validate')) return new Response(JSON.stringify({
-        valid: false, issues: [{ code: 'UNKNOWN_FIELD', message: 'Field was deleted',
-          field_key: 'custom_field:7' }],
-      }))
-      return new Response(JSON.stringify([]))
-    })
-    vi.stubGlobal('fetch', fetchMock)
-    renderPage()
-    fireEvent.change(screen.getByLabelText(m.ids), { target: { value: '100' } })
-    fireEvent.click(screen.getByRole('button', { name: m.continue }))
-    await screen.findAllByRole('option', { name: 'Période concernée' })
-    fireEvent.change(screen.getByRole('combobox', { name: `${m.field} 1` }), { target: { value: 'custom_field:7' } })
-    fireEvent.click(screen.getByRole('button', { name: m.continue }))
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(
-      'This field is no longer available.',
-    ))
-    expect(fetchMock.mock.calls.some(([input]) => String(input).includes('/documents/'))).toBe(false)
+  it('explains why the server refuses, before reading any document', async () => {
+    const calls = setup({ operations: [{ operation: 'set', field: { source: 'custom_field', field_id: 1 }, value: 'x' }] },
+      { 'POST /transformations/validate': { valid: false, issues: [{ code: 'UNKNOWN_FIELD', message: 'gone', field_key: 'custom_field:1' }] } })
+    expect(await screen.findByText('This field is no longer available.')).toBeInTheDocument()
+    expect(calls.some(call => call.path.includes('/evaluate'))).toBe(false)
   })
 })

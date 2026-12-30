@@ -36,11 +36,11 @@ describe('schema rule kinds', () => {
   })
 
   it('describes rules with names instead of identifiers', () => {
-    expect(describeRule(newRule(category, 'equals', FIELDS), options)).toBe('“Category” is equal to Approved')
+    expect(describeRule(newRule(category, 'equals', FIELDS), options)).toBe('Category equal to Approved')
     expect(describeRule({ ...newRule(correspondent, 'equals', FIELDS), value: 5 } as SchemaRule, options))
-      .toBe('“Correspondent” is equal to Bank')
-    expect(describeRule(newRule(number, 'pattern', FIELDS), options)).toBe('“Invoice number” matches Digits only')
+      .toBe('Correspondent equal to Bank')
+    expect(describeRule(newRule(number, 'pattern', FIELDS), options)).toBe('Invoice number written like this: Digits only')
     expect(describeRule(newRule(number, 'required_when', FIELDS), options))
-      .toBe('“Invoice number” is required when “Created date” is filled in')
+      .toBe('Invoice number filled in when Created date is filled in')
   })
 })

@@ -31,7 +31,7 @@ describe('centralised UI strings', () => {
     const jobs = messages.jobs
     setLocale('fr')
     expect(messages.auth.title).toBe('Se connecter à PaperWrench')
-    expect(jobs.title).toBe('Tâches')
+    expect(jobs.title).toBe('Historique')
     expect(document.documentElement.lang).toBe('fr')
   })
 
@@ -40,6 +40,12 @@ describe('centralised UI strings', () => {
     for (const domain of Object.keys(englishMessages) as (keyof typeof englishMessages)[]) {
       expect(Object.keys(frenchMessages[domain])).toEqual(Object.keys(englishMessages[domain]))
     }
+  })
+
+  it('keeps French punctuation beside its word', () => {
+    expect(frenchMessages.dashboard.title).toBe('Que voulez-vous faire\u00a0?')
+    expect(frenchMessages.jobs.detailLabel).toBe('Voir le détail\u00a0: {title}')
+    expect(englishMessages.dashboard.title).not.toContain('\u00a0')
   })
 
   it('detects French variants and falls back unsupported locales to English', () => {
@@ -59,6 +65,8 @@ describe('centralised UI strings', () => {
     for (const file of files) {
       const source = readFileSync(file, 'utf8')
       for (const match of source.matchAll(/>\s*([A-Za-z][A-Za-z' ]{6,})\s*</g)) {
+        // The same shape also occurs in code: `if (a > b) return <p>`, `() => Promise<void>`.
+        if (['return', 'Promise'].includes(match[1]?.trim() ?? '')) continue
         offenders.push(`${file}: ${match[1]?.trim() ?? ''}`)
       }
     }

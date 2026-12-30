@@ -37,10 +37,10 @@ function setup(view: object, remove: () => Response = () => new Response(null, {
 it('merges into the most used item through an ordinary preview', async () => {
   const { posted } = setup({ counts_complete: true, unused: [], close: [[1, 2, 3]], items: [
     item(1, 'Impot', { document_count: 1 }), item(2, 'Impôts', { document_count: 9 }), item(3, 'IMPOT')] })
-  fireEvent.click(await screen.findByRole('button', { name: `${m.merge} Impot, Impôts, IMPOT` }))
+  fireEvent.click(await screen.findByRole('button', { name: fillIn(m.mergeUnder, { name: 'Impôts' }) }))
   expect(screen.getByRole('radio', { name: /Impôts/ })).toBeChecked()
   fireEvent.click(screen.getByRole('button', { name: fillIn(m.leaveOut, { name: 'IMPOT' }) }))
-  fireEvent.click(screen.getByRole('button', { name: messages.preview.create }))
+  fireEvent.click(screen.getByRole('button', { name: messages.modify.check }))
   await waitFor(() => expect(posted('/previews')).toHaveLength(1))
   expect(JSON.stringify(posted('/previews')[0])).toContain(JSON.stringify(mergeTransformation('tags', 2, [1]).operations))
 })
@@ -55,11 +55,11 @@ it('writes one reassignment for each kind', () => {
 it('never merges away a tag that has sub-tags', async () => {
   setup({ counts_complete: true, unused: [], close: [[1, 2]], items: [
     item(1, 'Home', { has_children: true }), item(2, 'home', { document_count: 5 })] })
-  fireEvent.click(await screen.findByRole('button', { name: `${m.merge} Home, home` }))
+  fireEvent.click(await screen.findByRole('button', { name: fillIn(m.mergeUnder, { name: 'Home' }) }))
   expect(screen.getByRole('radio', { name: /Home/ })).toBeChecked()
   fireEvent.click(screen.getByRole('radio', { name: /home/ }))
   expect(screen.getByRole('alert')).toHaveTextContent('Home')
-  expect(screen.queryByRole('button', { name: messages.preview.create })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: messages.modify.check })).not.toBeInTheDocument()
 })
 
 it('deletes only after a confirmation and explains a refusal', async () => {
