@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.13.0](https://github.com/flowent59/PaperWrench/compare/v0.12.0...v0.13.0) (2026-12-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* simplify every screen for people who are not technical ([#179](https://github.com/flowent59/PaperWrench/issues/179))
+
+### Features
+
+* **expectations:** read the period from a text, a title or a choice ([#181](https://github.com/flowent59/PaperWrench/issues/181)) ([4293cbd](https://github.com/flowent59/PaperWrench/commit/4293cbd4d48f2424a7bf859ab8c59e1021b82509))
+* simplify every screen for people who are not technical ([#179](https://github.com/flowent59/PaperWrench/issues/179)) ([5656e7a](https://github.com/flowent59/PaperWrench/commit/5656e7a75414e5981f58af27cae520bfe1497433))
+
 ## [0.12.0](https://github.com/flowent59/PaperWrench/compare/v0.11.0...v0.12.0) (2026-12-29)
 
 
