@@ -13,6 +13,7 @@ import {
   useReactTable,
   type ColumnDef,
   type SortingState,
+  type VisibilityState,
 } from '@tanstack/react-table'
 import { AlertTriangle, ChevronLeft, ChevronRight, Columns3, FolderPlus, PencilLine } from 'lucide-react'
 import * as React from 'react'
@@ -88,7 +89,7 @@ export function ExplorerPage() {
   const [query, setQuery] = React.useState<DatasetQuery>(() => restored?.query ?? scopeOf(initialQuery))
   const [sorting, setSorting] = React.useState<SortingState>(() =>
     restored?.sorting ?? orderingToSorting(initialQuery?.ordering))
-  const [columnVisibility, setColumnVisibility] = usePersistedColumnVisibility()
+  const [chosenColumns, setColumnVisibility] = usePersistedColumnVisibility()
   const [columnsMenuOpen, setColumnsMenuOpen] = React.useState(false)
   const selection = useDocumentSelection(restored?.selected)
   React.useEffect(() => {
@@ -155,6 +156,11 @@ export function ExplorerPage() {
   })
   const documentsQuery = explicitIds === null ? datasetDocuments : idsDocuments
   const customFieldsQuery = useCustomFields()
+  // Rarely read columns stay out of the way until they are asked for.
+  const columnVisibility: VisibilityState = { modified: false, archive_serial_number: false,
+    ...Object.fromEntries((customFieldsQuery.data ?? []).filter(field => field.data_type === 'longtext')
+      .map(field => [`custom_field_${field.id}`, false])),
+    ...chosenColumns }
 
   const columns = React.useMemo<ColumnDef<DocumentListItem>[]>(
     () => [...buildBaseColumns(), ...buildCustomFieldColumns(customFieldsQuery.data ?? [])],
@@ -170,7 +176,8 @@ export function ExplorerPage() {
     columns,
     state: { sorting, columnVisibility },
     onSortingChange: setSorting,
-    onColumnVisibilityChange: setColumnVisibility,
+    onColumnVisibilityChange: (next) =>
+      setColumnVisibility(typeof next === 'function' ? next(columnVisibility) : next),
     getCoreRowModel: getCoreRowModel(),
     manualSorting: true,
     manualPagination: true,

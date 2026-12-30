@@ -55,13 +55,13 @@ export function buildBaseColumns(): ColumnDef<DocumentListItem>[] {
     {
       accessorKey: 'created',
       header: messages.explorer.columnCreated,
-      cell: ({ row }) => <span className="tabular">{formatDate(row.original.created)}</span>,
+      cell: ({ row }) => <span className="tabular whitespace-nowrap">{formatDate(row.original.created)}</span>,
       enableSorting: true,
     },
     {
       accessorKey: 'modified',
       header: messages.explorer.columnModified,
-      cell: ({ row }) => <span className="tabular">{formatDate(row.original.modified)}</span>,
+      cell: ({ row }) => <span className="tabular whitespace-nowrap">{formatDate(row.original.modified)}</span>,
       enableSorting: true,
     },
     {

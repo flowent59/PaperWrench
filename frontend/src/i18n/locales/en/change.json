@@ -36,5 +36,18 @@
     "other": "{shown} documents have changed since and will stay as they are."
   },
   "undoYes": "Yes, undo",
-  "no": "No"
+  "no": "No",
+  "retry": "Try again",
+  "retryYes": "Yes, try again",
+  "nothingToRetry": "None of these documents can be changed for now.",
+  "retryAsk": {
+    "_type": "plural",
+    "one": "Try again on {shown} document?",
+    "other": "Try again on {shown} documents?"
+  },
+  "retryLeft": {
+    "_type": "plural",
+    "one": "{shown} document is still in error and will be left as it is.",
+    "other": "{shown} documents are still in error and will be left as they are."
+  }
 }

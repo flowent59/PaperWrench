@@ -1,12 +1,11 @@
-/** Choose documents and fields, then download the file to correct. */
+/** Choose fields, then download the file to correct. */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { correctionsApi } from '@/api/client'
 import { useCustomFields } from '@/api/queries'
-import type { CsvExportRequest, DatasetQuery, FieldRef, TransformationTarget } from '@/api/types'
-import { DocumentPicker } from '@/components/document-picker'
+import type { CsvExportRequest, FieldRef, TransformationTarget } from '@/api/types'
 import { useFieldOptions } from '@/components/scans/fields'
 import { inputClass } from '@/components/scans/styles'
 import { useScopeReady } from '@/components/scans/use-scope-ready'
@@ -28,29 +27,27 @@ function reference(key: string): FieldRef {
     : { source: 'custom_field', field_id: Number(key.slice('custom_field:'.length)) }
 }
 
-export function ExportCard({ targets }: {
-  /** Already chosen by the page. */
-  targets?: TransformationTarget
-}) {
+const RULES = ['fixed', 'empty', 'clear', 'reference', 'literal', 'save'] as const
+
+export function ExportCard({ targets }: { targets: TransformationTarget }) {
   const m = messages.corrections
   const cache = useQueryClient()
   const options = useFieldOptions()
   const definitions = useCustomFields()
   const custom = (definitions.data ?? []).filter(field => EDITABLE_CUSTOM.includes(field.data_type))
   const keys = [...EDITABLE_CORE_KEYS, ...custom.map(field => `custom_field:${field.id}`)]
-  const [query, setQuery] = useState<DatasetQuery>({})
   const [columns, setColumns] = useState<string[]>([])
   const [delimiter, setDelimiter] = useState<CsvExportRequest['delimiter']>(getLocale() === 'fr' ? ';' : ',')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
-  const ready = useScopeReady(targets?.source === 'dataset' ? targets.query : query)
+  const ready = useScopeReady(targets.source === 'dataset' ? targets.query : {})
 
   async function run() {
     setBusy(true); setError(''); setDone(false)
     try {
       const file = await correctionsApi.export({
-        targets: targets ?? { source: 'dataset', query }, columns: columns.map(reference), delimiter,
+        targets, columns: columns.map(reference), delimiter,
       })
       download(file, `paperwrench-corrections-${new Date().toISOString().slice(0, 10)}.csv`)
       setDone(true)
@@ -63,7 +60,6 @@ export function ExportCard({ targets }: {
     <h3 className="font-semibold">{m.exportTitle}</h3>
     {(options.error ?? definitions.error) != null &&
       <p role="alert">{errorMessage(options.error ?? definitions.error)}</p>}
-    {!targets && <DocumentPicker query={query} onChange={setQuery} />}
     <fieldset className="space-y-2">
       <legend className="font-semibold">{m.columns}</legend>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{keys.map(key =>
@@ -89,6 +85,10 @@ export function ExportCard({ targets }: {
     </div>
     {error && <p role="alert" className="text-destructive">{error}</p>}
     <p role="status">{done ? m.exported : ''}</p>
+    <details className="text-sm">
+      <summary className="cursor-pointer font-medium focus-ring">{m.rulesTitle}</summary>
+      <ul className="mt-3 list-disc space-y-2 pl-5">{RULES.map(rule => <li key={rule}>{m.rules[rule]}</li>)}</ul>
+    </details>
     <KeptExports />
   </CardContent></Card>
 }

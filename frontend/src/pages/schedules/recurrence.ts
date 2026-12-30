@@ -2,7 +2,13 @@ import type { ScheduleRecurrence } from '@/api/types'
 import { fillIn } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
 
-/** When a rule runs, in words. */
+export const localTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+
+export function defaultRecurrence(): ScheduleRecurrence {
+  return { timezone: localTimezone(), frequency: 'daily', hour: 7, minute: 0, weekday: 0, monthday: 1 }
+}
+
+/** When an automation runs, in words. */
 export function recurrenceText(value: ScheduleRecurrence): string {
   const m = messages.schedules
   const minute = String(value.minute).padStart(2, '0')
@@ -10,8 +16,8 @@ export function recurrenceText(value: ScheduleRecurrence): string {
   if (value.frequency === 'trigger') return m.onCall
   const text = value.frequency === 'hourly' ? fillIn(m.everyHour, { minute })
     : value.frequency === 'weekly'
-      ? fillIn(m.everyWeek, { day: Object.values(m.days)[value.weekday] ?? '', time })
+      ? fillIn(m.everyWeek, { day: (Object.values(m.days)[value.weekday] ?? '').toLocaleLowerCase(), time })
       : value.frequency === 'monthly' ? fillIn(m.everyMonth, { day: String(value.monthday), time })
         : fillIn(m.everyDay, { time })
-  return `${text} (${value.timezone})`
+  return value.timezone === localTimezone() ? text : `${text} (${value.timezone})`
 }

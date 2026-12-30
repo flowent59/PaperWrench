@@ -108,7 +108,6 @@
   "chooseOthers": "Choose others",
   "advancedOperations": "These changes were prepared with the advanced settings. They are used as they are.",
   "startOver": "Choose another action",
-  "advancedHelp": "Need several changes at once?",
   "advanced": "Advanced settings",
   "templates": "Reading templates",
   "describe": {
@@ -124,5 +123,8 @@
     "extract": "read {field} in the document",
     "addTags": "add the tag {value}",
     "removeTags": "remove the tag {value}"
-  }
+  },
+  "impossible": "No document can be changed. Here is why.",
+  "more": "Other ways to edit",
+  "ai": "AI suggestions"
 }

@@ -37,27 +37,27 @@
   "recorded": "Edits are immediate and recorded in this document's history, from which confirmed ones can be restored.",
   "openJob": "Open the recorded edit",
   "history": {
-    "title": "History in PaperWrench",
-    "help": "Only changes made with your account through PaperWrench. Changes made in Paperless or by other tools are not listed.",
-    "empty": "No change has been made through PaperWrench yet.",
+    "title": "What PaperWrench changed here",
+    "help": "Only the changes made with your account from PaperWrench.",
+    "empty": "Nothing has been changed from PaperWrench yet.",
     "loading": "Loading history…",
     "sources": {
-      "transform": "Bulk Job",
-      "edit": "Inspector edit",
-      "rollback": "Restore"
+      "transform": "Change on several documents",
+      "edit": "Edited by hand here",
+      "rollback": "Changes undone"
     },
-    "job": "Job #{id}",
+    "job": "see details",
     "before": "Before",
     "after": "After",
     "asked": "Requested",
-    "restore": "Restore…",
-    "restoreLabel": "Restore {field}, Job #{id}",
-    "close": "Close the restore",
-    "restoreScope": "Restores every field this Job changed on this document.",
+    "restore": "Undo this change",
+    "restoreLabel": "Undo the change of {field}",
+    "close": "Close",
+    "restoreScope": "Every field changed at the same time on this document goes back.",
     "restorations": {
-      "restored": "Already restored",
-      "in_progress": "Restore in progress",
-      "manual_review": "To be checked by hand"
+      "restored": "Already undone",
+      "in_progress": "Being undone",
+      "manual_review": "To check by hand"
     }
   }
 }

@@ -108,7 +108,6 @@
   "chooseOthers": "En choisir d’autres",
   "advancedOperations": "Ces changements ont été préparés avec les réglages avancés. Ils sont repris tels quels.",
   "startOver": "Choisir une autre action",
-  "advancedHelp": "Besoin de plusieurs changements à la fois ?",
   "advanced": "Réglages avancés",
   "templates": "Modèles de lecture",
   "describe": {
@@ -124,5 +123,8 @@
     "extract": "lire {field} dans le document",
     "addTags": "ajouter l’étiquette {value}",
     "removeTags": "retirer l’étiquette {value}"
-  }
+  },
+  "impossible": "Aucun document ne peut être modifié. Voici pourquoi.",
+  "more": "Autres façons de modifier",
+  "ai": "Suggestions de l’IA"
 }

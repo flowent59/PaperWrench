@@ -1,34 +1,15 @@
 {
-  "title": "Schémas de documents",
-  "subtitle": "Définissez des exigences et inspectez les documents correspondants. Cette évaluation lit uniquement Paperless.",
+  "title": "Que faut-il surveiller ?",
   "new": "Nouveau schéma",
-  "create": "Créer le schéma",
-  "edit": "Modifier le schéma",
-  "name": "Nom",
-  "description": "Description",
-  "appliesWhen": "S'applique quand",
-  "scopeHint": "Il s'agit de la même requête serveur que celle utilisée par l'Explorateur.",
-  "titleSearch": "Recherche dans le titre",
-  "invalidScope": "La portée ne peut pas être compilée. Corrigez son filtre avant d'enregistrer.",
-  "rules": "Règles",
+  "name": "Nom du contrôle",
   "required": "Obligatoire",
   "equals": "Égal à",
   "requiredHint": "La règle échoue pour une valeur absente, nulle ou un texte vide. Zéro et faux sont acceptés.",
   "unavailable": "Indisponible :",
   "removeRule": "Supprimer la règle",
   "addRule": "Ajouter une règle",
-  "save": "Enregistrer le schéma",
-  "delete": "Supprimer le schéma",
-  "conformance": "Conformité",
-  "evaluate": "Évaluer",
-  "saveBeforeEvaluation": "Enregistrez les changements avant d'évaluer.",
-  "previous": "Précédent",
-  "next": "Suivant",
-  "matching": {
-    "_type": "plural",
-    "one": "{total} document correspondant · page {page} sur {pages}",
-    "other": "{total} documents correspondants · page {page} sur {pages}"
-  },
+  "save": "Garder ce contrôle",
+  "delete": "Supprimer ce contrôle",
   "ruleField": "Champ de la règle {index}",
   "ruleKind": "Type de la règle {index}",
   "requestFailed": "La requête a échoué.",
@@ -65,23 +46,65 @@
   "isPresent": "est rempli",
   "isEqual": "est égal à",
   "uniqueWith": "Avec (facultatif)",
-  "uniqueHelp": "L'unicité n'est évaluée que par un contrôle de tous les documents, dans Qualité des données.",
-  "statuses": {
-    "pass": "Conforme",
-    "fail": "Violation",
-    "skipped": "Sans objet"
-  },
-  "openQuality": "Contrôler tous les documents dans Qualité des données",
   "describe": {
-    "required": "« {field} » est obligatoire",
-    "equals": "« {field} » est égal à {value}",
-    "pattern": "« {field} » respecte {value}",
-    "minimum": "« {field} » vaut au moins {minimum}",
-    "maximum": "« {field} » vaut au plus {maximum}",
-    "between": "« {field} » est entre {minimum} et {maximum}",
-    "compare": "« {field} » est {operator} « {other} »",
-    "when_present": "« {field} » est obligatoire quand « {other} » est rempli",
-    "when_equals": "« {field} » est obligatoire quand « {other} » vaut {value}",
-    "unique": "{fields} : combinaison unique"
-  }
+    "required": "{field} rempli",
+    "equals": "{field} égal à {value}",
+    "pattern": "{field} écrit ainsi : {value}",
+    "minimum": "{field} d’au moins {minimum}",
+    "maximum": "{field} d’au plus {maximum}",
+    "between": "{field} entre {minimum} et {maximum}",
+    "compare": "{field} {operator} {other}",
+    "when_present": "{field} rempli quand {other} est rempli",
+    "when_equals": "{field} rempli quand {other} vaut {value}",
+    "unique": "{fields} jamais en double"
+  },
+  "editTitle": "Changer ce contrôle",
+  "chooseDocuments": "Dans quels documents ?",
+  "chooseFields": "Qu’est-ce qui doit être rempli ?",
+  "filledIn": "Rempli dans {filled} sur {total}",
+  "moreFields": "Voir les autres champs",
+  "precise": "Être plus précis",
+  "details": {
+    "any": "Peu importe la valeur",
+    "like": "Doit ressembler à un exemple",
+    "unique": "Jamais deux fois la même"
+  },
+  "exampleLabel": "Donnez un exemple correct",
+  "examplePlaceholder": "Par exemple : FA-2026-0142",
+  "understood": "Compris : {text}",
+  "needsExample": "Donnez un exemple pour terminer.",
+  "digitsRun": {
+    "_type": "plural",
+    "one": "{shown} chiffre",
+    "other": "{shown} chiffres"
+  },
+  "lettersRun": {
+    "_type": "plural",
+    "one": "{shown} lettre",
+    "other": "{shown} lettres"
+  },
+  "advanced": "Réglages avancés",
+  "advancedHelp": "Pour les cas particuliers : une valeur imposée, une limite, une comparaison ou un champ obligatoire seulement si un autre est rempli.",
+  "result": "Voici ce que cela donne",
+  "start": "Cochez au moins une information à surveiller.",
+  "verdict": {
+    "_type": "plural",
+    "one": "{shown} document à compléter",
+    "other": "{shown} documents à compléter"
+  },
+  "allGood": "Tout est en ordre",
+  "complete": {
+    "_type": "plural",
+    "one": "{shown} document est complet sur {total}.",
+    "other": "{shown} documents sont complets sur {total}."
+  },
+  "firstOnly": "Calculé sur les {shown} premiers documents. Tous seront vérifiés une fois le contrôle gardé.",
+  "advancedLater": "Les réglages avancés seront vérifiés une fois le contrôle gardé.",
+  "reasons": {
+    "empty": "{field} à compléter",
+    "shape": "{field} inhabituel : {value}",
+    "twice": "{field} déjà utilisé : {value}"
+  },
+  "autoName": "{documents} : {fields}",
+  "confirmDelete": "Supprimer ce contrôle ? Vos documents ne changent pas."
 }

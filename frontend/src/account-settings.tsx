@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { messages } from '@/i18n/messages'
 
-export function AccountSettings({ inline = false }: { inline?: boolean }) {
+export function AccountSettings() {
   const { session } = useAuth()
   const [token, setToken] = useState('')
   const [password, setPassword] = useState('')
@@ -32,7 +32,7 @@ export function AccountSettings({ inline = false }: { inline?: boolean }) {
     finally { setBusy(false) }
   }
 
-  const form = <div className="space-y-3">
+  return <div className="space-y-3">
       <p className="break-words text-sm">{messages.auth.username}: {session.username}</p>
       <form className="space-y-3" onSubmit={save}>
         <p className="text-xs text-muted-foreground">{messages.auth.replaceHelp}</p>
@@ -46,8 +46,8 @@ export function AccountSettings({ inline = false }: { inline?: boolean }) {
             onChange={(event) => setPassword(event.target.value)} />
         </label>
         <Button type="submit" disabled={busy}>{messages.auth.saveCredentials}</Button>
-        {inline && <Button type="button" variant="ghost" disabled={busy}
-          onClick={() => { setToken(''); setPassword(''); setError(null) }}>{messages.system.cancelEdit}</Button>}
+        <Button type="button" variant="ghost" disabled={busy}
+          onClick={() => { setToken(''); setPassword(''); setError(null) }}>{messages.system.cancelEdit}</Button>
       </form>
       <p className="text-xs text-muted-foreground">{messages.auth.deleteHelp}</p>
       <Button type="button" variant="outline" disabled={busy} onClick={() => { if (window.confirm(messages.auth.deleteHelp)) void remove() }}>
@@ -56,11 +56,4 @@ export function AccountSettings({ inline = false }: { inline?: boolean }) {
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {saved && <p role="status" className="text-sm">{messages.auth.saved}</p>}
   </div>
-  if (inline) return form
-  return <details className="relative shrink-0" onToggle={(event) => {
-    if (!event.currentTarget.open) { setToken(''); setPassword(''); setError(null); setSaved(false) }
-  }}>
-    <summary className="cursor-pointer whitespace-nowrap text-sm">{messages.auth.account}</summary>
-    <div className="absolute right-0 top-8 z-50 w-80 rounded border bg-background p-4 shadow-lg">{form}</div>
-  </details>
 }

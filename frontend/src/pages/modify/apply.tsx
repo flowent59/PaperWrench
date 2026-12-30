@@ -8,7 +8,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import * as React from 'react'
 
-import { ApiError, jobsApi, previewsApi } from '@/api/client'
+import { ApiError, jobsApi, previewsApi, rulesApi } from '@/api/client'
 import type { CreatedPreview, CustomFieldDefinition, Transformation } from '@/api/types'
 import { JobOutcome, JobProgress, UndoJob, useJob } from '@/components/change/follow'
 import { ChangeList } from '@/components/change/rows'
@@ -20,8 +20,10 @@ import { formatNumber } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
 import { isFinished } from '@/pages/jobs/status'
 
-export function ApplyChanges({ transformation, options, fields, sample, again, onApplied }: {
-  transformation: Transformation
+export function ApplyChanges({ transformation, ruleId, options, fields, sample, again, onApplied }: {
+  /** `null` when a saved rule says what to do. */
+  transformation: Transformation | null
+  ruleId?: number
   options: FieldOptions
   fields: CustomFieldDefinition[]
   /** Shown until every document has been checked. */
@@ -33,6 +35,7 @@ export function ApplyChanges({ transformation, options, fields, sample, again, o
   const m = messages.modify
   const cache = useQueryClient()
   const [preview, setPreview] = React.useState<CreatedPreview | null>(null)
+  const [spec, setSpec] = React.useState(transformation)
   const [page, setPage] = React.useState(1)
   const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState('')
@@ -70,7 +73,13 @@ export function ApplyChanges({ transformation, options, fields, sample, again, o
   async function check() {
     setBusy(true); setError('')
     try {
-      const result = await previewsApi.create(transformation)
+      let result: CreatedPreview
+      if (ruleId !== undefined) {
+        const reviewed = await rulesApi.preview(ruleId)
+        result = reviewed
+        if (alive.current) setSpec(reviewed.transformation)
+      } else if (transformation) result = await previewsApi.create(transformation)
+      else return
       retained.current = result.id
       if (!alive.current) { release(); return }
       setPage(1); setPreview(result)
@@ -79,12 +88,12 @@ export function ApplyChanges({ transformation, options, fields, sample, again, o
   }
 
   async function apply() {
-    if (!preview) return
+    if (!preview || !spec) return
     setBusy(true); setError('')
     try {
-      const created = await jobsApi.create(preview, transformation,
-        preview.requires_external_race_ack ?? transformation.operations.some(item => item.field.source === 'custom_field'),
-        preview.errors > 0)
+      const race = preview.requires_external_race_ack ?? spec.operations.some(item => item.field.source === 'custom_field')
+      const created = ruleId === undefined ? await jobsApi.create(preview, spec, race, preview.errors > 0)
+        : await rulesApi.apply(ruleId, preview, spec, race, preview.errors > 0)
       retained.current = null
       if (!alive.current) return
       setJobId(created.id); onApplied()
@@ -100,7 +109,7 @@ export function ApplyChanges({ transformation, options, fields, sample, again, o
     {!finished ? <JobProgress job={job.data} /> : job.data && <>
       <JobOutcome job={job.data} />
       <div className="flex flex-wrap items-start gap-2">
-        {(job.data.counts.succeeded ?? 0) > 0 && <UndoJob job={job.data} />}
+        {(job.data.counts.succeeded ?? 0) > 0 && <UndoJob jobId={job.data.id} />}
         {again}
       </div>
     </>}
@@ -112,7 +121,7 @@ export function ApplyChanges({ transformation, options, fields, sample, again, o
       {rows.data && rows.data.items.length > 0 && <ChangeList rows={rows.data.items} options={options} fields={fields} />}
       {rows.isError && <p role="alert">{errorMessage(rows.error)}</p>}
       {rows.data && rows.data.page_count > 1 && <Pager page={page} pages={rows.data.page_count} onChange={setPage} />}
-      {left.data && <details className="rounded-lg border px-4 py-2 text-sm">
+      {left.data && <details open={preview.changed === 0} className="rounded-lg border px-4 py-2 text-sm">
         <summary className="cursor-pointer">{m.left(preview.errors, formatNumber(preview.errors))}</summary>
         <div className="mt-2"><ChangeList rows={left.data.items} options={options} fields={fields} /></div>
         {left.data.total > left.data.items.length && <p className="mt-2">
@@ -123,7 +132,8 @@ export function ApplyChanges({ transformation, options, fields, sample, again, o
     {uncertain ? <p role="alert" className="text-sm">{messages.jobs.uncertainApply}</p>
       : preview === null ? <Button size="lg" className="w-full" disabled={busy} onClick={() => void check()}>
         {busy ? m.checking : m.check}</Button>
-      : preview.changed === 0 ? <p role="status" className="font-medium">{m.nothing}</p>
+      : preview.changed === 0 ? <p role="status" className="font-medium">
+        {preview.errors > 0 ? m.impossible : m.nothing}</p>
       : <div role="group" aria-label={m.confirmLabel} className="space-y-3 rounded-lg border border-primary bg-background p-4">
         <p className="font-semibold">{m.ask(preview.changed, formatNumber(preview.changed))}</p>
         <p className="text-sm text-muted-foreground">{m.canUndo}</p>

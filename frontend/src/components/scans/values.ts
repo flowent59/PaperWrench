@@ -6,19 +6,11 @@ import { valueText } from '@/pages/transformations/value'
 
 import type { FieldOptions } from './fields'
 
-const CORE_LABELS = {
-  'core:title': () => messages.explorer.columnTitle,
-  'core:created': () => messages.explorer.columnCreated,
-  'core:correspondent': () => messages.explorer.columnCorrespondent,
-  'core:document_type': () => messages.explorer.columnDocumentType,
-  'core:storage_path': () => messages.inspector.storagePath,
-  'core:tags': () => messages.explorer.columnTags,
-  'core:archive_serial_number': () => messages.explorer.columnArchiveSerialNumber,
-} as const
-type CoreKey = keyof typeof CORE_LABELS
-
 /** The core fields PaperWrench can write. */
-export const EDITABLE_CORE_KEYS = Object.keys(CORE_LABELS) as CoreKey[]
+export const EDITABLE_CORE_KEYS = [
+  'core:title', 'core:created', 'core:correspondent', 'core:document_type', 'core:storage_path',
+  'core:tags', 'core:archive_serial_number',
+] as const
 
 const REFERENCES: Record<string, string> = {
   'core:tags': 'tag', 'core:correspondent': 'correspondent',
@@ -26,8 +18,7 @@ const REFERENCES: Record<string, string> = {
 }
 
 export function keyLabel(key: string, customFields: { id: number; name: string }[]): string {
-  if (key in CORE_LABELS) return CORE_LABELS[key as CoreKey]()
-  if (!key.startsWith('custom_field:')) return key
+  if (!key.startsWith('custom_field:')) return messages.filters.coreField(key, key)
   const id = Number(key.slice('custom_field:'.length))
   return customFields.find(field => field.id === id)?.name ?? `${messages.inspector.unknown} #${id}`
 }

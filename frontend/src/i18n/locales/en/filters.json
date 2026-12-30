@@ -62,13 +62,13 @@
     "values": {
       "core:title": "Title",
       "core:correspondent": "Correspondent",
-      "core:document_type": "Document type",
+      "core:document_type": "Type",
       "core:storage_path": "Storage path",
       "core:tags": "Tags",
-      "core:created": "Created",
-      "core:added": "Added",
-      "core:modified": "Modified",
-      "core:archive_serial_number": "Archive serial number"
+      "core:created": "Document date",
+      "core:added": "Date added",
+      "core:modified": "Last change",
+      "core:archive_serial_number": "Archive number"
     }
   },
   "operatorLabel": {

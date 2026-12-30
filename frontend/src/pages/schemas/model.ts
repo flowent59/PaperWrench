@@ -7,6 +7,8 @@ import { fieldLabel, refFor, valueLabel, type FieldOptions } from '@/components/
 import { fillIn } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
 
+import { describeExample, exampleOf } from './checks'
+
 export type RuleKind = SchemaRule['kind']
 
 const TEXT: FieldType[] = ['text', 'long_text', 'url']
@@ -128,7 +130,9 @@ export function describeRule(rule: SchemaRule, options: FieldOptions): string {
     case 'pattern': {
       const preset = (Object.keys(FORMATS) as (keyof typeof FORMATS)[])
         .find(key => FORMATS[key] === rule.pattern)
-      return fillIn(text.pattern, { field, value: preset ? m.formats[preset] : rule.pattern })
+      const example = exampleOf(rule.pattern)
+      return fillIn(text.pattern, { field, value: preset ? m.formats[preset]
+        : example ? describeExample(example) : rule.pattern })
     }
     case 'range': {
       const minimum = String(rule.minimum ?? '')

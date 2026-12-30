@@ -28,7 +28,7 @@
   "false": "Faux",
   "none": "Aucun",
   "choose": "Choisir une option",
-  "storagePath": "Chemin de stockage",
+  "storagePath": "Emplacement",
   "filename": "Nom du fichier d'origine",
   "owner": "ID du propriétaire",
   "core": "Champs principaux",
@@ -37,26 +37,26 @@
   "recorded": "Les modifications sont immédiates et enregistrées dans l'historique de ce document, d'où celles qui sont confirmées peuvent être restaurées.",
   "openJob": "Ouvrir la modification enregistrée",
   "history": {
-    "title": "Historique dans PaperWrench",
-    "help": "Uniquement les modifications faites avec votre compte depuis PaperWrench. Celles faites dans Paperless ou par d'autres outils n'y figurent pas.",
-    "empty": "Aucune modification n'a encore été faite depuis PaperWrench.",
+    "title": "Ce que PaperWrench a changé ici",
+    "help": "Seulement les changements faits avec votre compte depuis PaperWrench.",
+    "empty": "Rien n’a encore été changé depuis PaperWrench.",
     "loading": "Chargement de l'historique…",
     "sources": {
-      "transform": "Traitement par lot",
-      "edit": "Modification dans l'Inspecteur",
-      "rollback": "Restauration"
+      "transform": "Changement sur plusieurs documents",
+      "edit": "Modifié à la main ici",
+      "rollback": "Retour en arrière"
     },
-    "job": "Tâche #{id}",
+    "job": "voir le détail",
     "before": "Avant",
     "after": "Après",
     "asked": "Demandé",
-    "restore": "Restaurer…",
-    "restoreLabel": "Restaurer {field}, tâche #{id}",
-    "close": "Fermer la restauration",
-    "restoreScope": "Restaure tous les champs que cette tâche a modifiés sur ce document.",
+    "restore": "Annuler ce changement",
+    "restoreLabel": "Annuler le changement de {field}",
+    "close": "Fermer",
+    "restoreScope": "Tous les champs modifiés en même temps sur ce document reviennent en arrière.",
     "restorations": {
-      "restored": "Déjà restaurée",
-      "in_progress": "Restauration en cours",
+      "restored": "Déjà annulé",
+      "in_progress": "Annulation en cours",
       "manual_review": "À vérifier à la main"
     }
   }

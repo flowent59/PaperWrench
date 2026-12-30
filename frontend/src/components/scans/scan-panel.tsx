@@ -7,10 +7,12 @@ import { messages } from '@/i18n/messages'
 
 import type { CreateScan, ScanControl } from './use-scan'
 
-export function ScanPanel({ control, create, disabled = false }: {
+export function ScanPanel({ control, create, disabled = false, compact = false }: {
   control: ScanControl
   create: CreateScan
   disabled?: boolean
+  /** The results matter more than the button that refreshes them. */
+  compact?: boolean
 }) {
   const m = messages.scans
   const { scan, driving, starting } = control
@@ -20,7 +22,8 @@ export function ScanPanel({ control, create, disabled = false }: {
       {scan?.status === 'running' && (driving
         ? <Button variant="outline" onClick={control.pause}>{m.pause}</Button>
         : <Button onClick={control.resume}>{m.resume}</Button>)}
-      {!driving && <Button variant={scan?.status === 'running' ? 'outline' : 'default'}
+      {!driving && <Button size={compact ? 'sm' : 'default'}
+        variant={compact || scan?.status === 'running' ? 'outline' : 'default'}
         disabled={disabled || starting || !control.loaded}
         onClick={() => void control.start(create)}>
         {starting ? m.starting : scan === null ? m.start : m.restart}
@@ -40,7 +43,6 @@ export function ScanPanel({ control, create, disabled = false }: {
       {fillIn(m.failed, { reason: errorCodeMessage(scan.error_code ?? 'UNKNOWN') })}</p>}
     {scan?.status === 'complete' && <p role="status" className="text-sm">
       {m.complete(scan.evaluated, formatNumber(scan.evaluated), formatDateTime(scan.updated_at))}</p>}
-    <p className="text-xs text-muted-foreground">
-      {m.scope}{scan?.status === 'complete' && ` ${m.replaces}`}</p>
+    {!compact && <p className="text-xs text-muted-foreground">{m.scope}</p>}
   </div>
 }

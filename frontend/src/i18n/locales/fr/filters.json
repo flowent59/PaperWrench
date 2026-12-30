@@ -62,13 +62,13 @@
     "values": {
       "core:title": "Titre",
       "core:correspondent": "Correspondant",
-      "core:document_type": "Type de document",
-      "core:storage_path": "Chemin de stockage",
+      "core:document_type": "Type",
+      "core:storage_path": "Emplacement",
       "core:tags": "Étiquettes",
-      "core:created": "Créé",
-      "core:added": "Ajouté",
-      "core:modified": "Modifié",
-      "core:archive_serial_number": "Numéro d'archive"
+      "core:created": "Date du document",
+      "core:added": "Date d’ajout",
+      "core:modified": "Dernière modification",
+      "core:archive_serial_number": "Numéro d’archive"
     }
   },
   "operatorLabel": {

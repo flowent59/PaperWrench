@@ -1,34 +1,15 @@
 {
-  "title": "Document schemas",
-  "subtitle": "Define requirements and inspect matching documents. Evaluation only reads Paperless.",
+  "title": "What should be watched?",
   "new": "New schema",
-  "create": "Create schema",
-  "edit": "Edit schema",
-  "name": "Name",
-  "description": "Description",
-  "appliesWhen": "Applies when",
-  "scopeHint": "This is the same server-side dataset query used by Explorer.",
-  "titleSearch": "Title search",
-  "invalidScope": "The scope cannot be compiled. Fix its filter before saving.",
-  "rules": "Rules",
+  "name": "Name of the check",
   "required": "Required",
   "equals": "Equals",
   "requiredHint": "Required fails for absent, null and empty text. Zero and false pass.",
   "unavailable": "Unavailable:",
   "removeRule": "Remove rule",
   "addRule": "Add rule",
-  "save": "Save schema",
-  "delete": "Delete schema",
-  "conformance": "Conformance",
-  "evaluate": "Evaluate",
-  "saveBeforeEvaluation": "Save changes before evaluating.",
-  "previous": "Previous",
-  "next": "Next",
-  "matching": {
-    "_type": "plural",
-    "one": "{total} matching document · page {page} of {pages}",
-    "other": "{total} matching documents · page {page} of {pages}"
-  },
+  "save": "Keep this check",
+  "delete": "Delete this check",
   "ruleField": "Rule {index} field",
   "ruleKind": "Rule {index} kind",
   "requestFailed": "Request failed.",
@@ -65,23 +46,65 @@
   "isPresent": "is filled in",
   "isEqual": "is equal to",
   "uniqueWith": "Together with (optional)",
-  "uniqueHelp": "Uniqueness is only evaluated by a check of all documents, in Data quality.",
-  "statuses": {
-    "pass": "Conforming",
-    "fail": "Violation",
-    "skipped": "Not applicable"
-  },
-  "openQuality": "Check all documents in Data quality",
   "describe": {
-    "required": "“{field}” is required",
-    "equals": "“{field}” is equal to {value}",
-    "pattern": "“{field}” matches {value}",
-    "minimum": "“{field}” is at least {minimum}",
-    "maximum": "“{field}” is at most {maximum}",
-    "between": "“{field}” is between {minimum} and {maximum}",
-    "compare": "“{field}” is {operator} “{other}”",
-    "when_present": "“{field}” is required when “{other}” is filled in",
-    "when_equals": "“{field}” is required when “{other}” is {value}",
-    "unique": "{fields} must be unique"
-  }
+    "required": "{field} filled in",
+    "equals": "{field} equal to {value}",
+    "pattern": "{field} written like this: {value}",
+    "minimum": "{field} of at least {minimum}",
+    "maximum": "{field} of at most {maximum}",
+    "between": "{field} between {minimum} and {maximum}",
+    "compare": "{field} {operator} {other}",
+    "when_present": "{field} filled in when {other} is filled in",
+    "when_equals": "{field} filled in when {other} is {value}",
+    "unique": "{fields} never used twice"
+  },
+  "editTitle": "Change this check",
+  "chooseDocuments": "In which documents?",
+  "chooseFields": "What must be filled in?",
+  "filledIn": "Filled in for {filled} of {total}",
+  "moreFields": "Show the other fields",
+  "precise": "Be more precise",
+  "details": {
+    "any": "Any value will do",
+    "like": "Must look like an example",
+    "unique": "Never twice the same"
+  },
+  "exampleLabel": "Give a correct example",
+  "examplePlaceholder": "For example: FA-2026-0142",
+  "understood": "Understood: {text}",
+  "needsExample": "Give an example to finish.",
+  "digitsRun": {
+    "_type": "plural",
+    "one": "{shown} digit",
+    "other": "{shown} digits"
+  },
+  "lettersRun": {
+    "_type": "plural",
+    "one": "{shown} letter",
+    "other": "{shown} letters"
+  },
+  "advanced": "Advanced settings",
+  "advancedHelp": "For special cases: an imposed value, a limit, a comparison, or a field required only when another one is filled in.",
+  "result": "What it finds",
+  "start": "Tick at least one piece of information to watch.",
+  "verdict": {
+    "_type": "plural",
+    "one": "{shown} document to complete",
+    "other": "{shown} documents to complete"
+  },
+  "allGood": "Everything is in order",
+  "complete": {
+    "_type": "plural",
+    "one": "{shown} document out of {total} is complete.",
+    "other": "{shown} documents out of {total} are complete."
+  },
+  "firstOnly": "Worked out on the first {shown} documents. All of them are checked once you keep this check.",
+  "advancedLater": "Advanced settings are checked once you keep this check.",
+  "reasons": {
+    "empty": "{field} is missing",
+    "shape": "{field} looks unusual: {value}",
+    "twice": "{field} already used: {value}"
+  },
+  "autoName": "{documents}: {fields}",
+  "confirmDelete": "Delete this check? Your documents do not change."
 }

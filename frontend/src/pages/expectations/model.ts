@@ -1,13 +1,10 @@
-import type { Expectation, ExpectationInput } from '@/api/types'
+import type { ExpectationInput } from '@/api/types'
 import { fillIn, intlLocale } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
 
-/** Returns the expectation to open next, if any. */
-export type SaveAction = () => Promise<Expectation | null>
-
 export function blankExpectation(): ExpectationInput {
   return { name: '', definition: {
-    applies_when: {}, frequency: 'monthly', start: '', end: null,
+    applies_when: {}, frequency: 'monthly', start: `${new Date().getFullYear()}-01-01`, end: null,
     period_field: { source: 'core', name: 'created' }, grace_days: 15,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
     group_by: null, expected_groups: [],
@@ -17,7 +14,6 @@ export function blankExpectation(): ExpectationInput {
 /** What is still missing before saving. */
 export function problem(draft: ExpectationInput): string | null {
   const m = messages.expectations
-  if (!draft.name.trim()) return m.chooseName
   if (!draft.definition.start) return m.chooseStart
   if (draft.definition.group_by && draft.definition.expected_groups.length === 0) return m.chooseGroups
   return null

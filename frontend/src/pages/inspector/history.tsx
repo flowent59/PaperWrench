@@ -6,6 +6,7 @@ import { Link } from 'react-router'
 
 import { documentsApi } from '@/api/client'
 import type { DocumentDetail, DocumentHistoryEntry } from '@/api/types'
+import { UndoJob } from '@/components/change/follow'
 import { useFieldOptions, type FieldOptions } from '@/components/scans/fields'
 import { Pager } from '@/components/scans/pager'
 import { keyLabel, storedValueText } from '@/components/scans/values'
@@ -13,7 +14,6 @@ import { Button } from '@/components/ui/button'
 import { errorMessage, issueMessage } from '@/i18n/errors'
 import { fillIn, formatDateTime } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
-import { RollbackReview } from '@/pages/jobs/rollback'
 
 function Entry({ entry, document, options, open, onOpen, onRestored }: {
   entry: DocumentHistoryEntry
@@ -30,7 +30,7 @@ function Entry({ entry, document, options, open, onOpen, onRestored }: {
     <p><strong>{field}</strong> · {formatDateTime(entry.at)}</p>
     <p className="text-sm text-muted-foreground">
       {m.sources[entry.job_type]} · <Link className="text-primary underline" to={`/jobs/${entry.job_id}`}>
-        {fillIn(m.job, { id: entry.job_id })}</Link>
+        {m.job}</Link>
       {' · '}{messages.jobs.operationStatuses[
         entry.status as keyof typeof messages.jobs.operationStatuses] ?? entry.status}
     </p>
@@ -45,11 +45,11 @@ function Entry({ entry, document, options, open, onOpen, onRestored }: {
     {entry.restoration in m.restorations && <p className="text-sm">
       {m.restorations[entry.restoration as keyof typeof m.restorations]}</p>}
     {(entry.restoration === 'available' || open) && <Button variant="outline" size="sm" aria-expanded={open}
-      aria-label={open ? m.close : fillIn(m.restoreLabel, { field, id: entry.job_id })}
+      aria-label={open ? m.close : fillIn(m.restoreLabel, { field })}
       onClick={() => onOpen(!open)}>{open ? m.close : m.restore}</Button>}
     {open && <div className="space-y-2">
       <p className="text-sm">{m.restoreScope}</p>
-      <RollbackReview jobId={entry.job_id} documentId={document.id} onFinished={onRestored} />
+      <UndoJob jobId={entry.job_id} documentIds={[document.id]} label={m.restore} onDone={onRestored} />
     </div>}
   </li>
 }

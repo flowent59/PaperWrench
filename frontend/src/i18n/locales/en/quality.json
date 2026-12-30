@@ -1,83 +1,36 @@
 {
-  "title": "Data Quality",
-  "subtitle": "Check documents against your schemas. This page never modifies a document.",
-  "schema": "Schema",
-  "schemaError": "Could not load schemas.",
-  "noSchemas": "No schemas yet.",
-  "createSchema": "Create a schema",
-  "evaluationError": "Quality could not be evaluated.",
-  "evaluating": "Evaluating documents…",
-  "evaluatedCount": "Documents evaluated on this page",
-  "violationCount": "Violations on this page",
-  "datasetTotal": "Exact dataset total in Paperless",
-  "rules": "Rules on this page",
-  "ruleCount": {
-    "_type": "plural",
-    "one": "Rule {index}: {count} violation",
-    "other": "Rule {index}: {count} violations"
-  },
-  "exactCondition": "Open exact violation condition in Explorer",
-  "exactIds": "Open exact IDs from this page in Explorer",
-  "noDrilldown": "No drill-down on this page; condition cannot be compiled.",
-  "document": "Document",
-  "field": "Field",
-  "observed": "Observed",
-  "expected": "Expected",
-  "explorer": "Explorer",
-  "openDocument": "Open document",
-  "noViolations": "No violations among the documents evaluated on this page.",
-  "previous": "Previous",
-  "next": "Next",
-  "page": "Dataset page {page} of {pages}",
-  "requiredExpected": "Present, non-empty value",
+  "title": "Missing information",
+  "subtitle": "PaperWrench reads your documents and points out the ones to complete. Nothing is changed here.",
   "customField": "Custom field #{id}",
-  "absent": "ABSENT",
-  "null": "NULL",
   "exactIdsSelection": {
     "_type": "plural",
-    "one": "Exact Quality ID selection ({count} requested).",
-    "other": "Exact Quality ID selection ({count} requested)."
+    "one": "{count} document chosen from another page.",
+    "other": "{count} documents chosen from another page."
   },
   "unavailable": {
     "_type": "plural",
     "one": "{count} document is unavailable.",
     "other": "{count} documents are unavailable."
   },
-  "clearSelection": "Clear selection",
-  "exactQuerySelection": "Exact Quality condition in the existing dataset query.",
-  "clearDrilldown": "Clear drill-down",
-  "invalidDrilldown": "Invalid Quality drill-down. No documents were loaded.",
-  "invalidDrilldownGrid": "Invalid Quality drill-down; no documents loaded.",
-  "fullCheck": "Check of all documents",
-  "fullCheckHelp": "Reads every document of the schema, including uniqueness rules, and gives exact totals.",
-  "pageCheck": "Page by page",
-  "pageCheckHelp": "Evaluates one page at a time. Its totals describe that page only.",
-  "conforming": "No violation was found.",
+  "clearSelection": "Show every document",
+  "exactQuerySelection": "Documents chosen from another page.",
+  "clearDrilldown": "Show every document",
+  "invalidDrilldown": "This link is not valid. No document is shown.",
+  "invalidDrilldownGrid": "Invalid link, no document shown.",
+  "conforming": "Everything is in order.",
   "withViolations": {
     "_type": "plural",
-    "one": "{count} document with at least one violation.",
-    "other": "{count} documents with at least one violation."
+    "one": "{shown} document to review.",
+    "other": "{shown} documents to review."
   },
-  "ruleTotal": "{rule}: {count}",
-  "showRule": "Show",
-  "violationsOf": "Violations: {rule}",
-  "openIds": "Open these documents in Explorer",
+  "openIds": "Show the list in Documents",
   "sameValues": {
     "_type": "plural",
     "one": "Same values as {count} other document",
     "other": "Same values as {count} other documents"
   },
   "openRelated": "Open them together",
-  "reasonColumn": "Reason",
-  "corrections": "Suggested corrections",
-  "correctionHelp": "The rule itself gives the expected value. You can edit the correction, then review a preview before anything is written.",
-  "noCorrection": "No correction can be deduced safely for this rule.",
-  "uncorrected": {
-    "_type": "plural",
-    "one": "{count} violation has no safe correction and stays for manual review.",
-    "other": "{count} violations have no safe correction and stay for manual review."
-  },
-  "prepare": "Prepare this correction",
+  "prepare": "See this correction",
   "correctionCount": {
     "_type": "plural",
     "one": "{count} document",
@@ -87,6 +40,23 @@
   "fixSet": "Set “{field}” to {value}",
   "fixCopy": "Copy “{source}” into “{field}”",
   "fixNormalize": "Clean up “{field}”: {mode}",
-  "uniqueExpected": "Values not shared with another document",
-  "rulesFull": "Results by rule"
+  "add": "Watch something else",
+  "addFirst": "Choose what to watch",
+  "none": "Nothing is watched yet. For example: every invoice must have an amount.",
+  "change": "Change this check",
+  "expectedRule": "Expected: {rule}",
+  "found": {
+    "_type": "plural",
+    "one": "{shown} document",
+    "other": "{shown} documents"
+  },
+  "now": "Currently: {value}",
+  "complete": "Complete",
+  "completeLabel": "Complete {title}",
+  "completeAll": "Complete them all at once",
+  "showAll": {
+    "_type": "plural",
+    "one": "Show {shown} other document",
+    "other": "Show the {shown} other documents"
+  }
 }

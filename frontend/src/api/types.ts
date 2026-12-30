@@ -419,48 +419,6 @@ export interface SchemaRuleResult {
   code: string | null
 }
 
-export interface DocumentSchemaResult {
-  document_id: number
-  title: string
-  status: 'pass' | 'fail'
-  rules: SchemaRuleResult[]
-}
-
-export interface SchemaEvaluationPage {
-  schema_id: number
-  items: DocumentSchemaResult[]
-  page: number
-  page_size: number
-  total: number
-  page_count: number
-}
-
-export interface QualityFinding {
-  document_id: number
-  title: string
-  rule: SchemaRuleResult
-}
-
-export interface QualityRuleSummary {
-  rule_index: number
-  violation_count: number
-  exact_query: DatasetQuery | null
-  page_document_ids: number[]
-}
-
-export interface QualityPage {
-  schema_id: number
-  schema_name: string
-  items: QualityFinding[]
-  rules: QualityRuleSummary[]
-  page: number
-  page_size: number
-  page_count: number
-  dataset_total: number
-  evaluated_count: number
-  violation_count: number
-}
-
 export type FilterOperator =
   | 'equals'
   | 'not_equals'

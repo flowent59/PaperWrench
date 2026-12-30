@@ -32,5 +32,7 @@
     "jobsRecovering": "La base de PaperWrench est momentanément indisponible. Les tâches reprendront d'elles-mêmes.",
     "scheduler": "Les règles planifiées ne s'exécutent pas pour le moment. Si ce message reste affiché, redémarrez PaperWrench.",
     "degraded": "PaperWrench fonctionne de manière dégradée. Consultez les journaux du serveur."
-  }
+  },
+  "paperlessProblem": "PaperWrench n’arrive pas à utiliser Paperless.",
+  "openSettings": "Voir dans les paramètres"
 }

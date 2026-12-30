@@ -43,7 +43,7 @@ function Search({ value, onChange }: { value: string; onChange: (value: string) 
     placeholder={messages.picker.find} value={value} onChange={event => onChange(event.target.value)} />
 }
 
-function References({ items, selected, onPick }: {
+export function References({ items, selected, onPick }: {
   items: { id: number; name: string }[]; selected: number[]; onPick: (id: number) => void
 }) {
   const [search, setSearch] = React.useState('')
@@ -117,7 +117,7 @@ function Rename({ draft, fields, update }: {
   </div>
 }
 
-function ValueField({ fieldKey, value, fields, options, onChange }: {
+export function ValueField({ fieldKey, value, fields, options, onChange }: {
   fieldKey: string; value: string; fields: CustomFieldDefinition[]; options: FieldOptions
   onChange: (value: string) => void
 }) {

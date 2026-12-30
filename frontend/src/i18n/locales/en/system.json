@@ -32,5 +32,7 @@
     "jobsRecovering": "PaperWrench's database is temporarily unavailable. Jobs will continue by themselves.",
     "scheduler": "Scheduled rules are not running at the moment. If this message stays, restart PaperWrench.",
     "degraded": "PaperWrench is running in a degraded state. Check the server logs."
-  }
+  },
+  "paperlessProblem": "PaperWrench cannot use Paperless.",
+  "openSettings": "See in settings"
 }

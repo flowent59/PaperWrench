@@ -1,31 +1,66 @@
 {
-  "title": "Dashboard",
-  "subtitle": "Overview of your Paperless-ngx library and PaperWrench activity.",
-  "notConfiguredTitle": "Paperless-ngx is not configured",
-  "notConfiguredBody": "Set PAPERLESS_URL, restart PaperWrench, then create your account with your own Paperless API token.",
-  "unreachableTitle": "Paperless-ngx cannot be reached",
-  "incompatibleTitle": "Paperless-ngx API version is not supported",
+  "title": "What do you want to do?",
   "rangeLabel": "Period",
   "range30d": "Last 30 days",
   "range90d": "Last 90 days",
   "range365d": "Last 12 months",
-  "totalVisible": "Visible documents",
-  "documentsInRange": "In selected period",
+  "totalVisible": "Documents in all",
+  "documentsInRange": "Added in the period",
   "trendTitle": "Documents added over time",
-  "trendDescription": "Select a bar to open the exact period in Explorer.",
+  "trendDescription": "Click a bar to see its documents.",
   "correspondent": "Correspondents",
   "documentType": "Document types",
   "tags": "Tags",
-  "customFields": "Custom-field coverage",
-  "customFieldsDescription": "Presence among documents in the selected period.",
-  "present": "Present",
-  "missing": "Missing",
-  "unassigned": "Unassigned",
+  "customFields": "Custom fields filled in",
+  "customFieldsDescription": "Among the documents added in the period.",
+  "present": "Filled in",
+  "missing": "Empty",
+  "unassigned": "None",
   "unknown": "Unknown",
-  "viewInExplorer": "View in Explorer",
-  "loading": "Computing statistics from your visible documents...",
+  "viewInExplorer": "See these documents",
+  "loading": "Working it out…",
   "errorTitle": "Could not load dashboard statistics",
   "empty": "No documents were added during this period.",
-  "updated": "Snapshot generated",
-  "readOnly": "Read-only analytics"
+  "updated": "Worked out on",
+  "tasks": {
+    "find": "Find documents",
+    "modify": "Change several documents",
+    "check": "Check that everything is in order",
+    "automate": "Stop doing it by hand"
+  },
+  "taskHelp": {
+    "find": "By word, type, correspondent, date…",
+    "modify": "Rename, file, tag, fill in a field",
+    "check": "Missing details, duplicates, missing documents",
+    "automate": "Let PaperWrench handle new documents"
+  },
+  "attention": "Worth a look",
+  "allGood": "Nothing to report for now.",
+  "look": "See",
+  "complete": "Complete",
+  "compare": "Compare",
+  "automationStopped": "The automation “{name}” needs your attention.",
+  "toComplete": {
+    "_type": "plural",
+    "one": "{shown} document to complete in “{name}”",
+    "other": "{shown} documents to complete in “{name}”"
+  },
+  "alike": {
+    "_type": "plural",
+    "one": "{shown} group of documents look very much alike",
+    "other": "{shown} groups of documents look very much alike"
+  },
+  "notArrived": {
+    "_type": "plural",
+    "one": "{shown} expected document has not arrived: {name}",
+    "other": "{shown} expected documents have not arrived: {name}"
+  },
+  "unfiled": {
+    "_type": "plural",
+    "one": "{shown} document without a type or a correspondent",
+    "other": "{shown} documents without a type or a correspondent"
+  },
+  "lastChange": "Last change",
+  "figures": "Your library in figures",
+  "moreFigures": "Add up amounts or follow a measurement"
 }

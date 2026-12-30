@@ -36,5 +36,18 @@
     "other": "{shown} documents ont changé depuis et resteront tels quels."
   },
   "undoYes": "Oui, annuler",
-  "no": "Non"
+  "no": "Non",
+  "retry": "Réessayer",
+  "retryYes": "Oui, réessayer",
+  "nothingToRetry": "Aucun de ces documents ne peut être modifié pour le moment.",
+  "retryAsk": {
+    "_type": "plural",
+    "one": "Réessayer sur {shown} document ?",
+    "other": "Réessayer sur {shown} documents ?"
+  },
+  "retryLeft": {
+    "_type": "plural",
+    "one": "{shown} document reste en erreur et sera laissé tel quel.",
+    "other": "{shown} documents restent en erreur et seront laissés tels quels."
+  }
 }

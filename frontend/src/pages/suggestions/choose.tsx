@@ -17,7 +17,11 @@ import { messages } from '@/i18n/messages'
 const EDITABLE = ['string', 'longtext', 'monetary', 'select', 'date', 'boolean', 'integer']
 const MAX_FIELDS = 10
 
-export function ChooseCard({ onReset, onFound }: {
+/** What the "Modify" page already knows. */
+export interface Asked { query?: DatasetQuery; fieldId?: number | null }
+
+export function ChooseCard({ asked, onReset, onFound }: {
+  asked: Asked | null
   /** The choice changed: earlier results no longer describe it. */
   onReset: () => void
   onFound: (candidates: SuggestionCandidates) => void
@@ -26,8 +30,8 @@ export function ChooseCard({ onReset, onFound }: {
   const options = useFieldOptions()
   const definitions = useCustomFields()
   const custom = (definitions.data ?? []).filter(field => EDITABLE.includes(field.data_type))
-  const [query, setQuery] = useState<DatasetQuery>({})
-  const [fieldIds, setFieldIds] = useState<number[]>([])
+  const [query, setQuery] = useState<DatasetQuery>(asked?.query ?? {})
+  const [fieldIds, setFieldIds] = useState<number[]>(asked?.fieldId ? [asked.fieldId] : [])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const ready = useScopeReady(query)

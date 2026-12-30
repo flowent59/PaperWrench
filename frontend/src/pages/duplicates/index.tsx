@@ -7,18 +7,16 @@ import { duplicatesApi } from '@/api/client'
 import type { DuplicateSearch } from '@/api/types'
 import { useFieldOptions } from '@/components/scans/fields'
 import { Pager } from '@/components/scans/pager'
-import { inputClass } from '@/components/scans/styles'
 import { useScan } from '@/components/scans/use-scan'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { Choice } from '@/components/ui/choice'
 import { errorMessage } from '@/i18n/errors'
-import { formatNumber } from '@/i18n/format'
+import { fillIn, formatNumber } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
 
 import { Comparison } from './comparison'
 import { CriteriaForm } from './criteria'
-import { DEFAULT_SEARCH } from './model'
+import { defaultSearch } from './model'
 
 const STATES = ['todo', 'duplicates', 'not_duplicates', 'all'] as const
 type State = (typeof STATES)[number]
@@ -28,6 +26,7 @@ function Groups({ scanId }: { scanId: string }) {
   const [state, setState] = React.useState<State>('todo')
   const [page, setPage] = React.useState(1)
   const [selected, setSelected] = React.useState<string | null>(null)
+  const [noted, setNoted] = React.useState(false)
   const groups = useQuery({
     queryKey: ['duplicate-groups', scanId, state, page],
     queryFn: () => duplicatesApi.groups(scanId, state, page),
@@ -40,44 +39,42 @@ function Groups({ scanId }: { scanId: string }) {
   if (!data) return <p>{messages.scans.loading}</p>
   const { counts } = data
   const all = Object.values(counts).reduce((sum, count) => sum + count, 0)
-  if (all === 0) return <p>{m.noCandidates}</p>
+  if (all === 0) return <p className="font-medium">✓ {m.noCandidates}</p>
   const totals: Record<State, number> = {
     todo: (counts.open ?? 0) + (counts.changed ?? 0),
     duplicates: counts.duplicates ?? 0, not_duplicates: counts.not_duplicates ?? 0, all,
   }
 
-  return <>
-    <Card><CardContent className="space-y-4 pt-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">{m.groups}</h2>
-        <label className="flex items-center gap-2 text-sm">{m.show}
-          <select className={inputClass} value={state} onChange={event => {
-            setState(event.target.value as State); setPage(1); setSelected(null)
-          }}>{STATES.map(item => <option key={item} value={item}>
-            {m.states[item]} ({formatNumber(totals[item])})</option>)}</select>
-        </label>
-      </div>
-      {data.items.length === 0 && <p className="text-sm">{m.nothingHere}</p>}
-      <ul className="space-y-2">{data.items.map(group => <li key={group.key}
-        className="flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm">
-        <div className="min-w-0 flex-1 basis-60">
-          <p className="font-medium">{m.groupSize(group.size)}</p>
-          <p className="break-words text-muted-foreground">
-            {group.titles.map(title => title ?? messages.scans.unavailable).join(' · ')}
-            {group.size > group.titles.length && ' …'}</p>
-          {group.oversized && <p>{m.tooLarge}</p>}
-        </div>
-        <Badge variant={group.review.state === 'changed' ? 'warning' : 'outline'}>
-          {m.reviewStates[group.review.state]}</Badge>
-        {!group.oversized && <Button variant="outline" aria-pressed={selected === group.key}
-          aria-label={`${m.compare} ${group.titles[0] ?? messages.scans.unavailable}`}
-          onClick={() => setSelected(group.key)}>{m.compare}</Button>}
-      </li>)}</ul>
-      <Pager page={page} pages={data.page_count} onChange={next => { setPage(next); setSelected(null) }} />
-    </CardContent></Card>
-    {selected !== null && <Comparison key={selected} scanId={scanId} groupKey={selected}
-      onClose={() => setSelected(null)} />}
-  </>
+  // The next question comes up by itself.
+  const current = selected ?? (state === 'todo' ? data.items.find(group => !group.oversized)?.key ?? null : null)
+  const others = data.items.filter(group => group.key !== current)
+
+  return <div className="space-y-5">
+    <div className="flex flex-wrap gap-2" role="group" aria-label={m.show}>{STATES.map(item =>
+      <Choice key={item} active={item === state} onClick={() => { setState(item); setPage(1); setSelected(null) }}>
+        {m.states[item]} ({formatNumber(totals[item])})</Choice>)}</div>
+    {noted && <p role="status" className="text-sm font-medium">{m.noted}</p>}
+    {data.items.length === 0 && <p>{m.nothingHere}</p>}
+    {current !== null && <Comparison key={current} scanId={scanId} groupKey={current}
+      onDecided={() => { setSelected(null); setNoted(true) }} />}
+    {others.length > 0 && <section aria-label={m.others} className="space-y-3">
+      {current !== null && <h2 className="text-lg font-semibold">{m.others}</h2>}
+      <ul className="divide-y rounded-lg border bg-card">{others.map(group => {
+        const title = group.titles.map(item => item ?? messages.scans.unavailable).join(' · ')
+        return <li key={group.key} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
+          <div className="min-w-0 flex-1 basis-60">
+            <p className="break-words font-medium">{title}{group.size > group.titles.length && ' …'}</p>
+            <p className="text-muted-foreground">{m.groupSize(group.size)}
+              {group.review.state !== 'open' && `, ${m.reviewStates[group.review.state].toLocaleLowerCase()}`}</p>
+            {group.oversized && <p>{m.tooLarge}</p>}
+          </div>
+          {!group.oversized && <Button variant="outline" size="sm" aria-label={fillIn(m.lookLabel, { title })}
+            onClick={() => { setNoted(false); setSelected(group.key) }}>{m.look}</Button>}
+        </li>
+      })}</ul>
+    </section>}
+    <Pager page={page} pages={data.page_count} onChange={next => { setPage(next); setSelected(null) }} />
+  </div>
 }
 
 export function DuplicatesPage() {
@@ -99,7 +96,7 @@ export function DuplicatesPage() {
     return created
   }
 
-  return <div className="space-y-6 p-6">
+  return <div className="mx-auto max-w-6xl space-y-6">
     <div>
       <h1 className="text-2xl font-semibold">{m.title}</h1>
       <p className="text-sm text-muted-foreground">{m.subtitle}</p>
@@ -107,7 +104,7 @@ export function DuplicatesPage() {
     {options.error !== null && <p role="alert">{errorMessage(options.error)}</p>}
     {!ready && (control.error
       ? <p role="alert">{errorMessage(control.error)}</p> : <p>{messages.scans.loading}</p>)}
-    {ready && <CriteriaForm initial={stored.data ?? DEFAULT_SEARCH} options={options}
+    {ready && options.fields.length > 0 && <CriteriaForm initial={stored.data ?? defaultSearch(options.fields)} options={options}
       control={control} onStart={start} />}
     {scan?.status === 'complete' && <Groups key={scan.id} scanId={scan.id} />}
   </div>

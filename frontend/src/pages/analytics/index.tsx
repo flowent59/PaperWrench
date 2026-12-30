@@ -1,33 +1,26 @@
-import { AlertTriangle, BarChart3, Download, Filter, Play } from 'lucide-react'
+import { AlertTriangle, BarChart3, Download, Play } from 'lucide-react'
 import * as React from 'react'
 import { Link } from 'react-router'
 
 import { analyticsApi } from '@/api/client'
-import {
-  useCorrespondents,
-  useCustomFields,
-  useDocumentTypes,
-  useFilterCapabilities,
-  useFilterValidation,
-  useStoragePaths,
-  useTags,
-} from '@/api/queries'
+import { useCustomFields } from '@/api/queries'
 import type {
   CustomFieldReport,
   CustomFieldReportRequest,
   DashboardRange,
+  DatasetQuery,
   NumericSemantics,
   ReportGroupBy,
 } from '@/api/types'
+import { DocumentPicker } from '@/components/document-picker'
+import { useScopeReady } from '@/components/scans/use-scope-ready'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { errorMessage } from '@/i18n/errors'
 import { formatCurrency, formatNumber, intlLocale } from '@/i18n/format'
-import { localizeFilterCapabilities } from '@/i18n/filter-capabilities'
 import { messages } from '@/i18n/messages'
 import { download } from '@/lib/download'
-import { FilterBuilder } from '@/pages/explorer/filter-builder'
-import { emptyFilterSet, isEmpty } from '@/pages/explorer/filter-builder/model'
+import { isEmpty } from '@/pages/explorer/filter-builder/model'
 import { exactQueryHref } from '@/pages/quality/navigation'
 
 const SELECT = 'h-9 rounded-md border border-input bg-background px-2 text-sm focus-ring'
@@ -49,46 +42,31 @@ function groupLabel(group: CustomFieldReport['groups'][number], groupBy: ReportG
   }
   return group.key === 'missing'
     ? messages.analytics.unassigned
-    : `${messages.analytics.unknown} (#${group.key})`
+    : messages.analytics.unknown
 }
 
 export function AnalyticsPage() {
   const customFields = useCustomFields()
-  const capabilities = useFilterCapabilities()
-  const tags = useTags()
-  const correspondents = useCorrespondents()
-  const documentTypes = useDocumentTypes()
-  const storagePaths = useStoragePaths()
   const fields = (customFields.data ?? []).filter((field) => REPORTABLE_TYPES.has(field.data_type))
   const [fieldId, setFieldId] = React.useState<number | null>(null)
   const [range, setRange] = React.useState<DashboardRange>('365d')
   const [groupBy, setGroupBy] = React.useState<ReportGroupBy>('month')
   const [semantics, setSemantics] = React.useState<NumericSemantics>('sum')
-  const [filters, setFilters] = React.useState(emptyFilterSet)
-  const [filtersOpen, setFiltersOpen] = React.useState(false)
+  const [query, setQuery] = React.useState<DatasetQuery>({})
+  const filters = query.filters ?? null
+  const ready = useScopeReady(query)
   const [report, setReport] = React.useState<CustomFieldReport | null>(null)
   const [busy, setBusy] = React.useState(false)
   const [exporting, setExporting] = React.useState(false)
   const [error, setError] = React.useState('')
   const selectedField = fields.find((field) => field.id === fieldId)
-  const filtersEmpty = isEmpty(filters)
-  const validation = useFilterValidation(filters, !filtersEmpty)
-  const localizedCapabilities = localizeFilterCapabilities(capabilities.data)
-  const filtersValid = filtersEmpty || validation.data?.compilable === true
-  const referenceOptions = React.useMemo(() => ({
-    tag: tags.data ?? [],
-    correspondent: correspondents.data ?? [],
-    document_type: documentTypes.data ?? [],
-    storage_path: storagePaths.data ?? [],
-  }), [tags.data, correspondents.data, documentTypes.data, storagePaths.data])
-
   const request = React.useCallback((): CustomFieldReportRequest | null => fieldId === null ? null : ({
     field_id: fieldId,
     range,
     group_by: groupBy,
     numeric_semantics: semantics,
-    filters: filtersEmpty ? null : filters,
-  }), [fieldId, range, groupBy, semantics, filters, filtersEmpty])
+    filters: filters && !isEmpty(filters) ? filters : null,
+  }), [fieldId, range, groupBy, semantics, filters])
 
   async function runReport() {
     const payload = request()
@@ -144,15 +122,12 @@ export function AnalyticsPage() {
           </div>
           {selectedField !== undefined && selectedField.data_type !== 'date' && <p className="text-xs text-muted-foreground">{semantics === 'sum' ? messages.analytics.sumHelp : messages.analytics.snapshotHelp}</p>}
           {!customFields.isPending && fields.length === 0 && <p className="text-sm text-muted-foreground">{messages.analytics.unsupported}</p>}
+          <DocumentPicker title={messages.analytics.filters} query={query} allowSearch={false}
+            onChange={(value) => { setQuery(value); setReport(null) }} />
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={() => setFiltersOpen((open) => !open)}><Filter className="h-3.5 w-3.5" aria-hidden="true" />{filtersOpen ? messages.analytics.hideFilters : messages.analytics.showFilters}</Button>
-            <Button size="sm" disabled={fieldId === null || !filtersValid || busy} onClick={runReport}><Play className="h-3.5 w-3.5" aria-hidden="true" />{busy ? messages.analytics.running : messages.analytics.run}</Button>
+            <Button size="sm" disabled={fieldId === null || !ready || busy} onClick={runReport}><Play className="h-3.5 w-3.5" aria-hidden="true" />{busy ? messages.analytics.running : messages.analytics.run}</Button>
             <Button variant="outline" size="sm" disabled={report === null || exporting} onClick={exportReport}><Download className="h-3.5 w-3.5" aria-hidden="true" />{messages.analytics.export}</Button>
           </div>
-          {filtersOpen && <div className="border-t pt-4">
-            <h2 className="mb-3 text-sm font-medium">{messages.analytics.filters}</h2>
-            <FilterBuilder filters={filters} onChange={(value) => { setFilters(value); setReport(null) }} fields={localizedCapabilities?.fields ?? []} grouping={localizedCapabilities?.grouping} issues={validation.data?.issues ?? []} referenceOptions={referenceOptions} />
-          </div>}
         </CardContent>
       </Card>
 

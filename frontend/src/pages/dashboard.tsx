@@ -1,4 +1,4 @@
-import { AlertTriangle, BarChart3, Database, FileText } from 'lucide-react'
+import { AlertTriangle, BarChart3, Database, FileText, PencilLine, Repeat, Search, ShieldCheck } from 'lucide-react'
 import * as React from 'react'
 import { Link } from 'react-router'
 
@@ -10,6 +10,8 @@ import { errorMessage } from '@/i18n/errors'
 import { formatDateTime, formatDateValue, formatNumber } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
 import { exactQueryHref } from '@/pages/quality/navigation'
+
+import { Attention, LastChange } from './home'
 
 const RANGE_LABELS: Record<DashboardRange, () => string> = {
   '30d': () => messages.dashboard.range30d,
@@ -48,7 +50,7 @@ function PeriodChart({ periods }: { periods: DashboardPeriod[] }) {
 function breakdownLabel(item: DashboardBreakdownItem): string {
   return item.label ?? (item.id === null
     ? messages.dashboard.unassigned
-    : `${messages.dashboard.unknown} (#${item.id})`)
+    : messages.dashboard.unknown)
 }
 
 function BreakdownCard({ breakdown }: { breakdown: DashboardBreakdown }) {
@@ -84,17 +86,17 @@ function BreakdownCard({ breakdown }: { breakdown: DashboardBreakdown }) {
   )
 }
 
-export function DashboardPage() {
+function Figures() {
   const [range, setRange] = React.useState<DashboardRange>('30d')
   const dashboard = useDashboard(range)
   const snapshot = dashboard.data
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <section aria-label={messages.dashboard.figures} className="space-y-6 border-t pt-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold">{messages.dashboard.title}</h1>
-          <p className="text-sm text-muted-foreground">{messages.dashboard.subtitle}</p>
+          <h2 className="text-lg font-semibold">{messages.dashboard.figures}</h2>
+          <Link className="text-sm text-primary underline focus-ring" to="/analytics">{messages.dashboard.moreFigures}</Link>
         </div>
         <div>
           <div className="mb-1 text-xs font-medium text-muted-foreground">{messages.dashboard.rangeLabel}</div>
@@ -164,20 +166,41 @@ export function DashboardPage() {
                 <div key={field.field_id} className="rounded-md border p-3">
                   <div className="mb-2 truncate text-sm font-medium">{field.label}</div>
                   <div className="flex gap-4 text-xs">
-                    <Link className="focus-ring rounded text-primary hover:underline" to={exactQueryHref(field.present_query)}>{messages.dashboard.present}: {formatNumber(field.present)}</Link>
-                    <Link className="focus-ring rounded text-muted-foreground hover:underline" to={exactQueryHref(field.missing_query)}>{messages.dashboard.missing}: {formatNumber(field.missing)}</Link>
+                    <Link className="focus-ring rounded text-primary hover:underline" to={exactQueryHref(field.present_query)}>{messages.dashboard.present} ({formatNumber(field.present)})</Link>
+                    <Link className="focus-ring rounded text-muted-foreground hover:underline" to={exactQueryHref(field.missing_query)}>{messages.dashboard.missing} ({formatNumber(field.missing)})</Link>
                   </div>
                 </div>
               ))}
             </CardContent>
           </Card>
 
-          <p className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>{messages.dashboard.readOnly}</span>
-            <span>{messages.dashboard.updated}: {formatDateTime(snapshot.generated_at)}</span>
+          <p className="text-right text-xs text-muted-foreground">
+            <span>{messages.dashboard.updated} {formatDateTime(snapshot.generated_at)}</span>
           </p>
         </>
       )}
-    </div>
+    </section>
   )
+}
+
+const TASKS = [
+  { to: '/documents', icon: Search, key: 'find' }, { to: '/modify', icon: PencilLine, key: 'modify' },
+  { to: '/quality', icon: ShieldCheck, key: 'check' }, { to: '/rules', icon: Repeat, key: 'automate' },
+] as const
+
+export function DashboardPage() {
+  const m = messages.dashboard
+  return <div className="mx-auto max-w-6xl space-y-8">
+    <div className="space-y-4">
+      <h1 className="text-2xl font-semibold">{m.title}</h1>
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{TASKS.map(({ to, icon: Icon, key }) => <li key={key}>
+        <Link to={to} className="flex h-full flex-col gap-2 rounded-xl border border-input bg-card p-5 shadow-sm hover:border-primary focus-ring">
+          <Icon className="h-6 w-6 text-primary" aria-hidden="true" />
+          <strong className="text-lg leading-tight">{m.tasks[key]}</strong>
+          <span className="text-sm text-muted-foreground">{m.taskHelp[key]}</span></Link></li>)}</ul>
+    </div>
+    <Attention />
+    <LastChange />
+    <Figures />
+  </div>
 }

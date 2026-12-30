@@ -38,7 +38,7 @@ export function SettingsPage() {
     }
   }
 
-  return <div className="mx-auto max-w-4xl space-y-5 p-4 sm:p-6">
+  return <div className="mx-auto max-w-4xl space-y-5">
     <h1 className="text-2xl font-semibold">{messages.nav.settings}</h1>
     <div className="grid gap-4 md:grid-cols-2">
       <section className="space-y-3 rounded-lg border p-4">
@@ -65,7 +65,7 @@ export function SettingsPage() {
       </section>
       <section className="space-y-3 rounded-lg border p-4">
         <h2 className="text-lg font-medium">{messages.auth.account}</h2>
-        <AccountSettings inline />
+        <AccountSettings />
       </section>
       <section className="space-y-3 rounded-lg border p-4 md:col-span-2">
         <h2 className="text-lg font-medium">{m.paperless}</h2>

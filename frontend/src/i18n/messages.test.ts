@@ -18,21 +18,7 @@ function walk(dir: string): string[] {
 describe('centralised UI strings', () => {
   it('exposes every navigation entry of the product IA', () => {
     // Guards against a screen being added to the sidebar with an inline label.
-    for (const key of [
-      'dashboard',
-      'documents',
-      'filters',
-      'transformations',
-      'quality',
-      'duplicates',
-      'extraction',
-      'schemas',
-      'collections',
-      'analytics',
-      'jobs',
-      'rules',
-      'settings',
-    ] as const) {
+    for (const key of ['home', 'documents', 'collections', 'modify', 'check', 'automate', 'history', 'settings'] as const) {
       expect(messages.nav[key]).toBeTruthy()
     }
   })

@@ -40,9 +40,7 @@ import type {
   PreviewPage,
   DocumentSchema,
   SchemaDefinition,
-  SchemaEvaluationPage,
   ExplicitIdsPage,
-  QualityPage,
   CollectionDefinition,
   CollectionView,
   CollectionMemberPage,
@@ -307,8 +305,6 @@ export const documentsApi = {
 }
 
 export const qualityApi = {
-  page: (schemaId: number, page: number) =>
-    apiFetch<QualityPage>(`/quality/schemas/${schemaId}?page=${page}&page_size=25`),
   startScan: (schemaId: number) =>
     apiFetch<Scan>(`/quality/schemas/${schemaId}/scans`, { method: 'POST' }),
   findings: (scanId: string, ruleIndex: number, page: number) => apiFetch<ScanFindingPage>(
@@ -436,8 +432,6 @@ export const schemasApi = {
     method: 'PUT', body: JSON.stringify(schema),
   }),
   remove: (id: number) => apiFetch<void>(`/schemas/${id}`, { method: 'DELETE' }),
-  evaluate: (id: number, page: number) =>
-    apiFetch<SchemaEvaluationPage>(`/schemas/${id}/evaluate?page=${page}&page_size=25`),
 }
 
 // Reference metadata (tags/correspondents/document types/custom field
