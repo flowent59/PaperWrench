@@ -24,13 +24,21 @@ from paperwrench.expectations.engine import period_key
 from paperwrench.expectations.engine import periods
 from paperwrench.expectations.model import MAX_PERIODS
 from paperwrench.expectations.model import ExpectationDefinition
+from paperwrench.expectations.model import Frequency
 from paperwrench.expectations.model import GroupValue
+from paperwrench.expectations.model import PeriodField
+from paperwrench.expectations.model import PeriodReading
 from paperwrench.expectations.model import PeriodView
+from paperwrench.expectations.reading import read_period
 from paperwrench.filters import build_catalog
 from paperwrench.filters.catalog import FieldCatalog
 from paperwrench.filters.catalog import FieldType
 from paperwrench.filters.catalog import UnknownFieldError
+from paperwrench.filters.model import CoreField
+from paperwrench.filters.model import CoreFieldRef
+from paperwrench.filters.model import CustomFieldRef
 from paperwrench.filters.model import DatasetQuery
+from paperwrench.filters.model import FieldRef
 from paperwrench.paperless import MetadataRegistry
 from paperwrench.paperless.models import CustomField
 from paperwrench.paperless.models import Document
@@ -39,7 +47,7 @@ from paperwrench.scans.service import digest
 from paperwrench.schemas.service import read_cell
 from paperwrench.schemas.service import resolve_date
 
-#: Key of a document whose period field holds no readable date.
+#: Key of a document whose period field holds no readable period.
 UNDATED = "?"
 UNGROUPED = "ungrouped"
 OTHER = "other"
@@ -47,6 +55,12 @@ OTHER = "other"
 _GROUP_TYPES = frozenset({
     FieldType.TEXT, FieldType.SELECT, FieldType.REFERENCE, FieldType.INTEGER,
 })
+
+
+#: Text a person may have written a period in.
+_WRITTEN_TYPES = frozenset({FieldType.TEXT, FieldType.LONG_TEXT, FieldType.SELECT})
+#: Unread values shown for each field that could give the period.
+_EXAMPLES = 3
 
 
 def group_bucket(index: int) -> str:
@@ -96,8 +110,80 @@ def group_type(definition: ExpectationDefinition, catalog: FieldCatalog) -> Fiel
     return kind
 
 
+def period_type(field: FieldRef, catalog: FieldCatalog) -> FieldType:
+    """The type of a field that can give a period."""
+    try:
+        kind = catalog.resolve(field).field_type
+    except UnknownFieldError as exc:
+        raise _invalid(f"Field {field.key} no longer exists.") from exc
+    return kind if kind in _WRITTEN_TYPES else resolve_date(field, catalog)
+
+
+def period_value(
+    field: FieldRef, kind: FieldType, document: Document, definitions: dict[int, CustomField]
+) -> Any:
+    """What the document holds, as a person reads it: a select option has its name."""
+    actual = read_cell(field, kind, document, definitions).actual
+    if kind is FieldType.SELECT and isinstance(field, CustomFieldRef) and isinstance(actual, str):
+        return definitions[field.field_id].option_label(actual) or actual
+    return actual
+
+
+def document_period(
+    field: FieldRef, kind: FieldType, document: Document, definitions: dict[int, CustomField],
+    frequency: Frequency, day_first: bool | None,
+) -> str | None:
+    """Period of one document, or ``None`` when it cannot be read for sure."""
+    if kind in _WRITTEN_TYPES:
+        written = period_value(field, kind, document, definitions)
+        return read_period(written, frequency, day_first) if isinstance(written, str) else None
+    dated = read_cell(field, FieldType.DATE, document, definitions).value
+    return period_key(dated, frequency) if isinstance(dated, date) else None
+
+
+def period_fields(
+    documents: list[Document], definitions: dict[int, CustomField], catalog: FieldCatalog,
+    frequency: Frequency, day_first: bool | None,
+) -> list[PeriodField]:
+    """Fields that give a period for at least one of these documents, best first."""
+    candidates: list[FieldRef] = [
+        CoreFieldRef(name=CoreField.CREATED), CoreFieldRef(name=CoreField.TITLE),
+        *(CustomFieldRef(field_id=key, display_name=item.name)
+          for key, item in definitions.items()),
+    ]
+    found: list[PeriodField] = []
+    for field in candidates:
+        kind = catalog.resolve(field).field_type
+        if kind not in _WRITTEN_TYPES | {FieldType.DATE, FieldType.DATETIME}:
+            continue
+        readings: list[PeriodReading] = []
+        for document in documents:
+            value = period_value(field, kind, document, definitions)
+            if isinstance(value, str) and value.strip():
+                readings.append(PeriodReading(
+                    title=document.title, value=value[:200], period=document_period(
+                        field, kind, document, definitions, frequency, day_first
+                    ),
+                ))
+        read = sum(item.period is not None for item in readings)
+        if not read:
+            continue
+        distinct: dict[str, PeriodReading] = {}
+        for item in readings:
+            distinct.setdefault(item.value, item)
+        found.append(PeriodField(
+            field=field, read=read, unread=len(readings) - read,
+            examples=[
+                *[item for item in distinct.values() if item.period is None][:_EXAMPLES],
+                next(item for item in distinct.values() if item.period is not None),
+            ],
+        ))
+    # Python sorts are stable: the document date stays ahead of an equal field.
+    return sorted(found, key=lambda item: -item.read)
+
+
 def validate_definition(definition: ExpectationDefinition, catalog: FieldCatalog) -> None:
-    resolve_date(definition.period_field, catalog)
+    period_type(definition.period_field, catalog)
     group_type(definition, catalog)
     # Bound the range by its dates first: a year 1 start must not build a list.
     last = definition.end or today_in(definition)
@@ -109,10 +195,11 @@ def validate_definition(definition: ExpectationDefinition, catalog: FieldCatalog
 
 class CoverageHandler:
     def __init__(
-        self, definition: ExpectationDefinition, kind: FieldType | None,
+        self, definition: ExpectationDefinition, period_kind: FieldType, kind: FieldType | None,
         definitions: dict[int, CustomField],
     ) -> None:
         self.definition = definition
+        self.period_kind = period_kind
         self.kind = kind
         self.definitions = definitions
         self.indexes = {value: i for i, value in enumerate(definition.expected_groups)}
@@ -123,20 +210,19 @@ class CoverageHandler:
         catalog = await build_catalog(registry)
         validate_definition(parsed, catalog)
         fields = {field.id: field for field in await registry.all_custom_fields()}
-        return cls(parsed, group_type(parsed, catalog), fields)
+        return cls(
+            parsed, period_type(parsed.period_field, catalog), group_type(parsed, catalog), fields
+        )
 
     @property
     def query(self) -> DatasetQuery:
         return self.definition.applies_when
 
     def stage(self, document: Document) -> list[Entry]:
-        dated = read_cell(
-            self.definition.period_field, FieldType.DATE, document, self.definitions
-        )
-        key = (
-            period_key(dated.value, self.definition.frequency)
-            if isinstance(dated.value, date) else UNDATED
-        )
+        key = document_period(
+            self.definition.period_field, self.period_kind, document, self.definitions,
+            self.definition.frequency, self.definition.day_first,
+        ) or UNDATED
         if self.definition.group_by is None or self.kind is None:
             return [Entry(group_bucket(0), document.id, key)]
         cell = read_cell(self.definition.group_by, self.kind, document, self.definitions)

@@ -121,6 +121,8 @@ function materialize(catalog: RawCatalog, locale: Locale) {
       ...catalog.expectations,
       count: (count: number) => plural(catalog.expectations.count, count, locale, { count }),
       verdict: (count: number, shown: string) => plural(catalog.expectations.verdict, count, locale, { shown }),
+      verdictToCheck: (count: number, shown: string) => plural(catalog.expectations.verdictToCheck, count, locale, { shown }),
+      nothingWritten: (count: number, shown: string) => plural(catalog.expectations.nothingWritten, count, locale, { shown }),
     },
     quality: {
       ...catalog.quality,

@@ -12,8 +12,10 @@ import { Choice, Step } from '@/components/ui/choice'
 import { fillIn } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
 
-import { blankExpectation, problem } from './model'
+import { blankExpectation, dayFirst, problem } from './model'
+import { PeriodChoice } from './period-choice'
 
+const PERIOD_TYPES = ['date', 'datetime', 'text', 'long_text', 'select']
 const GROUP_TYPES = ['text', 'select', 'reference', 'integer']
 const FREQUENCIES = ['monthly', 'quarterly', 'yearly'] as const
 
@@ -68,7 +70,8 @@ export function ExpectationForm({ selected, onSave, onDelete, onCancel, options,
 }) {
   const m = messages.expectations
   const [draft, setDraft] = React.useState<ExpectationInput>(() => selected
-    ? { name: selected.name, definition: selected.definition } : blankExpectation())
+    ? { name: selected.name, definition: { ...selected.definition,
+      day_first: selected.definition.day_first ?? dayFirst() } } : blankExpectation())
   const { definition } = draft
   const set = (change: Partial<ExpectationInput['definition']>) =>
     setDraft({ ...draft, definition: { ...definition, ...change } })
@@ -78,7 +81,6 @@ export function ExpectationForm({ selected, onSave, onDelete, onCancel, options,
   const autoName = fillIn(m.autoName[definition.frequency], {
     documents: describeQuery(definition.applies_when, options) }).slice(0, 255)
   const special = definition.group_by !== null || definition.end !== null
-    || definition.period_field.source !== 'core' || definition.period_field.name !== 'created'
 
   return <div className="space-y-5">
     <Step number={1} title={m.which}>
@@ -95,9 +97,9 @@ export function ExpectationForm({ selected, onSave, onDelete, onCancel, options,
         <summary className="cursor-pointer px-4 py-2.5 text-sm text-muted-foreground focus-ring">{m.advanced}</summary>
         <div className="space-y-4 border-t p-4">
           <div className="grid gap-4 text-sm sm:grid-cols-2">
-            <label className="flex min-w-0 flex-col gap-1">{m.periodField}
+            <label className="flex min-w-0 flex-col gap-1">{m.otherPeriodField}
               <FieldSelect value={definition.period_field}
-                fields={options.fields.filter(field => ['date', 'datetime'].includes(field.field_type))}
+                fields={options.fields.filter(field => PERIOD_TYPES.includes(field.field_type))}
                 onChange={next => { if (next) set({ period_field: next }) }} />
             </label>
             <label className="flex min-w-0 flex-col gap-1">{m.end}
@@ -131,6 +133,8 @@ export function ExpectationForm({ selected, onSave, onDelete, onCancel, options,
         </div>
       </details>
     </Step>
+    <PeriodChoice number={3} definition={definition} options={options} ready={scopeReady}
+      onChange={period_field => set({ period_field })} />
     <div className="space-y-4 rounded-lg bg-muted/60 p-4 sm:p-5">
       <label className="block space-y-1 text-sm">{m.name}
         <input className={`${inputClass} block w-full`} value={draft.name} maxLength={255} placeholder={autoName}

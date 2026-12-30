@@ -13,7 +13,7 @@
   },
   "start": "Depuis le",
   "end": "Jusqu’au (facultatif)",
-  "periodField": "Quelle date donne la période ?",
+  "periodField": "Qu’est-ce qui indique la période ?",
   "grace": "Attendre encore, en jours",
   "graceHelp": "Un document est dit absent ce nombre de jours après la fin de sa période (fuseau {timezone}).",
   "groupBy": "Un document pour chaque",
@@ -43,8 +43,8 @@
     "one": "{count} document",
     "other": "{count} documents"
   },
-  "undetermined": "« À vérifier » : un document sans date lisible est peut-être celui qui manque.",
-  "undated": "Documents sans date lisible : {count}",
+  "undetermined": "« À vérifier » : un document dont la période n’est pas comprise est peut-être celui qui manque.",
+  "undated": "Documents dont la période n’est pas comprise : {count}",
   "ungrouped": "Documents qui n’entrent dans aucune ligne : {count}",
   "outOfRange": "Documents en dehors des dates attendues : {count}",
   "otherGroups": "Trouvés aussi, mais pas attendus",
@@ -52,7 +52,7 @@
   "noDocuments": "Aucun document.",
   "more": "{shown} premiers documents sur {total}.",
   "close": "Fermer",
-  "dateValue": "Date lue : {value}",
+  "dateValue": "Période indiquée : {value}",
   "noDate": "aucune",
   "due": "Attendu au plus tard le {date}",
   "excuse": "Il n’y en a pas eu",
@@ -60,7 +60,7 @@
   "cancelExcuse": "Finalement, il en faut un",
   "reasonShown": "Raison : {reason}",
   "quarter": "T{quarter} {year}",
-  "undatedColumn": "Sans date lisible",
+  "undatedColumn": "Période pas comprise",
   "newFirst": "Choisir un document à attendre",
   "createTitle": "Quel document attendez-vous ?",
   "change": "Changer",
@@ -78,5 +78,21 @@
     "one": "{shown} document absent.",
     "other": "{shown} documents absents."
   },
-  "allThere": "Rien ne manque."
+  "allThere": "Rien ne manque.",
+  "understood": "{value} → {period}",
+  "quoted": "« {value} »",
+  "readFor": "Compris pour {read} documents sur les {total} derniers",
+  "neverRead": "{field} : aucune période comprise dans les derniers documents. Écrivez par exemple « Avril 2026 », « 04/2026 » ou « T2 2026 ».",
+  "notUnderstood": "Pas compris : {values}. Ces documents seront « À vérifier ».",
+  "otherPeriodField": "Une autre information pour la période",
+  "verdictToCheck": {
+    "_type": "plural",
+    "one": "{shown} période à vérifier.",
+    "other": "{shown} périodes à vérifier."
+  },
+  "nothingWritten": {
+    "_type": "plural",
+    "one": "{shown} document récent n’indique rien ici. Il sera « À vérifier ».",
+    "other": "{shown} documents récents n’indiquent rien ici. Ils seront « À vérifier »."
+  }
 }

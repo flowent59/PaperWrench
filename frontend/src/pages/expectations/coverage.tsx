@@ -178,12 +178,15 @@ export function Coverage({ expectationId, name, onAddGroup, busy }: {
   if (coverage.isError) return <p role="alert">{errorMessage(coverage.error)}</p>
   if (!data) return <p>{messages.scans.loading}</p>
   const missing = data.totals.missing ?? 0
+  const toCheck = data.totals.undetermined ?? 0
+  const verdict = [missing > 0 ? m.verdict(missing, formatNumber(missing)) : '',
+    toCheck > 0 ? m.verdictToCheck(toCheck, formatNumber(toCheck)) : ''].filter(Boolean).join(' ')
   const [only] = data.rows
   const label = fillIn(m.calendar, { name })
 
   return <div className="space-y-4">
     {data.outdated && <p role="status" className="text-sm text-warning">{messages.scans.outdated}</p>}
-    <p className="font-medium">{missing > 0 ? m.verdict(missing, formatNumber(missing)) : `✓ ${m.allThere}`}</p>
+    <p className="font-medium">{verdict || `✓ ${m.allThere}`}</p>
     {only && only.value === null ? <Calendar data={data} row={only} label={label} onSelect={setSelection} />
       : <>
         <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
@@ -200,7 +203,7 @@ export function Coverage({ expectationId, name, onAddGroup, busy }: {
       selection={selection} due={data.periods.find(period => period.key === selection.period)?.due}
       onClose={() => setSelection(null)} />}
     <ul className="space-y-1 text-sm">
-      {(data.totals.undetermined ?? 0) > 0 && <li>{m.undetermined}</li>}
+      {toCheck > 0 && <li>{m.undetermined}</li>}
       {data.undated > 0 && <li>{fillIn(m.undated, { count: formatNumber(data.undated) })}</li>}
       {data.ungrouped > 0 && <li>{fillIn(m.ungrouped, { count: formatNumber(data.ungrouped) })}</li>}
       {data.out_of_range > 0 && <li>{fillIn(m.outOfRange, { count: formatNumber(data.out_of_range) })}</li>}

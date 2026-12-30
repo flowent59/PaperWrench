@@ -41,9 +41,10 @@ from paperwrench.expectations.model import ExpectationDefinition
 from paperwrench.expectations.model import ExpectationInput
 from paperwrench.expectations.model import ExpectationView
 from paperwrench.expectations.model import OtherGroup
+from paperwrench.expectations.model import PeriodFields
+from paperwrench.expectations.model import PeriodFieldsInput
 from paperwrench.filters import DatasetPageRequest
 from paperwrench.filters import build_catalog
-from paperwrench.filters.catalog import FieldType
 from paperwrench.filters.model import CoreFieldRef
 from paperwrench.filters.model import CustomFieldRef
 from paperwrench.paperless import MetadataRegistry
@@ -52,14 +53,14 @@ from paperwrench.scans import service as scans
 from paperwrench.scans.model import MAX_VISIBLE
 from paperwrench.scans.model import ScanKind
 from paperwrench.scans.model import ScanView
-from paperwrench.schemas.service import read_cell
-from paperwrench.schemas.service import resolve_date
 
 router = APIRouter(
     prefix="/expectations", tags=["expectations"], dependencies=[Depends(no_cache)]
 )
 
 ROWS_PER_PAGE = 25
+#: Latest documents read to show which fields give a period.
+SAMPLE_SIZE = 25
 
 
 def _owned(db: Session, expectation_id: int, owner_id: int) -> DocumentExpectation:
@@ -117,6 +118,27 @@ async def create_expectation(
     db: Session = Depends(get_db), owner_id: int = Depends(get_owner_id),
 ) -> ExpectationView:
     return await _save(data, DocumentExpectation(owner_id=owner_id), db, registry)
+
+
+@router.post("/period-fields", response_model=PeriodFields)
+async def list_period_fields(
+    data: PeriodFieldsInput,
+    client: PaperlessClient = Depends(get_paperless_client),
+    registry: MetadataRegistry = Depends(get_metadata_registry),
+) -> PeriodFields:
+    """Fields that tell the period of the latest documents, with what was understood."""
+    params = await build_query_params(
+        DatasetPageRequest.model_validate({
+            **data.applies_when.model_dump(exclude_none=True),
+            "ordering": "-added", "page_size": SAMPLE_SIZE,
+        }),
+        registry=registry,
+    )
+    found = await client.list_documents(params=params, page_size=SAMPLE_SIZE)
+    definitions = {field.id: field for field in await registry.all_custom_fields()}
+    return PeriodFields(sampled=len(found.results), fields=service.period_fields(
+        found.results, definitions, await build_catalog(registry), data.frequency, data.day_first
+    ))
 
 
 @router.put("/{expectation_id}", response_model=ExpectationView)
@@ -272,7 +294,7 @@ async def cell_documents(
         .order_by(QualityScanEntry.document_id).limit(MAX_VISIBLE)
     ))
     total = db.scalar(select(func.count()).select_from(QualityScanEntry).where(*matching)) or 0
-    resolve_date(definition.period_field, await build_catalog(registry))
+    kind = service.period_type(definition.period_field, await build_catalog(registry))
     fields = {field.id: field for field in await registry.all_custom_fields()}
     visible = await scans.read_visible(client, ids)
     return CoverageDocuments(
@@ -280,9 +302,9 @@ async def cell_documents(
         items=[
             CoverageDocument(
                 document_id=item, available=True, title=visible[item].title,
-                period_value=read_cell(
-                    definition.period_field, FieldType.DATE, visible[item], fields
-                ).actual,
+                period_value=service.period_value(
+                    definition.period_field, kind, visible[item], fields
+                ),
             ) if item in visible else CoverageDocument(document_id=item, available=False)
             for item in ids
         ],

@@ -69,6 +69,7 @@ import type {
   DuplicateReview,
   DuplicateSearch,
   Expectation,
+  PeriodFields,
   ExpectationInput,
   GroupValue,
   Scan,
@@ -346,6 +347,8 @@ export const expectationsApi = {
     method: 'PUT', body: JSON.stringify(data),
   }),
   remove: (id: number) => apiFetch<void>(`/expectations/${id}`, { method: 'DELETE' }),
+  periodFields: (data: Pick<ExpectationInput['definition'], 'applies_when' | 'frequency' | 'day_first'>) =>
+    apiFetch<PeriodFields>('/expectations/period-fields', { method: 'POST', body: JSON.stringify(data) }),
   startScan: (id: number) => apiFetch<Scan>(`/expectations/${id}/scans`, { method: 'POST' }),
   coverage: (id: number, page: number) =>
     apiFetch<CoveragePage>(`/expectations/${id}/coverage?page=${page}`),
