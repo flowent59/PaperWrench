@@ -5,8 +5,8 @@ import { useRef, useState } from 'react'
 import { suggestionsApi } from '@/api/client'
 import { useCustomFields } from '@/api/queries'
 import type { DatasetQuery, SuggestionCandidates } from '@/api/types'
+import { DocumentPicker } from '@/components/document-picker'
 import { useFieldOptions } from '@/components/scans/fields'
-import { ScopeEditor } from '@/components/scans/scope-editor'
 import { useScopeReady } from '@/components/scans/use-scope-ready'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -50,7 +50,7 @@ export function ChooseCard({ onReset, onFound }: {
     <h2 className="text-lg font-semibold">{m.chooseTitle}</h2>
     {(options.error ?? definitions.error) != null &&
       <p role="alert">{errorMessage(options.error ?? definitions.error)}</p>}
-    <ScopeEditor query={query} options={options} onChange={next => { changed(); setQuery(next) }} />
+    <DocumentPicker query={query} onChange={next => { changed(); setQuery(next) }} />
     <fieldset className="space-y-2">
       <legend className="font-semibold">{m.fields}</legend>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{custom.map(field =>

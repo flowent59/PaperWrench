@@ -91,7 +91,8 @@
       "is_present": "est présent",
       "is_null": "est nul",
       "has_value": "a une valeur",
-      "is_empty": "est vide"
+      "is_empty": "est vide",
+      "in_period": "est dans la période"
     }
   },
   "operatorNote": {

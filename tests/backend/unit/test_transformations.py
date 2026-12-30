@@ -326,6 +326,14 @@ def test_copy_preserves_money_and_validates_destination_options(
         "operation": "copy", "field": custom(10), "source_field": custom(2),
     })
     assert copied.intended.raw == "EUR999999999999.99"
+    kept = one(current, definitions, {
+        "operation": "copy", "field": custom(2), "source_field": custom(10), "when": ["absent"],
+    })
+    assert kept.status == "unchanged"
+    filled = one(current, definitions, {
+        "operation": "copy", "field": custom(10), "source_field": custom(2), "when": ["absent"],
+    })
+    assert filled.intended.raw == "EUR999999999999.99"
     refused = one(current, definitions, {
         "operation": "copy", "field": custom(11), "source_field": custom(5),
     })

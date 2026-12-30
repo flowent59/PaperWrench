@@ -1,9 +1,9 @@
 import * as React from 'react'
 
 import type { Expectation, ExpectationInput, FieldCapability, FieldRef, GroupValue } from '@/api/types'
+import { DocumentPicker } from '@/components/document-picker'
 import { FieldSelect } from '@/components/scans/field-select'
 import { fieldFor, type FieldOptions } from '@/components/scans/fields'
-import { ScopeEditor } from '@/components/scans/scope-editor'
 import { inputClass } from '@/components/scans/styles'
 import { useScopeReady } from '@/components/scans/use-scope-ready'
 import { Button } from '@/components/ui/button'
@@ -125,7 +125,7 @@ export function ExpectationForm({ selected, draft, onChange, onSave, onDelete, o
         : <GroupPicker field={groupField} value={definition.expected_groups} options={options}
           onChange={expected_groups => set({ expected_groups })} />}
     </fieldset>}
-    <ScopeEditor query={definition.applies_when} options={options}
+    <DocumentPicker query={definition.applies_when}
       onChange={applies_when => set({ applies_when })} />
     {missing && <p role="status" className="text-sm">{missing}</p>}
     <div className="flex flex-wrap gap-2">

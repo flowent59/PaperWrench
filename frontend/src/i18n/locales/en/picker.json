@@ -1,0 +1,99 @@
+{
+  "title": "Which documents?",
+  "searchLabel": "Type what you are looking for, or choose below",
+  "placeholder": "For example: power, invoice, 2026…",
+  "suggestions": "Suggestions",
+  "suggestion": "{field}: {value}",
+  "otherField": "Another field",
+  "chooseField": "Which field?",
+  "fromCollection": "Start from a collection",
+  "chooseCollection": "Which collection?",
+  "noCollection": "No collection that fills itself yet.",
+  "done": "Done",
+  "remove": "Remove {field}",
+  "chosen": "{field}: {value}",
+  "find": "Search the list",
+  "nothingFound": "Nothing matches.",
+  "noValue": "No value in Paperless yet.",
+  "unfilled": "Empty",
+  "filled": "Filled in",
+  "withoutValue": {
+    "_type": "lookup",
+    "values": {
+      "core:document_type": "No type",
+      "core:correspondent": "No correspondent",
+      "core:tags": "No tag"
+    }
+  },
+  "yes": "Yes",
+  "no": "No",
+  "or": "or",
+  "and": "and",
+  "without": "without {names}",
+  "containing": "contains “{text}”",
+  "exactly": "“{text}”",
+  "textLabel": "The text contains",
+  "exactLabel": "Exactly this text, nothing more",
+  "apply": "Apply",
+  "period": {
+    "_type": "lookup",
+    "values": {
+      "last_7_days": "Last 7 days",
+      "last_30_days": "Last 30 days",
+      "this_month": "This month",
+      "last_month": "Last month",
+      "last_3_months": "Last 3 months",
+      "this_year": "This year",
+      "last_year": "Last year"
+    }
+  },
+  "exactDates": "Exact dates",
+  "from": "From",
+  "to": "To",
+  "min": "At least",
+  "max": "At most",
+  "since": "since {value}",
+  "until": "until {value}",
+  "betweenDates": "from {min} to {max}",
+  "atLeast": "at least {value}",
+  "atMost": "at most {value}",
+  "between": "between {min} and {max}",
+  "badRange": "The first value must be the smaller one.",
+  "tagMode": {
+    "_type": "lookup",
+    "values": {
+      "has_any_of": "At least one of these tags",
+      "has_all_of": "All of these tags",
+      "has_none_of": "None of these tags"
+    }
+  },
+  "tagModeLabel": "The document must have",
+  "fieldUnfilled": "{field} empty",
+  "fieldFilled": "{field} filled in",
+  "fieldValue": "{field} {value}",
+  "titleHas": "title containing “{text}”",
+  "contentHas": "text containing “{text}”",
+  "queryIs": "search “{text}”",
+  "everything": "All documents",
+  "advancedSelection": "advanced selection",
+  "advanced": "Advanced settings",
+  "advancedOnly": "This selection is too precise for the buttons above. You can change it in the advanced settings.",
+  "advancedSearch": "Search in",
+  "advancedSearchText": "Text to find",
+  "reset": "Show everything",
+  "count": {
+    "_type": "plural",
+    "one": "{shown} document",
+    "other": "{shown} documents"
+  },
+  "counting": "Searching…",
+  "more": {
+    "_type": "plural",
+    "one": "and {shown} more",
+    "other": "and {shown} more"
+  },
+  "empty": "No document. Remove a criterion to see more.",
+  "allHint": "Without any criterion, every document is included.",
+  "cannotRun": "Paperless cannot answer this request. Remove or change a criterion.",
+  "showList": "See the documents"
+}

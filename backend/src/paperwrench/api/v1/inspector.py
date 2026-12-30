@@ -50,6 +50,9 @@ VIEWABLE = frozenset({
     "text/plain",
 })
 
+#: Enough for the pages where an amount, a date or a number stands.
+MAX_TEXT = 40_000
+
 router = APIRouter(prefix="/documents", tags=["inspector"])
 
 
@@ -132,6 +135,26 @@ class FileStream(StreamingResponse):
             # The browser may leave before the first byte: still close.
             with CancelScope(shield=True):
                 await self.file.close()
+
+
+class DocumentText(BaseModel):
+    document_id: int
+    title: str
+    text: str
+
+
+@router.get(
+    "/{document_id}/text", response_model=DocumentText, dependencies=[Depends(no_cache)]
+)
+async def get_text(
+    document_id: int = Path(gt=0),
+    client: PaperlessClient = Depends(get_paperless_client),
+) -> DocumentText:
+    """The start of the text Paperless read in the file, to point at a value in it."""
+    document = await client.get_document(document_id)
+    return DocumentText(
+        document_id=document.id, title=document.title, text=(document.content or "")[:MAX_TEXT]
+    )
 
 
 @router.get("/{document_id}/thumb", response_class=StreamingResponse)

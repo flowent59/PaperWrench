@@ -27,10 +27,39 @@ function materialize(catalog: RawCatalog, locale: Locale) {
     ...catalog,
     collections: {
       ...catalog.collections,
-      count: (count: number) => plural(catalog.collections.count, count, locale, { count }),
+      count: (count: number, shown: string) => plural(catalog.collections.count, count, locale, { shown }),
       page: (page: number, total: number) => interpolate(catalog.collections.page, {
         page, total: Math.max(1, total),
       }),
+    },
+    explorer: {
+      ...catalog.explorer,
+      selectedCount: (count: number) => plural(catalog.explorer.selectedCount, count, locale, { count }),
+      modifySelection: (count: number) => plural(catalog.explorer.modifySelection, count, locale, { count }),
+    },
+    change: {
+      ...catalog.change,
+      done: (count: number, shown: string) => plural(catalog.change.done, count, locale, { shown }),
+      restored: (count: number, shown: string) => plural(catalog.change.restored, count, locale, { shown }),
+      refused: (count: number, shown: string) => plural(catalog.change.refused, count, locale, { shown }),
+      undoAsk: (count: number, shown: string) => plural(catalog.change.undoAsk, count, locale, { shown }),
+      undoLeft: (count: number, shown: string) => plural(catalog.change.undoLeft, count, locale, { shown }),
+    },
+    modify: {
+      ...catalog.modify,
+      others: (count: number, shown: string) => plural(catalog.modify.others, count, locale, { shown }),
+      left: (count: number, shown: string) => plural(catalog.modify.left, count, locale, { shown }),
+      ask: (count: number, shown: string) => plural(catalog.modify.ask, count, locale, { shown }),
+      tickedDocuments: (count: number, shown: string) => plural(catalog.modify.tickedDocuments, count, locale, { shown }),
+      dateBlock: (key: string, fallback: string) => lookup(catalog.modify.dateBlock, key, fallback),
+    },
+    picker: {
+      ...catalog.picker,
+      count: (count: number, shown: string) => plural(catalog.picker.count, count, locale, { shown }),
+      more: (count: number, shown: string) => plural(catalog.picker.more, count, locale, { shown }),
+      period: (key: string, fallback: string) => lookup(catalog.picker.period, key, fallback),
+      tagMode: (key: string, fallback: string) => lookup(catalog.picker.tagMode, key, fallback),
+      withoutValue: (key: string, fallback: string) => lookup(catalog.picker.withoutValue, key, fallback),
     },
     cleanup: {
       ...catalog.cleanup,

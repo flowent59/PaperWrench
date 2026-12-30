@@ -58,7 +58,7 @@ export function ImportCard() {
 
   return <>
     <Card><CardContent className="space-y-5 pt-6">
-      <h2 className="text-lg font-semibold">{m.importTitle}</h2>
+      <h3 className="font-semibold">{m.importTitle}</h3>
       <div className="flex flex-wrap items-end gap-3">
         <label className="min-w-0 max-w-full space-y-1 text-sm">{m.file}
           <input type="file" accept=".csv,text/csv" disabled={busy} className="block max-w-full"

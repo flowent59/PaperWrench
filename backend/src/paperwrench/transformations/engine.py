@@ -336,6 +336,10 @@ def _validate_static(
             raise _EvaluationError(
                 "INVALID_OPERATION", "Choose a compatible source field", field.key,
             )
+        if not set(operation.when).issubset(_missing_states(field, definition)):
+            raise _EvaluationError(
+                "INVALID_OPERATION", "Missing states do not apply to this field", field.key,
+            )
     else:
         _validate_text_target(field, definition)
         for name in sorted(_validate_template_shape(operation)):
@@ -451,6 +455,8 @@ def _intended(
         return _state(field, definition, Kind.PRESENT, tags)
     if isinstance(operation, CopyOperation):
         _validate_static(operation, definitions)
+        if operation.when and not _is_unfilled(before, operation.when):
+            return before
         source = operation.source_field
         source_value = _read(source, document, _definition(source, definitions))
         if source_value.kind is not Kind.PRESENT:

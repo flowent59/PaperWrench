@@ -31,7 +31,7 @@ const SuggestionsPage = lazy(async () => ({ default: (await import('@/pages/sugg
 const DuplicatesPage = lazy(async () => ({ default: (await import('@/pages/duplicates')).DuplicatesPage }))
 const ExpectationsPage = lazy(async () => ({ default: (await import('@/pages/expectations')).ExpectationsPage }))
 const ExtractionPage = lazy(async () => ({ default: (await import('@/pages/extraction')).ExtractionPage }))
-const FilterLibraryPage = lazy(async () => ({ default: (await import('@/pages/filter-library')).FilterLibraryPage }))
+const ModifyRoute = lazy(async () => ({ default: (await import('@/pages/modify')).ModifyRoute }))
 const SettingsPage = lazy(async () => ({ default: (await import('@/pages/settings')).SettingsPage }))
 
 reloadOnceOnMissingFile()
@@ -62,6 +62,7 @@ createRoot(container).render(
               <Route index element={<DashboardPage />} />
               <Route path="documents" element={<ExplorerPage />} />
               <Route path="documents/:documentId" element={<InspectorPage />} />
+              <Route path="modify" element={<ModifyRoute />} />
               <Route path="transformations" element={<TransformationsRoute />} />
               <Route path="jobs" element={<JobsPage />} />
               <Route path="cleanup" element={<CleanupPage />} />
@@ -69,6 +70,7 @@ createRoot(container).render(
               <Route path="schedules" element={<SchedulesPage />} />
               {/* Addresses of earlier versions. */}
               <Route path="history" element={<Navigate to="/jobs" replace />} />
+              <Route path="filters" element={<Navigate to="/collections" replace />} />
               <Route path="jobs/:jobId" element={<JobPage />} />
               <Route path="schemas" element={<SchemasPage />} />
               <Route path="quality" element={<QualityPageView />} />
@@ -80,7 +82,6 @@ createRoot(container).render(
               <Route path="collections/:collectionId" element={<CollectionPage />} />
               <Route path="analytics" element={<AnalyticsPage />} />
               <Route path="extraction" element={<ExtractionPage />} />
-              <Route path="filters" element={<FilterLibraryPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>

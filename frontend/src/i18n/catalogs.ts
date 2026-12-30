@@ -1,3 +1,6 @@
+import enChange from './locales/en/change.json'
+import enModify from './locales/en/modify.json'
+import enPicker from './locales/en/picker.json'
 import enScans from './locales/en/scans.json'
 import enDuplicates from './locales/en/duplicates.json'
 import enExpectations from './locales/en/expectations.json'
@@ -33,6 +36,9 @@ import enStorage from './locales/en/storage.json'
 import enSystem from './locales/en/system.json'
 import enTheme from './locales/en/theme.json'
 import enTransformations from './locales/en/transformations.json'
+import frChange from './locales/fr/change.json'
+import frModify from './locales/fr/modify.json'
+import frPicker from './locales/fr/picker.json'
 import frScans from './locales/fr/scans.json'
 import frDuplicates from './locales/fr/duplicates.json'
 import frExpectations from './locales/fr/expectations.json'
@@ -72,7 +78,7 @@ import frTransformations from './locales/fr/transformations.json'
 export const rawCatalogs = {
   en: {
     scans: enScans, duplicates: enDuplicates, expectations: enExpectations,
-    corrections: enCorrections, suggestions: enSuggestions, schedules: enSchedules, extraction: enExtraction,
+    change: enChange, modify: enModify, picker: enPicker, corrections: enCorrections, suggestions: enSuggestions, schedules: enSchedules, extraction: enExtraction,
     auth: enAuth, analytics: enAnalytics, collections: enCollections, quality: enQuality, schemas: enSchemas,
     transformations: enTransformations, preview: enPreview, rollback: enRollback, retry: enRetry, rules: enRules,
     jobs: enJobs, inspector: enInspector, app: enApp, nav: enNav, status: enStatus,
@@ -82,7 +88,7 @@ export const rawCatalogs = {
   },
   fr: {
     scans: frScans, duplicates: frDuplicates, expectations: frExpectations,
-    corrections: frCorrections, suggestions: frSuggestions, schedules: frSchedules, extraction: frExtraction,
+    change: frChange, modify: frModify, picker: frPicker, corrections: frCorrections, suggestions: frSuggestions, schedules: frSchedules, extraction: frExtraction,
     auth: frAuth, analytics: frAnalytics, collections: frCollections, quality: frQuality, schemas: frSchemas,
     transformations: frTransformations, preview: frPreview, rollback: frRollback, retry: frRetry, rules: frRules,
     jobs: frJobs, inspector: frInspector, app: frApp, nav: frNav, status: frStatus,

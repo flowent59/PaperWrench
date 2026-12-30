@@ -1,10 +1,10 @@
 import * as React from 'react'
 
 import type { DuplicateCriterion, DuplicateSearch } from '@/api/types'
+import { DocumentPicker } from '@/components/document-picker'
 import { FieldSelect } from '@/components/scans/field-select'
 import type { FieldOptions } from '@/components/scans/fields'
 import { ScanPanel } from '@/components/scans/scan-panel'
-import { ScopeEditor } from '@/components/scans/scope-editor'
 import type { ScanControl } from '@/components/scans/use-scan'
 import { useScopeReady } from '@/components/scans/use-scope-ready'
 import { Card, CardContent } from '@/components/ui/card'
@@ -70,7 +70,7 @@ export function CriteriaForm({ initial, options, control, onStart }: {
       </label>}
     </div>
     <p className="text-xs text-muted-foreground">{m.normalization}</p>
-    <ScopeEditor query={query} onChange={setQuery} options={options} />
+    <DocumentPicker query={query} onChange={setQuery} />
     {missing && <p role="status" className="text-sm">{missing}</p>}
     <ScanPanel control={control} disabled={missing !== null || !scopeReady}
       create={() => onStart(search())} />

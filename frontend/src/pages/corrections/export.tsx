@@ -5,9 +5,9 @@ import { useState } from 'react'
 
 import { correctionsApi } from '@/api/client'
 import { useCustomFields } from '@/api/queries'
-import type { CsvExportRequest, DatasetQuery, FieldRef } from '@/api/types'
+import type { CsvExportRequest, DatasetQuery, FieldRef, TransformationTarget } from '@/api/types'
+import { DocumentPicker } from '@/components/document-picker'
 import { useFieldOptions } from '@/components/scans/fields'
-import { ScopeEditor } from '@/components/scans/scope-editor'
 import { inputClass } from '@/components/scans/styles'
 import { useScopeReady } from '@/components/scans/use-scope-ready'
 import { EDITABLE_CORE_KEYS, keyLabel } from '@/components/scans/values'
@@ -28,7 +28,10 @@ function reference(key: string): FieldRef {
     : { source: 'custom_field', field_id: Number(key.slice('custom_field:'.length)) }
 }
 
-export function ExportCard() {
+export function ExportCard({ targets }: {
+  /** Already chosen by the page. */
+  targets?: TransformationTarget
+}) {
   const m = messages.corrections
   const cache = useQueryClient()
   const options = useFieldOptions()
@@ -41,13 +44,13 @@ export function ExportCard() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
-  const ready = useScopeReady(query)
+  const ready = useScopeReady(targets?.source === 'dataset' ? targets.query : query)
 
   async function run() {
     setBusy(true); setError(''); setDone(false)
     try {
       const file = await correctionsApi.export({
-        targets: { source: 'dataset', query }, columns: columns.map(reference), delimiter,
+        targets: targets ?? { source: 'dataset', query }, columns: columns.map(reference), delimiter,
       })
       download(file, `paperwrench-corrections-${new Date().toISOString().slice(0, 10)}.csv`)
       setDone(true)
@@ -57,10 +60,10 @@ export function ExportCard() {
   }
 
   return <Card><CardContent className="space-y-5 pt-6">
-    <h2 className="text-lg font-semibold">{m.exportTitle}</h2>
+    <h3 className="font-semibold">{m.exportTitle}</h3>
     {(options.error ?? definitions.error) != null &&
       <p role="alert">{errorMessage(options.error ?? definitions.error)}</p>}
-    <ScopeEditor query={query} onChange={setQuery} options={options} />
+    {!targets && <DocumentPicker query={query} onChange={setQuery} />}
     <fieldset className="space-y-2">
       <legend className="font-semibold">{m.columns}</legend>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{keys.map(key =>
