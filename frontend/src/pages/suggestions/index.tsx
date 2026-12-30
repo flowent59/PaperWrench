@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useLocation } from 'react-router'
+import { Link, useLocation } from 'react-router'
 
 import { suggestionsApi } from '@/api/client'
 import type { SuggestionCandidates, SuggestionStatus } from '@/api/types'
@@ -28,6 +28,7 @@ export function SuggestionsPage() {
     {status.data && !status.data.enabled && <Card><CardContent className="space-y-2 pt-6">
       <h2 className="text-lg font-semibold">{m.disabledTitle}</h2>
       <p className="break-words">{m.disabled}</p>
+      <Link className="inline-block text-primary underline" to="/settings">{messages.organization.openSettings}</Link>
       <p className="text-sm text-muted-foreground">{m.native}</p>
     </CardContent></Card>}
     {status.data?.enabled && <Workspace status={status.data} />}

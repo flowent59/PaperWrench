@@ -83,7 +83,7 @@ def refused(message: str) -> PaperWrenchError:
     return PaperWrenchError(message, status_code=422, code=ErrorCode.NOTIFICATION_ADDRESS_INVALID)
 
 
-def _forbidden(host: str) -> bool:
+def forbidden_host(host: str) -> bool:
     """Link-local addresses serve cloud credentials, never a notification service."""
     try:
         address = ipaddress.ip_address(host.split("%")[0])
@@ -113,7 +113,7 @@ def check_url(url: str, kind: Kind) -> str:
         raise refused("This address is invalid.") from exc
     if parts.scheme not in ("http", "https") or not host or len(host) > 255:
         raise refused("Use a complete http or https address.")
-    if _forbidden(host):
+    if forbidden_host(host):
         raise refused("This address cannot receive notifications.")
     if kind == "ntfy":
         ntfy_topic(url)
@@ -154,7 +154,7 @@ async def send(url: str, kind: Kind, body: dict[str, Any]) -> ErrorCode | None:
     except (OSError, UnicodeError):
         # The request itself says what is wrong; a proxy may know this name.
         found = []
-    if any(_forbidden(str(entry[4][0])) for entry in found):
+    if any(forbidden_host(str(entry[4][0])) for entry in found):
         return ErrorCode.NOTIFICATION_ADDRESS_INVALID
     content = body
     if kind == "ntfy":

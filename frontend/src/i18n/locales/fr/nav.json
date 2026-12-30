@@ -13,7 +13,8 @@
     "quality": "Infos manquantes",
     "duplicates": "Doublons",
     "expectations": "Documents absents",
-    "cleanup": "Noms en double"
+    "cleanup": "Noms en double",
+    "organization": "Organisation"
   },
   "back": "Retour : {name}",
   "sectionLabel": "Dans cette partie"

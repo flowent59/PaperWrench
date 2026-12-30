@@ -1,0 +1,205 @@
+{
+  "title": "Organize Paperless",
+  "subtitle": "Decide which document types, tags and fields you need. Nothing is created without your agreement, and no document changes.",
+  "stateTitle": "Where you stand",
+  "state": {
+    "documents": "Documents",
+    "withoutType": "Without a document type",
+    "usedOnce": "Tags used only once",
+    "closeNames": "Nearly identical names"
+  },
+  "cleanup": "Merge these names",
+  "start": "How do you want to start?",
+  "fromDocuments": "From my documents",
+  "fromDocumentsHelp": "An AI reads a few of them and proposes an organization.",
+  "fromStarter": "From a ready-made base",
+  "fromStarterHelp": "Choose your topics, without AI.",
+  "noAi": "No AI is connected. Enter its address in Settings, or start from a ready-made base.",
+  "openSettings": "Connect an AI",
+  "themes": "What do you file?",
+  "seeProposal": "See the proposal",
+  "pickTitle": "Which documents to read?",
+  "pickHelp": "PaperWrench chooses up to 60 varied documents from the whole base. Nothing is sent yet.",
+  "pick": "Choose the documents",
+  "picking": "Searching…",
+  "nothing": "No document with text was found. Start from a ready-made base instead.",
+  "sendTitle": "Check what is sent",
+  "picked": {
+    "_type": "plural",
+    "one": "{shown} document chosen out of {total}.",
+    "other": "{shown} documents chosen out of {total}."
+  },
+  "sentOnly": "The text of each document is sent to {host}, to the model {model}. A long text is cut to its beginning and its end. Then the names found and those already in Paperless are sent to it, to bring synonyms together.",
+  "see": "See the texts sent",
+  "send": {
+    "_type": "plural",
+    "one": "Send this text",
+    "other": "Send these {shown} texts"
+  },
+  "reading": "Document {current} of {total}…",
+  "grouping": "Preparing the proposal…",
+  "stay": "Stay on this page until the proposal.",
+  "stop": "Stop after this document",
+  "stopping": "Stopping after this document…",
+  "skipped": {
+    "_type": "plural",
+    "one": "{shown} document could not be read.",
+    "other": "{shown} documents could not be read."
+  },
+  "resume": "Continue reading",
+  "useRead": {
+    "_type": "plural",
+    "one": "Propose with the document already read",
+    "other": "Propose with the {shown} documents already read"
+  },
+  "noProposal": "The AI found nothing common enough in these documents. Try another model or a ready-made base.",
+  "reviewTitle": "Review the organization",
+  "basis": {
+    "_type": "plural",
+    "one": "Proposal made from {shown} document out of {total}. An AI can be wrong: rename or remove what does not suit you.",
+    "other": "Proposal made from {shown} documents out of {total}. An AI can be wrong: rename or remove what does not suit you."
+  },
+  "starterBasis": "Rename or remove what does not suit you. Your choice is kept if you leave the page.",
+  "restart": "Start again",
+  "restartAsk": "Drop this proposal?",
+  "restartHelp": "Your changes will be lost. Paperless does not change.",
+  "restartConfirm": "Yes, start again",
+  "kinds": {
+    "document_type": "Document types",
+    "tag": "Tags",
+    "custom_field": "Custom fields"
+  },
+  "kindHelp": {
+    "document_type": "What the document is. Only one per document.",
+    "tag": "The topic. A document can have several.",
+    "custom_field": "A piece of information to fill in, to sort or filter."
+  },
+  "formats": {
+    "string": "Text",
+    "monetary": "Amount",
+    "date": "Date"
+  },
+  "format": "Content of {name}",
+  "seen": {
+    "_type": "plural",
+    "one": "Seen in {shown} document",
+    "other": "Seen in {shown} documents"
+  },
+  "seenAs": "Also read: {names}",
+  "already": "Already in Paperless: {names}",
+  "rename": "Rename",
+  "renameLabel": "Rename {name}",
+  "newName": "New name for {name}",
+  "removeItem": "Remove",
+  "removeLabel": "Remove {name}",
+  "putBack": "Put back",
+  "putBackLabel": "Put back {name}",
+  "ok": "Confirm",
+  "cancel": "Cancel",
+  "add": "Add",
+  "addLabel": {
+    "document_type": "Add a document type",
+    "tag": "Add a tag",
+    "custom_field": "Add a field"
+  },
+  "taken": "This name is already in the list.",
+  "create": {
+    "_type": "plural",
+    "one": "Create {shown} name in Paperless",
+    "other": "Create {shown} names in Paperless"
+  },
+  "createAsk": {
+    "_type": "plural",
+    "one": "Create {shown} name in Paperless?",
+    "other": "Create {shown} names in Paperless?"
+  },
+  "createHelp": "No document changes: the names simply become available. To remove one later, do it in Paperless.",
+  "createConfirm": "Yes, create",
+  "creating": "Creating…",
+  "nothingToCreate": "Everything you keep already exists.",
+  "created": {
+    "_type": "plural",
+    "one": "Done: {shown} name created.",
+    "other": "Done: {shown} names created."
+  },
+  "existed": {
+    "_type": "plural",
+    "one": "{shown} already existed.",
+    "other": "{shown} already existed."
+  },
+  "failedTitle": "Not created yet",
+  "failed": {
+    "forbidden": "your Paperless account may not create it",
+    "refused": "Paperless refused this name",
+    "unknown": "Paperless did not answer, you can try again"
+  },
+  "next": "You can now file your documents with these names.",
+  "openModify": "Change documents",
+  "notSaved": "Your last changes are not kept:",
+  "starter": {
+    "home": {
+      "name": "Home and energy",
+      "types": "Invoice, Contract, Rent receipt",
+      "tags": "Housing, Energy, Internet and phone",
+      "texts": "Contract number",
+      "amounts": "Total amount",
+      "dates": "Due date"
+    },
+    "money": {
+      "name": "Bank and taxes",
+      "types": "Bank statement, Tax notice, Certificate",
+      "tags": "Bank, Taxes",
+      "texts": "Year concerned",
+      "amounts": "Total amount",
+      "dates": ""
+    },
+    "work": {
+      "name": "Work and pay",
+      "types": "Payslip, Contract, Certificate",
+      "tags": "Work",
+      "texts": "Period",
+      "amounts": "Net pay",
+      "dates": ""
+    },
+    "health": {
+      "name": "Health",
+      "types": "Prescription, Medical report, Reimbursement, Invoice",
+      "tags": "Health",
+      "texts": "",
+      "amounts": "Total amount",
+      "dates": "Date of care"
+    },
+    "insurance": {
+      "name": "Insurance",
+      "types": "Contract, Certificate, Renewal notice",
+      "tags": "Insurance",
+      "texts": "Contract number",
+      "amounts": "Total amount",
+      "dates": "Due date"
+    },
+    "vehicle": {
+      "name": "Vehicles",
+      "types": "Invoice, Vehicle registration, Inspection report",
+      "tags": "Vehicle",
+      "texts": "Registration number",
+      "amounts": "Total amount",
+      "dates": "Due date"
+    },
+    "school": {
+      "name": "School and studies",
+      "types": "School report, Enrolment certificate, Diploma",
+      "tags": "School",
+      "texts": "School year",
+      "amounts": "",
+      "dates": ""
+    },
+    "business": {
+      "name": "Small business",
+      "types": "Invoice, Quote, Purchase order, Contract",
+      "tags": "Customers, Suppliers, Accounting",
+      "texts": "Invoice number",
+      "amounts": "Total amount, Net amount",
+      "dates": "Due date"
+    }
+  }
+}

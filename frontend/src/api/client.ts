@@ -577,6 +577,44 @@ export const correctionsApi = {
     applyStaged('/corrections/apply', preview, acknowledgeExternalRace, excludeErrors),
 }
 
+/** The AI provider of the whole instance. */
+export const aiSettingsApi = {
+  read: () => apiFetch<import('./types').AiSettingsView>('/ai-settings'),
+  save: (data: import('./types').AiSettingsInput) => apiFetch<import('./types').AiSettingsView>('/ai-settings', {
+    method: 'PUT', body: JSON.stringify(data),
+  }),
+  remove: () => apiFetch<import('./types').AiSettingsView>('/ai-settings', { method: 'DELETE' }),
+  models: (url: string, key: string | null) => apiFetch<{ names: string[] }>('/ai-settings/models', {
+    method: 'POST', body: JSON.stringify({ url, key }),
+  }),
+  test: () => apiFetch<{ seconds: number }>('/ai-settings/test', { method: 'POST' }),
+}
+
+/** What the user agreed to, and the language of the names. */
+interface Agreed { host: string; model: string; language: 'en' | 'fr' }
+/** Propose an organization. Only `readDocument` and `propose` contact the provider, only `create` writes. */
+export const organizationApi = {
+  overview: () => apiFetch<import('./types').OrganizationOverview>('/organization/overview'),
+  sample: () => apiFetch<import('./types').OrganizationSample>('/organization/sample', { method: 'POST' }),
+  readDocument: (id: number, agreed: Agreed) =>
+    apiFetch<import('./types').OrganizationReading>(`/organization/documents/${id}`, {
+      method: 'POST', body: JSON.stringify(agreed),
+    }),
+  propose: (readings: import('./types').OrganizationReading[], agreed: Agreed) =>
+    apiFetch<{ items: import('./types').PlanItem[] }>('/organization/proposal', {
+      method: 'POST', body: JSON.stringify({ ...agreed, readings }),
+    }),
+  create: (items: { kind: import('./types').OrganizationKind; name: string; data_type: string | null }[]) =>
+    apiFetch<{ items: import('./types').OrganizationCreation[] }>('/organization/create', {
+      method: 'POST', body: JSON.stringify({ items }),
+    }),
+  draft: () => apiFetch<import('./types').OrganizationDraft | null>('/organization/draft'),
+  saveDraft: (draft: import('./types').OrganizationDraft) => apiFetch<unknown>('/organization/draft', {
+    method: 'PUT', body: JSON.stringify(draft),
+  }),
+  deleteDraft: () => apiFetch<unknown>('/organization/draft', { method: 'DELETE' }),
+}
+
 /** AI suggestions. Only `ask` makes the server contact the provider. */
 export const suggestionsApi = {
   status: () => apiFetch<import('./types').SuggestionStatus>('/suggestions/status'),

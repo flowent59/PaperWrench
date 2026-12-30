@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import date
 
 from paperwrench.config import Settings
@@ -85,6 +86,10 @@ async def _definitions(
     return chosen
 
 
+class _Outcome:
+    answered = False
+
+
 class SuggestionService:
     """Guards shared by the whole instance, because the provider and its cost are too."""
 
@@ -93,6 +98,14 @@ class SuggestionService:
         self._busy = False
         self._day: date | None = None
         self._used = 0
+
+    @property
+    def settings(self) -> Settings:
+        return self._settings
+
+    def configure(self, settings: Settings) -> None:
+        """A request already running keeps the provider its user agreed to."""
+        self._settings = settings
 
     def _remaining(self) -> int:
         today = utcnow().date()
@@ -113,6 +126,35 @@ class SuggestionService:
     def _require_enabled(self) -> None:
         if not self._settings.ai_enabled:
             raise _refused("AI suggestions are not configured.", ErrorCode.AI_DISABLED)
+
+    def require_agreed(self, host: str, model: str) -> Settings:
+        """The provider is the one the user read before agreeing."""
+        self._require_enabled()
+        if (host, model) != (self._settings.ai_host, self._settings.ai_model):
+            raise _refused("The AI provider changed.", ErrorCode.AI_PROVIDER_CHANGED)
+        return self._settings
+
+    @asynccontextmanager
+    async def sending(self, event: str, **logged: int) -> AsyncIterator[_Outcome]:
+        """Reserve the provider for one request, and count it even when it fails."""
+        # No await between the checks and the reservation: two requests cannot both pass.
+        if self._busy:
+            raise _refused("Another AI request is running.", ErrorCode.AI_BUSY)
+        if self._remaining() == 0:
+            raise _refused("The daily AI limit is reached.", ErrorCode.AI_DAILY_LIMIT, 429)
+        self._busy = True
+        self._used += 1
+        started = time.monotonic()
+        outcome = _Outcome()
+        try:
+            yield outcome
+        finally:
+            self._busy = False
+            logger.info(
+                event, model=self._settings.ai_model, **logged,
+                outcome="answered" if outcome.answered else "failed",
+                seconds=round(time.monotonic() - started, 1),
+            )
 
     async def candidates(
         self, request: CandidateRequest, client: PaperlessClient, registry: MetadataRegistry
@@ -157,43 +199,27 @@ class SuggestionService:
         client: PaperlessClient, registry: MetadataRegistry,
     ) -> DocumentSuggestions:
         """Send one document, after the caller agreed to this provider and model."""
-        self._require_enabled()
-        if (request.host, request.model) != (self._settings.ai_host, self._settings.ai_model):
-            raise _refused("The AI provider changed.", ErrorCode.AI_PROVIDER_CHANGED)
+        settings = self.require_agreed(request.host, request.model)
         definitions = await _definitions(request.field_ids, registry)
         document = await client.get_document(document_id)
         missing = _empty_fields(document, request.field_ids)
         text = excerpt(
-            document.content or "", self._settings.ai_max_characters,
-            masking=self._settings.ai_mask,
+            document.content or "", settings.ai_max_characters,
+            masking=settings.ai_mask,
         ).text
         if not missing or not text or not _writable(document):
             raise _outdated(document_id)
-        # No await between the checks and the reservation: two requests cannot both pass.
-        if self._busy:
-            raise _refused("Another AI request is running.", ErrorCode.AI_BUSY)
-        if self._remaining() == 0:
-            raise _refused("The daily AI limit is reached.", ErrorCode.AI_DAILY_LIMIT, 429)
-        self._busy = True
-        self._used += 1
-        started = time.monotonic()
-        outcome = "failed"
-        try:
-            fields = [definitions[item] for item in missing]
+        fields = [definitions[item] for item in missing]
+        async with self.sending(
+            "ai_suggestion", characters=len(text), document_id=document_id
+        ) as outcome:
             content = await provider.ask(
-                self._settings, answer.question(text, fields), answer.schema(fields)
+                settings, answer.question(text, fields), answer.schema(fields)
             )
             items = answer.read(content, fields, text)
             if items is None:
                 raise _refused("The AI answer is not usable.", ErrorCode.AI_INVALID_ANSWER, 502)
-            outcome = "answered"
-        finally:
-            self._busy = False
-            logger.info(
-                "ai_suggestion", document_id=document_id, model=self._settings.ai_model,
-                characters=len(text), outcome=outcome,
-                seconds=round(time.monotonic() - started, 1),
-            )
+            outcome.answered = True
         return DocumentSuggestions(
             document_id=document_id, revision=revision(document), items=items
         )

@@ -1,0 +1,205 @@
+{
+  "title": "Organiser Paperless",
+  "subtitle": "Décidez des types de documents, des étiquettes et des champs dont vous avez besoin. Rien n’est créé sans votre accord, et aucun document n’est modifié.",
+  "stateTitle": "Où vous en êtes",
+  "state": {
+    "documents": "Documents",
+    "withoutType": "Sans type de document",
+    "usedOnce": "Étiquettes utilisées une seule fois",
+    "closeNames": "Noms presque identiques"
+  },
+  "cleanup": "Réunir ces noms",
+  "start": "Comment voulez-vous commencer ?",
+  "fromDocuments": "Partir de mes documents",
+  "fromDocumentsHelp": "Une IA en lit quelques-uns et propose une organisation.",
+  "fromStarter": "Partir d’une base toute prête",
+  "fromStarterHelp": "Choisissez vos thèmes, sans IA.",
+  "noAi": "Aucune IA n’est branchée. Indiquez son adresse dans Paramètres, ou partez d’une base toute prête.",
+  "openSettings": "Brancher une IA",
+  "themes": "Qu’est-ce que vous classez ?",
+  "seeProposal": "Voir la proposition",
+  "pickTitle": "Quels documents lire ?",
+  "pickHelp": "PaperWrench choisit jusqu’à 60 documents variés dans toute la base. Rien n’est encore envoyé.",
+  "pick": "Choisir les documents",
+  "picking": "Recherche…",
+  "nothing": "Aucun document avec du texte n’a été trouvé. Partez plutôt d’une base toute prête.",
+  "sendTitle": "Vérifier ce qui est envoyé",
+  "picked": {
+    "_type": "plural",
+    "one": "{shown} document choisi sur {total}.",
+    "other": "{shown} documents choisis sur {total}."
+  },
+  "sentOnly": "Le texte de chaque document est envoyé à {host}, au modèle {model}. Un texte long est réduit à son début et à sa fin. Ensuite, les noms trouvés et ceux déjà présents dans Paperless lui sont envoyés pour réunir les synonymes.",
+  "see": "Voir les textes envoyés",
+  "send": {
+    "_type": "plural",
+    "one": "Envoyer ce texte",
+    "other": "Envoyer ces {shown} textes"
+  },
+  "reading": "Document {current} sur {total}…",
+  "grouping": "Préparation de la proposition…",
+  "stay": "Restez sur cette page jusqu’à la proposition.",
+  "stop": "Arrêter après ce document",
+  "stopping": "Arrêt après ce document…",
+  "skipped": {
+    "_type": "plural",
+    "one": "{shown} document n’a pas pu être lu.",
+    "other": "{shown} documents n’ont pas pu être lus."
+  },
+  "resume": "Continuer la lecture",
+  "useRead": {
+    "_type": "plural",
+    "one": "Proposer avec le document déjà lu",
+    "other": "Proposer avec les {shown} documents déjà lus"
+  },
+  "noProposal": "L’IA n’a rien trouvé d’assez commun à ces documents. Essayez un autre modèle ou une base toute prête.",
+  "reviewTitle": "Valider l’organisation",
+  "basis": {
+    "_type": "plural",
+    "one": "Proposition faite à partir de {shown} document sur {total}. Une IA peut se tromper : renommez ou retirez ce qui ne vous convient pas.",
+    "other": "Proposition faite à partir de {shown} documents sur {total}. Une IA peut se tromper : renommez ou retirez ce qui ne vous convient pas."
+  },
+  "starterBasis": "Renommez ou retirez ce qui ne vous convient pas. Votre choix est gardé si vous quittez la page.",
+  "restart": "Recommencer",
+  "restartAsk": "Abandonner cette proposition ?",
+  "restartHelp": "Vos modifications seront perdues. Paperless ne change pas.",
+  "restartConfirm": "Oui, recommencer",
+  "kinds": {
+    "document_type": "Types de documents",
+    "tag": "Étiquettes",
+    "custom_field": "Champs personnalisés"
+  },
+  "kindHelp": {
+    "document_type": "Ce qu’est le document. Un seul par document.",
+    "tag": "Le sujet. Un document peut en avoir plusieurs.",
+    "custom_field": "Une information à remplir, pour trier ou filtrer."
+  },
+  "formats": {
+    "string": "Texte",
+    "monetary": "Montant",
+    "date": "Date"
+  },
+  "format": "Contenu de {name}",
+  "seen": {
+    "_type": "plural",
+    "one": "Vu dans {shown} document",
+    "other": "Vu dans {shown} documents"
+  },
+  "seenAs": "Aussi lu : {names}",
+  "already": "Déjà dans Paperless : {names}",
+  "rename": "Renommer",
+  "renameLabel": "Renommer {name}",
+  "newName": "Nouveau nom pour {name}",
+  "removeItem": "Retirer",
+  "removeLabel": "Retirer {name}",
+  "putBack": "Remettre",
+  "putBackLabel": "Remettre {name}",
+  "ok": "Valider",
+  "cancel": "Annuler",
+  "add": "Ajouter",
+  "addLabel": {
+    "document_type": "Ajouter un type de document",
+    "tag": "Ajouter une étiquette",
+    "custom_field": "Ajouter un champ"
+  },
+  "taken": "Ce nom est déjà dans la liste.",
+  "create": {
+    "_type": "plural",
+    "one": "Créer {shown} nom dans Paperless",
+    "other": "Créer {shown} noms dans Paperless"
+  },
+  "createAsk": {
+    "_type": "plural",
+    "one": "Créer {shown} nom dans Paperless ?",
+    "other": "Créer {shown} noms dans Paperless ?"
+  },
+  "createHelp": "Aucun document n’est modifié : les noms seront simplement disponibles. Pour en retirer un ensuite, il faudra le faire dans Paperless.",
+  "createConfirm": "Oui, créer",
+  "creating": "Création…",
+  "nothingToCreate": "Tout ce que vous gardez existe déjà.",
+  "created": {
+    "_type": "plural",
+    "one": "C’est fait : {shown} nom créé.",
+    "other": "C’est fait : {shown} noms créés."
+  },
+  "existed": {
+    "_type": "plural",
+    "one": "{shown} existait déjà.",
+    "other": "{shown} existaient déjà."
+  },
+  "failedTitle": "Pas encore créés",
+  "failed": {
+    "forbidden": "votre compte Paperless n’a pas le droit de le créer",
+    "refused": "Paperless a refusé ce nom",
+    "unknown": "Paperless n’a pas répondu, vous pouvez réessayer"
+  },
+  "next": "Vous pouvez maintenant ranger vos documents avec ces noms.",
+  "openModify": "Modifier des documents",
+  "notSaved": "Vos derniers changements ne sont pas gardés :",
+  "starter": {
+    "home": {
+      "name": "Maison et énergie",
+      "types": "Facture, Contrat, Quittance de loyer",
+      "tags": "Logement, Énergie, Internet et téléphone",
+      "texts": "Numéro de contrat",
+      "amounts": "Montant total",
+      "dates": "Échéance"
+    },
+    "money": {
+      "name": "Banque et impôts",
+      "types": "Relevé de compte, Avis d’imposition, Attestation",
+      "tags": "Banque, Impôts",
+      "texts": "Année concernée",
+      "amounts": "Montant total",
+      "dates": ""
+    },
+    "work": {
+      "name": "Travail et paie",
+      "types": "Bulletin de paie, Contrat, Attestation",
+      "tags": "Travail",
+      "texts": "Période",
+      "amounts": "Net payé",
+      "dates": ""
+    },
+    "health": {
+      "name": "Santé",
+      "types": "Ordonnance, Compte rendu, Remboursement, Facture",
+      "tags": "Santé",
+      "texts": "",
+      "amounts": "Montant total",
+      "dates": "Date de l’acte"
+    },
+    "insurance": {
+      "name": "Assurances",
+      "types": "Contrat, Attestation, Avis d’échéance",
+      "tags": "Assurance",
+      "texts": "Numéro de contrat",
+      "amounts": "Montant total",
+      "dates": "Échéance"
+    },
+    "vehicle": {
+      "name": "Véhicules",
+      "types": "Facture, Carte grise, Contrôle technique",
+      "tags": "Véhicule",
+      "texts": "Immatriculation",
+      "amounts": "Montant total",
+      "dates": "Échéance"
+    },
+    "school": {
+      "name": "École et études",
+      "types": "Bulletin scolaire, Certificat de scolarité, Diplôme",
+      "tags": "École",
+      "texts": "Année scolaire",
+      "amounts": "",
+      "dates": ""
+    },
+    "business": {
+      "name": "Petite entreprise",
+      "types": "Facture, Devis, Bon de commande, Contrat",
+      "tags": "Clients, Fournisseurs, Comptabilité",
+      "texts": "Numéro de facture",
+      "amounts": "Montant total, Montant HT",
+      "dates": "Échéance"
+    }
+  }
+}

@@ -65,6 +65,7 @@ from paperwrench.previews.service import cleanup as cleanup_previews
 from paperwrench.scans.service import cleanup as cleanup_scans
 from paperwrench.schedules.engine import ScheduleEngine
 from paperwrench.schedules.triggers import Triggers
+from paperwrench.suggestions.configuration import AiConfiguration
 from paperwrench.suggestions.service import SuggestionService
 
 logger = get_logger(__name__)
@@ -333,7 +334,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                            setting="PAPERWRENCH_CREDENTIAL_KEY")
         cleanup_previews(startup=True)
         app.state.previews = PreviewService()
-        app.state.suggestions = SuggestionService(settings)
+        app.state.ai_configuration = AiConfiguration(settings, app.state.credential_vault)
+        app.state.suggestions = SuggestionService(app.state.ai_configuration.effective())
         app.state.backups = BackupService(
             settings.sqlite_path,
             interval_hours=settings.backup_interval_hours,

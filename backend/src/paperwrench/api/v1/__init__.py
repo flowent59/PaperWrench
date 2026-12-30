@@ -10,6 +10,7 @@ from fastapi import APIRouter
 from fastapi import Depends
 
 from paperwrench.api.deps import require_session
+from paperwrench.api.v1 import ai_settings
 from paperwrench.api.v1 import analytics
 from paperwrench.api.v1 import auth
 from paperwrench.api.v1 import cleanup
@@ -26,6 +27,7 @@ from paperwrench.api.v1 import jobs
 from paperwrench.api.v1 import maintenance
 from paperwrench.api.v1 import metadata
 from paperwrench.api.v1 import notifications
+from paperwrench.api.v1 import organization
 from paperwrench.api.v1 import previews
 from paperwrench.api.v1 import quality
 from paperwrench.api.v1 import rules
@@ -54,7 +56,9 @@ protected.include_router(transformations.router)
 protected.include_router(previews.router)
 protected.include_router(jobs.router)
 protected.include_router(corrections.router)
+protected.include_router(ai_settings.router)
 protected.include_router(suggestions.router)
+protected.include_router(organization.router)
 protected.include_router(schemas.router)
 protected.include_router(quality.router)
 protected.include_router(scans.router)

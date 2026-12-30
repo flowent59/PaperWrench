@@ -13,7 +13,8 @@
     "quality": "Missing information",
     "duplicates": "Duplicates",
     "expectations": "Missing documents",
-    "cleanup": "Duplicate names"
+    "cleanup": "Duplicate names",
+    "organization": "Organization"
   },
   "back": "Back: {name}",
   "sectionLabel": "In this section"

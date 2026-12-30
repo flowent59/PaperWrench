@@ -2,7 +2,7 @@
   "title": "Demander à l’IA",
   "subtitle": "L’IA lit le texte des documents et propose une valeur pour les champs vides. Vous gardez seulement ce qui vous convient.",
   "disabledTitle": "Aucune IA n’est branchée",
-  "disabled": "PaperWrench n'envoie rien à une IA. L'administrateur peut configurer un serveur Ollama ou un autre fournisseur compatible avec PAPERWRENCH_AI_URL et PAPERWRENCH_AI_MODEL.",
+  "disabled": "PaperWrench n'envoie rien à une IA. Un administrateur de Paperless peut brancher un modèle local ou un autre service dans Paramètres.",
   "native": "Paperless-ngx 3 a sa propre IA pour les titres, étiquettes, correspondants, types de document, chemins de stockage et dates. Cette page ne concerne que les champs personnalisés.",
   "limits": "Fournisseur : {host}. Modèle : {model}. Documents restants aujourd'hui pour tous les utilisateurs : {remaining}.",
   "chooseTitle": "1. Quels documents, quels champs ?",

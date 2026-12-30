@@ -61,6 +61,7 @@ from paperwrench.paperless.errors import PaperlessValidationError
 from paperwrench.paperless.models import ConnectionStatus
 from paperwrench.paperless.models import Correspondent
 from paperwrench.paperless.models import CustomField
+from paperwrench.paperless.models import CustomFieldDataType
 from paperwrench.paperless.models import CustomFieldValue
 from paperwrench.paperless.models import Document
 from paperwrench.paperless.models import DocumentType
@@ -724,6 +725,21 @@ class PaperlessClient:
     async def get_reference_item(self, kind: MetadataKind, item_id: int) -> ReferenceItem:
         response = await self._request("GET", f"{_REFERENCE_PATHS[kind]}{item_id}/")
         return ReferenceItem.model_validate(response.json())
+
+    async def create_reference_item(self, kind: MetadataKind, name: str) -> int:
+        """Create an item that Paperless never assigns by itself. Sent once."""
+        # Without it, Paperless would start guessing which documents deserve the item.
+        response = await self._request(
+            "POST", _REFERENCE_PATHS[kind], json={"name": name, "matching_algorithm": 0}
+        )
+        return int(response.json()["id"])
+
+    async def create_custom_field(self, name: str, data_type: CustomFieldDataType) -> int:
+        """Create a field definition. Sent once."""
+        response = await self._request(
+            "POST", "/api/custom_fields/", json={"name": name, "data_type": data_type.value}
+        )
+        return int(response.json()["id"])
 
     async def is_superuser(self) -> bool:
         """Whether this account sees every document. When in doubt, no."""

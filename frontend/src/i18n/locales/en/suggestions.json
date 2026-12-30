@@ -2,7 +2,7 @@
   "title": "Ask the AI",
   "subtitle": "The AI reads the text of the documents and suggests a value for empty fields. You only keep what suits you.",
   "disabledTitle": "No AI is connected",
-  "disabled": "PaperWrench sends nothing to any AI. The administrator can configure an Ollama server or another compatible provider with PAPERWRENCH_AI_URL and PAPERWRENCH_AI_MODEL.",
+  "disabled": "PaperWrench sends nothing to any AI. A Paperless administrator can connect a local model or another service in Settings.",
   "native": "Paperless-ngx 3 has its own AI for titles, tags, correspondents, document types, storage paths and dates. This page only covers custom fields.",
   "limits": "Provider: {host}. Model: {model}. Documents left today for all users: {remaining}.",
   "chooseTitle": "1. Which documents, which fields?",

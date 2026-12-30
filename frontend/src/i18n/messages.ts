@@ -32,6 +32,23 @@ function withFrenchSpaces<T>(value: T): T {
 function materialize(catalog: RawCatalog, locale: Locale) {
   return {
     ...catalog,
+    ai: {
+      ...catalog.ai,
+      found: (count: number, shown: string) => plural(catalog.ai.found, count, locale, { shown }),
+    },
+    organization: {
+      ...catalog.organization,
+      skipped: (count: number, shown: string) => plural(catalog.organization.skipped, count, locale, { shown }),
+      send: (count: number, shown: string) => plural(catalog.organization.send, count, locale, { shown }),
+      useRead: (count: number, shown: string) => plural(catalog.organization.useRead, count, locale, { shown }),
+      seen: (count: number, shown: string) => plural(catalog.organization.seen, count, locale, { shown }),
+      create: (count: number, shown: string) => plural(catalog.organization.create, count, locale, { shown }),
+      createAsk: (count: number, shown: string) => plural(catalog.organization.createAsk, count, locale, { shown }),
+      created: (count: number, shown: string) => plural(catalog.organization.created, count, locale, { shown }),
+      existed: (count: number, shown: string) => plural(catalog.organization.existed, count, locale, { shown }),
+      picked: (count: number, shown: string, total: string) => plural(catalog.organization.picked, count, locale, { shown, total }),
+      basis: (count: number, shown: string, total: string) => plural(catalog.organization.basis, count, locale, { shown, total }),
+    },
     collections: {
       ...catalog.collections,
       count: (count: number, shown: string) => plural(catalog.collections.count, count, locale, { shown }),

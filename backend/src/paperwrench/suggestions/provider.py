@@ -22,22 +22,13 @@ def _failed(message: str, code: ErrorCode, *, retryable: bool = False) -> PaperW
     return PaperWrenchError(message, status_code=502, code=code, retryable=retryable)
 
 
-async def ask(
-    settings: Settings, messages: list[dict[str, str]], schema: dict[str, Any]
-) -> str:
-    """Return the text of the answer. No retry: a retry can cost money twice."""
+async def _exchange(
+    settings: Settings, method: str, path: str, body: dict[str, Any] | None = None
+) -> Any:
+    """One request and its JSON answer. No retry: a retry can cost money twice."""
     headers = {"User-Agent": "PaperWrench"}
     if key := settings.ai_api_key.get_secret_value():
         headers["Authorization"] = f"Bearer {key}"
-    body = {
-        "model": settings.ai_model,
-        "messages": messages,
-        "max_completion_tokens": MAX_ANSWER_TOKENS,
-        "response_format": {
-            "type": "json_schema",
-            "json_schema": {"name": "metadata", "strict": True, "schema": schema},
-        },
-    }
     content = bytearray()
     try:
         # Redirects stay off: they would carry the document to an unapproved host.
@@ -46,7 +37,7 @@ async def ask(
                 timeout=httpx.Timeout(settings.ai_timeout, connect=10), follow_redirects=False
             ) as client,
             client.stream(
-                "POST", f"{settings.ai_url}/chat/completions", headers=headers, json=body
+                method, f"{settings.ai_url}{path}", headers=headers, json=body
             ) as response,
         ):
             if response.status_code in {401, 403}:
@@ -63,16 +54,47 @@ async def ask(
                 content += chunk
                 if len(content) > MAX_RESPONSE_BYTES:
                     raise _failed("The AI answer is too large.", ErrorCode.AI_INVALID_ANSWER)
-    except httpx.HTTPError as exc:
+    except (httpx.HTTPError, httpx.InvalidURL) as exc:
         raise _failed(
             f"The AI provider did not answer ({type(exc).__name__}).",
             ErrorCode.AI_UNREACHABLE, retryable=True,
         ) from None
     try:
-        answer = json.loads(content)["choices"][0]["message"]["content"]
-    except (ValueError, KeyError, IndexError, TypeError, RecursionError):
+        return json.loads(content)
+    except (ValueError, RecursionError):
+        raise _failed(
+            "The AI provider gave no usable answer.", ErrorCode.AI_INVALID_ANSWER
+        ) from None
+
+
+async def ask(
+    settings: Settings, messages: list[dict[str, str]], schema: dict[str, Any]
+) -> str:
+    """Return the text of the answer."""
+    payload = await _exchange(settings, "POST", "/chat/completions", {
+        "model": settings.ai_model,
+        "messages": messages,
+        "max_completion_tokens": MAX_ANSWER_TOKENS,
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {"name": "metadata", "strict": True, "schema": schema},
+        },
+    })
+    try:
+        answer = payload["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError):
         answer = None
     if not isinstance(answer, str):
         # Also a refusal, or a reasoning model that spent its tokens before answering.
         raise _failed("The AI provider gave no usable answer.", ErrorCode.AI_INVALID_ANSWER)
     return answer
+
+
+async def list_models(settings: Settings) -> list[str]:
+    """Names the server offers, to choose from instead of typing."""
+    payload = await _exchange(settings, "GET", "/models")
+    entries = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(entries, list):
+        raise _failed("The AI provider gave no usable answer.", ErrorCode.AI_INVALID_ANSWER)
+    names = {entry.get("id") for entry in entries if isinstance(entry, dict)}
+    return sorted(name for name in names if isinstance(name, str) and 0 < len(name) <= 200)[:500]

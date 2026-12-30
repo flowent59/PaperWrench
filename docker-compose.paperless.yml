@@ -24,7 +24,7 @@ services:
       PAPERWRENCH_PAPERLESS_PUBLIC_URL: ${PAPERWRENCH_PAPERLESS_PUBLIC_URL:-}
       PAPERWRENCH_BACKUP_INTERVAL_HOURS: ${PAPERWRENCH_BACKUP_INTERVAL_HOURS:-0}
       PAPERWRENCH_BACKUP_KEEP: ${PAPERWRENCH_BACKUP_KEEP:-7}
-      # Optional AI suggestions, off while empty (docs/ai-suggestions.md).
+      # Optional AI: easier to set in the interface, under Settings (docs/ai-suggestions.md).
       PAPERWRENCH_AI_URL: ${PAPERWRENCH_AI_URL:-}
       PAPERWRENCH_AI_MODEL: ${PAPERWRENCH_AI_MODEL:-}
       PAPERWRENCH_AI_API_KEY: ${PAPERWRENCH_AI_API_KEY:-}
