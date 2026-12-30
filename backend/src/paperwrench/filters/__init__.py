@@ -36,6 +36,7 @@ from paperwrench.filters.model import FilterNot
 from paperwrench.filters.model import FilterOperator
 from paperwrench.filters.model import FilterSet
 from paperwrench.filters.model import GroupOperator
+from paperwrench.filters.model import Period
 from paperwrench.filters.model import SearchMode
 from paperwrench.filters.model import SearchSpec
 from paperwrench.filters.service import build_catalog
@@ -62,6 +63,7 @@ __all__ = [
     "FilterValidationError",
     "GroupOperator",
     "PaperlessQuery",
+    "Period",
     "ResolvedField",
     "SearchMode",
     "SearchSpec",

@@ -181,6 +181,20 @@ class FilterOperator(StrEnum):
     IS_NULL = "is_null"
     HAS_VALUE = "has_value"
     IS_EMPTY = "is_empty"
+    #: A date inside a :class:`Period`, worked out again each time the filter runs.
+    IN_PERIOD = "in_period"
+
+
+class Period(StrEnum):
+    """Periods that move with today's date, so a saved filter never goes stale."""
+
+    LAST_7_DAYS = "last_7_days"
+    LAST_30_DAYS = "last_30_days"
+    THIS_MONTH = "this_month"
+    LAST_MONTH = "last_month"
+    LAST_3_MONTHS = "last_3_months"
+    THIS_YEAR = "this_year"
+    LAST_YEAR = "last_year"
 
 
 #: Operators that take no value at all. A value supplied alongside one of

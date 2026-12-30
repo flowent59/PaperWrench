@@ -53,6 +53,7 @@ What it refuses, and why
 from __future__ import annotations
 
 import json
+from datetime import date
 from typing import Any
 
 from pydantic import BaseModel
@@ -72,6 +73,8 @@ from paperwrench.filters.model import FilterNot
 from paperwrench.filters.model import FilterOperator
 from paperwrench.filters.model import FilterSet
 from paperwrench.filters.model import GroupOperator
+from paperwrench.filters.model import Period
+from paperwrench.filters.periods import period_bounds
 from paperwrench.filters.validation import parse_monetary
 
 #: VERIFIED_SOURCE (3.1.2, ``documents/filters.py``):
@@ -247,6 +250,9 @@ def _compile_core_condition(
 
     if resolved.field_type is FieldType.DATE:
         # `created` is a DateField: plain gt/gte/lt/lte compare days.
+        if op is FilterOperator.IN_PERIOD:
+            first, last = period_bounds(Period(value), date.today())
+            return {f"{name.value}__gte": str(first), f"{name.value}__lte": str(last)}
         if op is FilterOperator.EQUALS:
             return {
                 f"{name.value}__gte": _fmt_date(value),
@@ -265,6 +271,11 @@ def _compile_core_condition(
         # (present in DATETIME_KWARGS) keeps the comparison day-granular, so
         # "added <= 2024-03-01" includes everything added that day rather
         # than only what arrived before midnight.
+        if op is FilterOperator.IN_PERIOD:
+            first, last = period_bounds(Period(value), date.today())
+            return {
+                f"{name.value}__date__gte": str(first), f"{name.value}__date__lte": str(last),
+            }
         if op is FilterOperator.EQUALS:
             return {
                 f"{name.value}__date__gte": _fmt_date(value),
@@ -337,8 +348,8 @@ def _custom_atom(condition: FilterCondition, resolved: ResolvedField) -> Any:
     """One custom-field condition -> a ``custom_field_query`` expression.
 
     Almost every operator becomes a single atom ``[id, lookup, value]``.
-    ``IS_EMPTY`` is the exception: it expands to a two-atom OR, because
-    "empty" is genuinely two states on the Paperless side.
+    ``IS_EMPTY`` expands to a two-atom OR, because "empty" is genuinely two
+    states on the Paperless side, and ``IN_PERIOD`` to its two bounds.
     """
     field_id = resolved.custom_field_id
     op = condition.operator
@@ -362,6 +373,10 @@ def _custom_atom(condition: FilterCondition, resolved: ResolvedField) -> Any:
         # thing from one that has it and left it blank, and collapsing them
         # is the conflation M4 exists to prevent.
         return ["OR", [[field_id, "isnull", True], [field_id, "exact", ""]]]
+
+    if op is FilterOperator.IN_PERIOD:
+        first, last = period_bounds(Period(condition.value), date.today())
+        return ["AND", [[field_id, "gte", str(first)], [field_id, "lte", str(last)]]]
 
     lookup = _CUSTOM_LOOKUPS[op]
     if op is FilterOperator.IN:

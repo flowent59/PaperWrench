@@ -90,6 +90,8 @@ class ValueShape(StrEnum):
     #: :mod:`paperwrench.filters.validation`.
     DECIMAL = "decimal"
     DATE = "date"
+    #: One of :class:`~paperwrench.filters.model.Period`.
+    PERIOD = "period"
     BOOLEAN = "boolean"
     #: A stored select-option id (never a label).
     SELECT_OPTION = "select_option"
@@ -177,6 +179,7 @@ CUSTOM_FIELD_OPERATORS: dict[FieldType, tuple[FilterOperator, ...]] = {
     FieldType.DATE: (
         FilterOperator.EQUALS,
         *_COMPARISON,
+        FilterOperator.IN_PERIOD,
         *_MISSING_FAMILY,
     ),
     FieldType.INTEGER: (
@@ -235,6 +238,8 @@ def value_shape(field_type: FieldType, operator: FilterOperator) -> ValueShape:
 
     if operator in VALUELESS_OPERATORS:
         return ValueShape.NONE
+    if operator is FilterOperator.IN_PERIOD:
+        return ValueShape.PERIOD
     return _SCALAR_SHAPE[field_type]
 
 
@@ -359,6 +364,7 @@ _REFERENCE_OPERATORS = (
 _DATE_OPERATORS = (
     FilterOperator.EQUALS,
     *_COMPARISON,
+    FilterOperator.IN_PERIOD,
 )
 
 

@@ -189,3 +189,45 @@ def test_collection_migration_persists_membership(tmp_path: Path) -> None:
     with reopened.connect() as connection:
         assert connection.scalar(text("SELECT document_id FROM collection_documents")) == 42
     reopened.dispose()
+
+
+@respx.mock
+def test_fixed_list_from_a_search_and_unusable_search(
+    client: TestClient, auth_record: AuthSession,
+) -> None:
+    def pages(request: Request) -> Response:
+        if "custom_field_query" in request.url.params:
+            return Response(200, json={"count": 9, "next": None, "results": []})
+        first = request.url.params["page"] == "1"
+        return Response(200, json={
+            "count": 2, "next": "more" if first else None,
+            "results": [document(5 if first else 6)],
+        })
+
+    respx.get(f"{BASE}/api/documents/").mock(side_effect=pages)
+    fields = respx.get(f"{BASE}/api/custom_fields/").mock(return_value=Response(200, json={
+        "count": 1, "next": None, "previous": None,
+        "results": [{"id": 27, "name": "Reference", "data_type": "string"}],
+    }))
+
+    def filters(field: dict[str, object], operator: str, value: object) -> dict[str, object]:
+        return {"root": {"children": [
+            {"kind": "condition", "field": field, "operator": operator, "value": value},
+        ]}}
+
+    title = filters({"source": "core", "name": "title"}, "contains", "scan")
+    fixed = client.post("/api/v1/collections", json={"name": "Fixed", "filters": title})
+    assert fixed.status_code == 201, fixed.text
+    assert (fixed.json()["member_count"], fixed.json()["filters"]) == (2, None)
+    both = {"name": "Both", "filters": title, "document_ids": [1]}
+    assert client.post("/api/v1/collections", json=both).status_code == 422
+
+    custom = filters({"source": "custom_field", "field_id": 27}, "contains", "scan")
+    assert client.post("/api/v1/collections", json={
+        "name": "Moving", "kind": "dynamic", "filters": custom,
+    }).status_code == 201
+    fields.return_value = Response(200, json={
+        "count": 0, "next": None, "previous": None, "results": []})
+    auth_record.registry.invalidate()
+    counts = {row["name"]: row["member_count"] for row in client.get("/api/v1/collections").json()}
+    assert counts == {"Fixed": 2, "Moving": None}
