@@ -41,6 +41,7 @@ edited: a new record supersedes it, and the old one is marked accordingly.
 | [0031](0031-notifications-to-a-chosen-address.md) | Notifications go to an address the user chooses | Accepted |
 | [0032](0032-secret-address-per-approved-rule.md) | An approved rule can have a secret address | Accepted |
 | [0033](0033-local-accounts-only.md) | Signing in always uses a local account | Accepted; amends 0016 and 0019 |
+| [0034](0034-start-from-the-action.md) | Start from the action, choose documents one way everywhere | Accepted; amends 0012, 0013 and 0027 |
 
 ## Format
 

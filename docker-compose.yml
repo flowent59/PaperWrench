@@ -25,6 +25,8 @@ services:
       PAPERWRENCH_DATABASE_URL: sqlite+pysqlite:////data/paperwrench.db
       PAPERWRENCH_LOG_LEVEL: ${PAPERWRENCH_LOG_LEVEL:-INFO}
       PAPERWRENCH_LOG_FORMAT: json
+      # Your time zone, so that "this month" starts on the right day.
+      TZ: ${TZ:-UTC}
       # Bounded write concurrency against Paperless (hard ceiling: 16).
       PAPERWRENCH_MAX_CONCURRENCY: ${PAPERWRENCH_MAX_CONCURRENCY:-4}
       PAPERWRENCH_DEFAULT_PAGE_SIZE: "100"

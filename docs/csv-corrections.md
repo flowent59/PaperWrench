@@ -1,7 +1,7 @@
 # CSV corrections
 
-**CSV corrections** exports field values, lets you correct them in a spreadsheet
-and imports the file into the normal preview. Nothing is written to Paperless
+**Edit > With a spreadsheet** exports field values, lets you correct them in a
+spreadsheet and imports the file into the normal preview. Nothing is written to Paperless
 before you review and apply it. Design: [ADR-0023](decisions/0023-csv-corrections.md).
 
 ## Steps

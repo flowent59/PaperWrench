@@ -2,10 +2,10 @@
 
 [Saved rules](automation-rules.md) can run every hour, day, week or month, or when
 a document is received. This is opt-in for each rule.
-In **Rules**, open a rule, generate and review its preview,
-acknowledge any clearing/custom-field risks, then approve unattended execution with
-a local time and an IANA timezone. **Schedules** lists them with their next run,
-failures and past runs. A zero-change preview can approve a schedule:
+In **Automate**, answer the three questions, look at the trial, then turn the
+automation on: that answer is the approval, and the page says so. The time zone is the
+browser's. The same page lists automations with their next run, failures and past
+runs. A zero-change preview can approve a schedule:
 future matching documents may need changes. One schedule exists per rule.
 
 ## Authorization and credentials
@@ -18,10 +18,11 @@ Filter approval includes future documents matching that exact filter. Changes to
 a rule revision, a dynamic collection's filter or a static collection's membership
 require another reviewed approval. There is no account-wide or cross-user schedule.
 
-Session-bound execution is the default. The session that approved the schedule must
+In the API, session-bound execution is the default. In the interface, **Keep going when
+I am signed out** is ticked in advance and can be unticked. When session-bound, the session that approved the schedule must
 still be active when it runs. Logout, expiry and restart require a fresh approval.
 
-For autonomous execution, review the rule preview and grant the additional consent on that schedule. This uses the encrypted
+Autonomous execution uses the encrypted
 credential vault and the verified Paperless identity. Authorization covers future
 matching documents until disabled. After restart, only future occurrences run.
 Replacing the token or deleting the account pauses its autonomous schedules.

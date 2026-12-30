@@ -1,6 +1,10 @@
 # Extraction
 
-Issue #91 adds the Extraction page. It reads one value, such as a reference, a
+In **Edit > Fill an empty field > Read it in the document**, click the value in an
+example: PaperWrench writes the pattern below for you. **Reading templates**, linked at
+the bottom of the page, keeps patterns and lets you write them.
+
+Extraction reads one value, such as a reference, a
 date, an amount or a period, from the title or the OCR text that Paperless
 already holds, and prepares the filling of a field. It performs no OCR and
 never opens the PDF.
