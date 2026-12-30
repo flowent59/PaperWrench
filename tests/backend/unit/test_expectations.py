@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
+import httpx
 import pytest
 import respx
 from fastapi.testclient import TestClient
@@ -14,6 +15,8 @@ from paperwrench.expectations import service
 from paperwrench.expectations.engine import period_key
 from paperwrench.expectations.engine import periods
 from paperwrench.expectations.model import Frequency
+from paperwrench.expectations.reading import read_period
+from tests.backend.unit.scan_fixtures import BASE
 from tests.backend.unit.scan_fixtures import Library
 from tests.backend.unit.scan_fixtures import core
 from tests.backend.unit.scan_fixtures import custom
@@ -187,7 +190,7 @@ def test_unexpected_groups_permissions_and_edits(
     {"group_by": custom(5), "expected_groups": ["joint", "joint"]},
     {"group_by": core("correspondent"), "expected_groups": ["1"]},
     {"group_by": custom(2), "expected_groups": ["EUR1.00"]},
-    {"period_field": custom(1)},
+    {"period_field": custom(2)},
     {"start": "0001-01-01"},
     {"start": "1990-01-01"},
 ])
@@ -197,3 +200,119 @@ def test_invalid_definitions(client: TestClient, extra: dict[str, Any]) -> None:
         "/api/v1/expectations", json={"name": "Test", "definition": definition(**extra)}
     )
     assert response.status_code == 422, response.text
+
+
+@pytest.mark.parametrize(("text", "month", "quarter", "year"), [
+    ("Avril 2026", "2026-04", "2026-Q2", "2026"),
+    ("AOÛT 2026", "2026-08", "2026-Q3", "2026"),
+    ("aout-2026", "2026-08", "2026-Q3", "2026"),
+    ("févr. 2026", "2026-02", "2026-Q1", "2026"),
+    ("2026 december", "2026-12", "2026-Q4", "2026"),
+    ("April 30, 2026", "2026-04", "2026-Q2", "2026"),
+    ("1er avril 2026", "2026-04", "2026-Q2", "2026"),
+    ("Relevé_avril_2026.pdf", "2026-04", "2026-Q2", "2026"),
+    ("Contrat 2024, avril 2026", "2026-04", "2026-Q2", None),
+    ("04/2026", "2026-04", "2026-Q2", "2026"),
+    ("2026-4", "2026-04", "2026-Q2", "2026"),
+    ("202604", "2026-04", "2026-Q2", "2026"),
+    ("04 2026", "2026-04", "2026-Q2", "2026"),
+    ("20260430_scan", "2026-04", "2026-Q2", "2026"),
+    ("2026-04-30", "2026-04", "2026-Q2", "2026"),
+    ("30.04.2026", "2026-04", "2026-Q2", "2026"),
+    ("T2 2026", None, "2026-Q2", "2026"),
+    ("Q2-2026", None, "2026-Q2", "2026"),
+    ("2026 2T", None, "2026-Q2", "2026"),
+    ("2e trimestre 2026", None, "2026-Q2", "2026"),
+    ("second quarter of 2026", None, "2026-Q2", "2026"),
+    ("T2 2026 (avril à juin)", None, "2026-Q2", "2026"),
+    # Wider than what is expected, several periods, or no certain period.
+    ("Exercice 2026", None, None, "2026"),
+    ("mars-avril 2026", None, None, "2026"),
+    ("28 mars au 27 avril 2026", None, None, "2026"),
+    ("décembre 2025, janvier 2026", None, None, None),
+    ("2025-2026", None, None, None),
+    ("avril", None, None, None),
+    ("avril 26", None, None, None),
+    ("avrl 2026", None, None, "2026"),
+    ("31/04/2026", None, None, None),
+    ("2026-13", None, None, None),
+    ("12-2026-001", None, None, "2026"),
+    ("Facture 12345678", None, None, None),
+    ("", None, None, None),
+    ("avril 2026" + " x" * 300, None, None, None),
+])
+def test_periods_written_by_a_person(
+    text: str, month: str | None, quarter: str | None, year: str | None
+) -> None:
+    assert [read_period(text, item) for item in Frequency] == [month, quarter, year]
+
+
+def test_day_and_month_are_not_guessed() -> None:
+    assert read_period("05/04/2026", Frequency.MONTHLY) is None
+    assert read_period("05/04/2026", Frequency.QUARTERLY) == "2026-Q2"
+    assert read_period("05/04/2026", Frequency.MONTHLY, day_first=True) == "2026-04"
+    assert read_period("05/04/2026", Frequency.MONTHLY, day_first=False) == "2026-05"
+    assert read_period("15/04/2026", Frequency.MONTHLY) == "2026-04"
+
+
+@respx.mock
+def test_period_written_in_a_text_field(client: TestClient, today: list[date]) -> None:
+    library = Library(
+        document(1, {1: "Septembre 2026"}, title="Vacations", created="2026-10-04"),
+        document(2, {1: "oct. 2026"}, title="Vacations"),
+    )
+    wanted = {"period_field": custom(1), "start": "2026-08-01", "end": "2026-10-31",
+              "grace_days": 0}
+    _, page = check(client, **wanted)
+    assert states(page["rows"][0]) == {
+        "2026-08": "missing", "2026-09": "covered", "2026-10": "covered"}
+
+    # An unreadable value may be the missing one, and is shown as it was written.
+    library.documents[3] = document(3, {1: "Aoüt 26"}, title="Vacations")
+    expectation, page = check(client, **wanted)
+    assert states(page["rows"][0])["2026-08"] == "undetermined"
+    listed = got(client, f"/expectations/{expectation}/documents", period="?", group=0)
+    assert [item["period_value"] for item in listed["items"]] == ["Aoüt 26"]
+
+    response = client.post("/api/v1/expectations", json={
+        "name": "Montant", "definition": definition(period_field=custom(2))})
+    assert response.status_code == 422
+
+
+@respx.mock
+def test_period_in_a_title_or_a_choice(client: TestClient, today: list[date]) -> None:
+    Library(document(1, {5: "joint"}, title="Relevé 10/2026"))
+    _, page = check(client, period_field=core("title"), start="2026-10-01", end="2026-10-01")
+    assert states(page["rows"][0]) == {"2026-10": "covered"}
+    # The name of the option is read, and "Compte joint" is not a period.
+    expectation, page = check(client, period_field=custom(5))
+    assert page["undated"] == 1
+    listed = got(client, f"/expectations/{expectation}/documents", period="?", group=0)
+    assert listed["items"][0]["period_value"] == "Compte joint"
+
+
+@respx.mock
+def test_fields_that_give_a_period(client: TestClient, today: list[date]) -> None:
+    def recent(request: httpx.Request) -> httpx.Response:
+        assert request.url.params["ordering"] == "-added"
+        found = [
+            document(1, {1: "Avril 2026", 3: "2026-05-02", 5: "joint"}),
+            document(2, {1: "Mai 2026"}, title="Mai 2026"), document(3, {1: "à voir"}),
+        ]
+        return httpx.Response(200, json={
+            "count": 3, "previous": None, "next": None, "results": found})
+
+    Library()
+    respx.get(BASE).mock(side_effect=recent)
+    response = client.post("/api/v1/expectations/period-fields", json={
+        "frequency": "monthly", "applies_when": {"ordering": "title"}})
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["sampled"] == 3
+    fields = [(item["field"].get("name") or item["field"]["field_id"], item["read"], item["unread"])
+              for item in body["fields"]]
+    assert fields == [("created", 3, 0), (1, 2, 1), ("title", 1, 2), (3, 1, 0)]
+    assert body["fields"][1]["examples"] == [
+        {"title": "Document 3", "value": "à voir", "period": None},
+        {"title": "Document 1", "value": "Avril 2026", "period": "2026-04"},
+    ]

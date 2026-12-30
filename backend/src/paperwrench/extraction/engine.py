@@ -40,7 +40,7 @@ _THOUSANDS: dict[ThousandsSeparator, str] = {
 }
 _DECIMAL = {"comma": ",", "dot": "."}
 _DATE_SEPARATOR = re.compile(r"\s*[/.\-]\s*|\s+")
-_MONTHS: dict[MonthNames, tuple[tuple[str, ...], ...]] = {
+MONTH_SPELLINGS: dict[MonthNames, tuple[tuple[str, ...], ...]] = {
     "fr": (
         ("janvier", "janv"), ("février", "fevrier", "févr", "fevr"), ("mars",),
         ("avril", "avr"), ("mai",), ("juin",), ("juillet", "juil"), ("août", "aout"),
@@ -117,7 +117,7 @@ def _month(raw: str, names: MonthNames | None) -> int:
     if re.fullmatch(r"[0-9]{1,2}", raw):
         return int(raw)
     if names is not None:
-        for number, spellings in enumerate(_MONTHS[names], start=1):
+        for number, spellings in enumerate(MONTH_SPELLINGS[names], start=1):
             if raw.casefold() in spellings:
                 return number
     raise ValueError("unknown month")

@@ -13,7 +13,7 @@
   },
   "start": "Since",
   "end": "Until (optional)",
-  "periodField": "Which date gives the period?",
+  "periodField": "What tells the period?",
   "grace": "Wait a little longer, in days",
   "graceHelp": "A document is called missing this many days after the end of its period ({timezone} time zone).",
   "groupBy": "One document for each",
@@ -43,8 +43,8 @@
     "one": "{count} document",
     "other": "{count} documents"
   },
-  "undetermined": "“To check”: a document without a readable date may be the missing one.",
-  "undated": "Documents without a readable date: {count}",
+  "undetermined": "“To check”: a document whose period is not understood may be the missing one.",
+  "undated": "Documents whose period is not understood: {count}",
   "ungrouped": "Documents that fit in no row: {count}",
   "outOfRange": "Documents outside the expected dates: {count}",
   "otherGroups": "Also found, but not expected",
@@ -52,7 +52,7 @@
   "noDocuments": "No document.",
   "more": "First {shown} documents of {total}.",
   "close": "Close",
-  "dateValue": "Date read: {value}",
+  "dateValue": "Period given: {value}",
   "noDate": "none",
   "due": "Expected by {date}",
   "excuse": "There was none",
@@ -60,7 +60,7 @@
   "cancelExcuse": "There should be one after all",
   "reasonShown": "Reason: {reason}",
   "quarter": "Q{quarter} {year}",
-  "undatedColumn": "Without a readable date",
+  "undatedColumn": "Period not understood",
   "newFirst": "Choose a document to expect",
   "createTitle": "Which document do you expect?",
   "change": "Change",
@@ -78,5 +78,21 @@
     "one": "{shown} missing document.",
     "other": "{shown} missing documents."
   },
-  "allThere": "Nothing is missing."
+  "allThere": "Nothing is missing.",
+  "understood": "{value} → {period}",
+  "quoted": "“{value}”",
+  "readFor": "Understood for {read} of the latest {total} documents",
+  "neverRead": "{field}: no period understood in the latest documents. Write for example “April 2026”, “04/2026” or “Q2 2026”.",
+  "notUnderstood": "Not understood: {values}. These documents will be “To check”.",
+  "otherPeriodField": "Another information for the period",
+  "verdictToCheck": {
+    "_type": "plural",
+    "one": "{shown} period to check.",
+    "other": "{shown} periods to check."
+  },
+  "nothingWritten": {
+    "_type": "plural",
+    "one": "{shown} recent document says nothing here. It will be “To check”.",
+    "other": "{shown} recent documents say nothing here. They will be “To check”."
+  }
 }

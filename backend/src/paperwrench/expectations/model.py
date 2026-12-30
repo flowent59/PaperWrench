@@ -45,7 +45,10 @@ class ExpectationDefinition(BaseModel):
     #: Any day of the first and last expected periods. Both are included.
     start: date
     end: date | None = None
+    #: A date, or a text, title or select option such as "Avril 2026".
     period_field: FieldRef
+    #: How to read "05/04/2026" in a text. Unknown leaves the document to check.
+    day_first: bool | None = None
     #: Days after the end of a period before its document counts as missing.
     grace_days: int = Field(default=0, ge=0, le=366)
     #: Whose calendar day decides that a deadline has passed.
@@ -147,13 +150,45 @@ class CoverageDocument(BaseModel):
     document_id: int
     available: bool
     title: str | None = None
-    #: Observed value of the period field.
+    #: Observed value of the period field, with the name of a select option.
     period_value: Any = None
 
 
 class CoverageDocuments(BaseModel):
     items: list[CoverageDocument]
     total: int
+
+
+class PeriodFieldsInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    applies_when: DatasetQuery = Field(default_factory=DatasetQuery)
+    frequency: Frequency
+    day_first: bool | None = None
+
+
+class PeriodReading(BaseModel):
+    title: str
+    #: What the document holds, shortened.
+    value: str
+    #: ``None`` when it could not be read.
+    period: str | None
+
+
+class PeriodField(BaseModel):
+    """How well one field gives the period of the sampled documents."""
+
+    field: FieldRef
+    #: Sampled documents whose period was read, then those with another value.
+    read: int
+    unread: int
+    #: A few distinct values that could not be read, then one that was.
+    examples: list[PeriodReading]
+
+
+class PeriodFields(BaseModel):
+    sampled: int
+    fields: list[PeriodField]
 
 
 class ExceptionInput(BaseModel):
