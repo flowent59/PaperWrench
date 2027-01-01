@@ -11,6 +11,7 @@ from fastapi import Depends
 from fastapi import Request
 
 from paperwrench.analytics import DashboardCache
+from paperwrench.analytics import DocumentCache
 from paperwrench.auth.service import SESSION_COOKIE
 from paperwrench.auth.service import AuthSession
 from paperwrench.paperless import MetadataRegistry
@@ -56,3 +57,10 @@ async def get_dashboard_cache(
 ) -> DashboardCache:
     """Dashboard snapshot cache isolated to the authenticated session."""
     return record.dashboard_cache
+
+
+async def get_document_cache(
+    record: AuthSession = Depends(get_auth_session),
+) -> DocumentCache:
+    """Documents just read for the figures of the authenticated session."""
+    return record.document_cache

@@ -17,12 +17,16 @@ from sqlalchemy import func
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from paperwrench.db.models import ExpectationException
 from paperwrench.db.models import QualityScanEntry as Row
 from paperwrench.errors import ErrorCode
 from paperwrench.errors import PaperWrenchError
+from paperwrench.expectations.engine import Evidence
+from paperwrench.expectations.engine import cell_state
 from paperwrench.expectations.engine import period_key
 from paperwrench.expectations.engine import periods
 from paperwrench.expectations.model import MAX_PERIODS
+from paperwrench.expectations.model import CoverageCell
 from paperwrench.expectations.model import ExpectationDefinition
 from paperwrench.expectations.model import Frequency
 from paperwrench.expectations.model import GroupValue
@@ -262,3 +266,62 @@ def other_groups(session: Session, scan_id: str, limit: int = 50) -> list[tuple[
         .limit(limit)
     )
     return [(json.loads(payload or "null"), count) for payload, count in rows]
+
+
+def coverage_grid(
+    definition: ExpectationDefinition, counts: dict[str, dict[str, int]], today: date,
+    excused: dict[tuple[str, str], str],
+) -> list[list[CoverageCell]]:
+    """One row of cells per expected group, with today's deadlines and exceptions."""
+    expected = expected_periods(definition, today)
+    unplaced = counts.get(UNGROUPED, {})
+    rows: list[list[CoverageCell]] = []
+    for index, value in enumerate(groups_of(definition)):
+        dated = counts.get(group_bucket(index), {})
+        # A document without a readable period or group may be the absent one.
+        always_uncertain = bool(dated.get(UNDATED) or unplaced.get(UNDATED))
+        identity = group_key(value)
+        cells: list[CoverageCell] = []
+        for period in expected:
+            evidence = Evidence(
+                count=dated.get(period.key, 0),
+                excused=(identity, period.key) in excused,
+                uncertain=always_uncertain or period.key in unplaced,
+            )
+            cells.append(CoverageCell(
+                period=period.key, state=cell_state(period, evidence, today),
+                count=evidence.count, reason=excused.get((identity, period.key)),
+            ))
+        rows.append(cells)
+    return rows
+
+
+def excused_periods(session: Session, expectation_id: int) -> dict[tuple[str, str], str]:
+    return {
+        (item.group_key, item.period): item.reason
+        for item in session.scalars(select(ExpectationException).where(
+            ExpectationException.expectation_id == expectation_id
+        ))
+    }
+
+
+async def group_labels(
+    definition: ExpectationDefinition, registry: MetadataRegistry
+) -> dict[Any, str]:
+    """Current names of group values. An object this user cannot see has none."""
+    field = definition.group_by
+    if isinstance(field, CoreFieldRef):
+        listings: dict[str, Any] = {
+            "correspondent": registry.all_correspondents,
+            "document_type": registry.all_document_types,
+            "storage_path": registry.all_storage_paths,
+        }
+        if field.name.value in listings:
+            return {item.id: item.name for item in await listings[field.name.value]()}
+    if isinstance(field, CustomFieldRef):
+        for item in await registry.all_custom_fields():
+            if item.id == field.field_id:
+                return {
+                    option["id"]: str(option.get("label")) for option in item.select_options
+                }
+    return {}

@@ -100,6 +100,8 @@ The menu follows what people come to do: find documents, keep them in collection
 edit them, check them, automate, and look back at the history. Documents are chosen
 the same way everywhere, by typing or with buttons, see
 [Choosing documents](docs/filter-workflows.md).
+**Analyses** keeps charts and dashboards of any amount over time, points out unusual
+amounts, and prepares a yearly statement with its documents, see [Analyses](docs/analytics.md).
 **Edit** starts from an action, shows before and after on real documents, then checks
 every document without writing to Paperless. **Yes, change them** atomically creates a
 durable Job from the reviewed targets. History shows progress, conflicts, errors,

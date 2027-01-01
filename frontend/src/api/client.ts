@@ -54,8 +54,18 @@ import type {
   RuleCreatedPreview,
   DashboardRange,
   DashboardSnapshot,
-  CustomFieldReport,
-  CustomFieldReportRequest,
+  DatasetQuery,
+  SourceFields,
+  ChartDefinition,
+  ChartResult,
+  ChartSelection,
+  CountedDocument,
+  SavedAnalysis,
+  SavedAnalysisInput,
+  StatementDefinition,
+  StatementResult,
+  WatchResult,
+  WatchSettings,
   CorrectionPlan,
   CsvDateFormat,
   CsvExportRequest,
@@ -265,11 +275,34 @@ export const notificationsApi = {
 export const analyticsApi = {
   dashboard: (range: DashboardRange) =>
     apiFetch<DashboardSnapshot>(`/analytics/dashboard?range=${range}`),
-  report: (request: CustomFieldReportRequest) => apiFetch<CustomFieldReport>('/analytics/reports', {
-    method: 'POST', body: JSON.stringify(request),
+  fields: (applies_when: DatasetQuery) => apiFetch<SourceFields>('/analytics/fields', {
+    method: 'POST', body: JSON.stringify({ applies_when }),
   }),
-  exportReport: (request: CustomFieldReportRequest) => apiDownload('/analytics/reports/export', {
-    method: 'POST', body: JSON.stringify(request),
+  /** `fresh` reads the documents again instead of using those of the last minute. */
+  compute: (definition: ChartDefinition, fresh = false) =>
+    apiFetch<ChartResult>(`/analytics/charts/compute${fresh ? '?fresh=true' : ''}`, {
+      method: 'POST', body: JSON.stringify(definition),
+    }),
+  documents: (definition: ChartDefinition, selection: ChartSelection) =>
+    apiFetch<CountedDocument[]>('/analytics/charts/documents', {
+      method: 'POST', body: JSON.stringify({ definition, ...selection }),
+    }),
+  saved: () => apiFetch<SavedAnalysis[]>('/analytics/saved'),
+  create: <T extends SavedAnalysisInput>(data: T) =>
+    apiFetch<T & { id: number }>('/analytics/saved', { method: 'POST', body: JSON.stringify(data) }),
+  update: <T extends SavedAnalysisInput>(id: number, data: T) =>
+    apiFetch<T & { id: number }>(`/analytics/saved/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  remove: (id: number) => apiFetch<void>(`/analytics/saved/${id}`, { method: 'DELETE' }),
+  statement: (definition: StatementDefinition, year: number, fresh = false) =>
+    apiFetch<StatementResult>(`/analytics/statements/compute${fresh ? '?fresh=true' : ''}`, {
+      method: 'POST', body: JSON.stringify({ definition, year }),
+    }),
+  watch: (fresh = false) => apiFetch<WatchResult>(`/analytics/watch${fresh ? '?fresh=true' : ''}`),
+  watchSettings: (settings: WatchSettings) => apiFetch<void>('/analytics/watch/settings', {
+    method: 'PUT', body: JSON.stringify(settings),
+  }),
+  dismiss: (id: string, dismissed: boolean) => apiFetch<void>(`/analytics/watch/dismissed/${id}`, {
+    method: dismissed ? 'PUT' : 'DELETE',
   }),
 }
 

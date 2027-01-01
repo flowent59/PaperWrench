@@ -1,5 +1,5 @@
 import {
-  FileText, FolderTree, History, Home, PencilLine, Repeat, Settings, ShieldCheck, type LucideIcon,
+  ChartLine, FileText, FolderTree, History, Home, PencilLine, Repeat, Settings, ShieldCheck, type LucideIcon,
 } from 'lucide-react'
 
 import { messages } from '@/i18n/messages'
@@ -18,7 +18,7 @@ export interface Section {
 export function getSections(): Section[] {
   const m = messages.nav
   return [
-    { to: '/', label: m.home, icon: Home, inside: ['/analytics'] },
+    { to: '/', label: m.home, icon: Home },
     { to: '/documents', label: m.documents, icon: FileText },
     { to: '/collections', label: m.collections, icon: FolderTree },
     { to: '/modify', label: m.modify, icon: PencilLine,
@@ -29,6 +29,11 @@ export function getSections(): Section[] {
       { to: '/expectations', label: m.tabs.expectations },
       { to: '/cleanup', label: m.tabs.cleanup },
       { to: '/organization', label: m.tabs.organization },
+    ] },
+    { to: '/analytics', label: m.analytics, icon: ChartLine, tabs: [
+      { to: '/analytics', label: m.tabs.charts },
+      { to: '/analytics/watch', label: m.tabs.watch },
+      { to: '/analytics/statements', label: m.tabs.statements },
     ] },
     { to: '/rules', label: m.automate, icon: Repeat },
     { to: '/jobs', label: m.history, icon: History },

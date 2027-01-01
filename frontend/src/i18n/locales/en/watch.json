@@ -1,0 +1,39 @@
+{
+  "title": "To check",
+  "subtitle": "What nobody thinks of looking for. Nothing here means there is a mistake.",
+  "coming": "Dates coming up",
+  "comingHelp": "Dates still ahead in the field you chose: end of a contract, warranty, renewal.",
+  "noComing": "No date coming up.",
+  "chooseDates": "Choose the dates to follow in the settings below.",
+  "unusual": "Unusual amounts",
+  "unusualHelp": "In the last 12 months: more than one and a half times the usual amount and clearly above all the earlier ones, or less than half and clearly below. Each is compared with the 5 to 12 earlier documents of the same correspondent and type. When amounts change every time, as shop receipts do, almost nothing is reported.",
+  "noUnusual": "No unusual amount.",
+  "higher": "Higher than usual: about {usual}.",
+  "lower": "Lower than usual: about {usual}.",
+  "compared": "Compared with",
+  "regular": "Amounts that come back",
+  "regularHelp": "Documents of the same correspondent and type that come back every month, quarter or year. A missing document is shown in “Missing documents”.",
+  "noRegular": "No regular amount found.",
+  "rhythms": {
+    "monthly": "Every month",
+    "quarterly": "Every quarter",
+    "yearly": "Every year"
+  },
+  "regularLine": "{rhythm}. Latest: {value}. Over one year: {total}.",
+  "rose": "Rose from {before} to {after} ({percent}) on {date}.",
+  "fell": "Fell from {before} to {after} ({percent}) on {date}.",
+  "stopped": "Seems to have stopped",
+  "latest": "Latest on {date}",
+  "dismiss": "Set aside",
+  "restore": "Put back",
+  "showDismissed": {
+    "_type": "plural",
+    "one": "Show {shown} set aside",
+    "other": "Show {shown} set aside"
+  },
+  "hideDismissed": "Hide those set aside",
+  "settings": "What to follow",
+  "whichAmounts": "Amounts",
+  "whichDates": "Dates coming up",
+  "noField": "No field of this kind in Paperless."
+}

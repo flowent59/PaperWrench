@@ -1,146 +1,91 @@
-import { AlertTriangle, BarChart3, Download, Play } from 'lucide-react'
-import * as React from 'react'
-import { Link } from 'react-router'
+/** Analyses: the charts and boards a person keeps. Nothing is calculated until one is opened. */
+
+import { ChartColumn, ChartLine, ChartPie, Hash, LayoutDashboard } from 'lucide-react'
+import { Link, useNavigate } from 'react-router'
 
 import { analyticsApi } from '@/api/client'
-import { useCustomFields } from '@/api/queries'
-import type {
-  CustomFieldReport,
-  CustomFieldReportRequest,
-  DashboardRange,
-  DatasetQuery,
-  NumericSemantics,
-  ReportGroupBy,
-} from '@/api/types'
-import { DocumentPicker } from '@/components/document-picker'
-import { useScopeReady } from '@/components/scans/use-scope-ready'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import type { ChartDefinition, ChartDisplay } from '@/api/types'
+import { useFieldOptions } from '@/components/scans/fields'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
-import { formatCurrency, formatNumber, intlLocale } from '@/i18n/format'
+import { formatNumber } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
-import { download } from '@/lib/download'
-import { isEmpty } from '@/pages/explorer/filter-builder/model'
-import { exactQueryHref } from '@/pages/quality/navigation'
 
-const SELECT = 'h-9 rounded-md border border-input bg-background px-2 text-sm focus-ring'
-const REPORTABLE_TYPES = new Set(['integer', 'float', 'monetary', 'date'])
+import { isAdditive, autoName, copyName, fromDefinition, isDrawn, MODELS } from './model'
+import { useSaved } from './use-saved'
 
-function valueLabel(value: { value: string; currency: string | null }): string {
-  return value.currency === null
-    ? new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 6 }).format(Number(value.value))
-    : formatCurrency(value.currency, value.value)
+const ICONS: Record<ChartDisplay, typeof ChartLine> = { line: ChartLine, bars: ChartColumn, number: Hash, share: ChartPie }
+const TILE = 'flex h-full flex-col gap-2 rounded-lg border bg-card p-4 shadow-sm hover:border-primary focus-ring'
+
+function describe(definition: ChartDefinition, options: ReturnType<typeof useFieldOptions>): string {
+  const m = messages.analytics
+  return [autoName(fromDefinition(definition), options),
+    isAdditive(definition.calculation) ? '' : m.calculations[definition.calculation],
+    isDrawn(definition.display) ? '' : m.displays[definition.display]].filter(Boolean).join(' · ')
 }
 
-function groupLabel(group: CustomFieldReport['groups'][number], groupBy: ReportGroupBy): string {
-  if (group.label !== null) {
-    if (groupBy === 'month') {
-      return new Intl.DateTimeFormat(intlLocale(), { month: 'short', year: 'numeric' })
-        .format(new Date(`${group.key}-01T00:00:00Z`))
-    }
-    return group.label
-  }
-  return group.key === 'missing'
-    ? messages.analytics.unassigned
-    : messages.analytics.unknown
+function Models() {
+  const m = messages.analytics
+  return <ul className="grid gap-3 sm:grid-cols-3">{MODELS.map(model => <li key={model}>
+    <Link to={`/analytics/charts/new?model=${model}`} className={TILE}>
+      <strong className="break-words">{m.models[model]}</strong>
+      <span className="text-sm text-muted-foreground">{m.modelHelp[model]}</span></Link></li>)}</ul>
 }
 
 export function AnalyticsPage() {
-  const customFields = useCustomFields()
-  const fields = (customFields.data ?? []).filter((field) => REPORTABLE_TYPES.has(field.data_type))
-  const [fieldId, setFieldId] = React.useState<number | null>(null)
-  const [range, setRange] = React.useState<DashboardRange>('365d')
-  const [groupBy, setGroupBy] = React.useState<ReportGroupBy>('month')
-  const [semantics, setSemantics] = React.useState<NumericSemantics>('sum')
-  const [query, setQuery] = React.useState<DatasetQuery>({})
-  const filters = query.filters ?? null
-  const ready = useScopeReady(query)
-  const [report, setReport] = React.useState<CustomFieldReport | null>(null)
-  const [busy, setBusy] = React.useState(false)
-  const [exporting, setExporting] = React.useState(false)
-  const [error, setError] = React.useState('')
-  const selectedField = fields.find((field) => field.id === fieldId)
-  const request = React.useCallback((): CustomFieldReportRequest | null => fieldId === null ? null : ({
-    field_id: fieldId,
-    range,
-    group_by: groupBy,
-    numeric_semantics: semantics,
-    filters: filters && !isEmpty(filters) ? filters : null,
-  }), [fieldId, range, groupBy, semantics, filters])
+  const m = messages.analytics
+  const navigate = useNavigate()
+  const options = useFieldOptions()
+  const { charts, boards, listing, busy, error, run } = useSaved()
 
-  async function runReport() {
-    const payload = request()
-    if (payload === null) return
-    setBusy(true); setError(''); setReport(null)
-    try { setReport(await analyticsApi.report(payload)) }
-    catch (cause) { setError(errorMessage(cause, messages.analytics.error)) }
-    finally { setBusy(false) }
+  async function newBoard() {
+    const used = boards.map(item => item.name)
+    const name = used.includes(m.newBoardName) ? copyName(m.newBoardName, used) : m.newBoardName
+    const saved = await run(() => analyticsApi.create({ kind: 'board', name, definition: { version: 1, charts: [] } }))
+    if (saved) await navigate(`/analytics/boards/${saved.id}`, { state: { edit: true } })
   }
 
-  async function exportReport() {
-    const payload = request()
-    if (payload === null) return
-    setExporting(true); setError('')
-    try {
-      download(await analyticsApi.exportReport(payload), `paperwrench-${payload.field_id}-${payload.range}.csv`)
-    } catch (cause) { setError(errorMessage(cause, messages.analytics.error)) }
-    finally { setExporting(false) }
-  }
-
-  const maxCount = Math.max(1, ...(report?.groups.map((group) => group.document_count) ?? []))
-  return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold">{messages.analytics.title}</h1>
-        <p className="text-sm text-muted-foreground">{messages.analytics.subtitle}</p>
+  return <div className="mx-auto max-w-6xl space-y-8">
+    <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="space-y-1">
+        <h1 className="text-2xl font-semibold">{m.title}</h1>
+        <p className="text-sm text-muted-foreground">{m.subtitle}</p>
       </div>
-
-      <Card>
-        <CardContent className="space-y-4 p-4">
-          <div className="grid gap-3 md:grid-cols-4">
-            <label className="text-sm"><span className="mb-1 block text-muted-foreground">{messages.analytics.field}</span>
-              <select className={`${SELECT} w-full`} value={fieldId ?? ''} onChange={(event) => { setFieldId(event.target.value ? Number(event.target.value) : null); setReport(null) }}>
-                <option value="">{messages.analytics.chooseField}</option>
-                {fields.map((field) => <option key={field.id} value={field.id}>{field.name}</option>)}
-              </select>
-            </label>
-            <label className="text-sm"><span className="mb-1 block text-muted-foreground">{messages.analytics.period}</span>
-              <select className={`${SELECT} w-full`} value={range} onChange={(event) => { setRange(event.target.value as DashboardRange); setReport(null) }}>
-                <option value="30d">{messages.analytics.range30d}</option><option value="90d">{messages.analytics.range90d}</option><option value="365d">{messages.analytics.range365d}</option>
-              </select>
-            </label>
-            <label className="text-sm"><span className="mb-1 block text-muted-foreground">{messages.analytics.groupBy}</span>
-              <select className={`${SELECT} w-full`} value={groupBy} onChange={(event) => { setGroupBy(event.target.value as ReportGroupBy); setReport(null) }}>
-                <option value="month">{messages.analytics.month}</option><option value="year">{messages.analytics.year}</option><option value="document_type">{messages.analytics.documentType}</option><option value="correspondent">{messages.analytics.correspondent}</option>
-              </select>
-            </label>
-            {selectedField !== undefined && selectedField.data_type !== 'date' && <label className="text-sm"><span className="mb-1 block text-muted-foreground">{messages.analytics.semantics}</span>
-              <select className={`${SELECT} w-full`} value={semantics} onChange={(event) => { setSemantics(event.target.value as NumericSemantics); setReport(null) }}>
-                <option value="sum">{messages.analytics.sum}</option><option value="snapshot">{messages.analytics.snapshot}</option>
-              </select>
-            </label>}
-          </div>
-          {selectedField !== undefined && selectedField.data_type !== 'date' && <p className="text-xs text-muted-foreground">{semantics === 'sum' ? messages.analytics.sumHelp : messages.analytics.snapshotHelp}</p>}
-          {!customFields.isPending && fields.length === 0 && <p className="text-sm text-muted-foreground">{messages.analytics.unsupported}</p>}
-          <DocumentPicker title={messages.analytics.filters} query={query} allowSearch={false}
-            onChange={(value) => { setQuery(value); setReport(null) }} />
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" disabled={fieldId === null || !ready || busy} onClick={runReport}><Play className="h-3.5 w-3.5" aria-hidden="true" />{busy ? messages.analytics.running : messages.analytics.run}</Button>
-            <Button variant="outline" size="sm" disabled={report === null || exporting} onClick={exportReport}><Download className="h-3.5 w-3.5" aria-hidden="true" />{messages.analytics.export}</Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {error && <Card className="border-destructive/40"><CardContent className="flex gap-2 p-4 text-sm text-destructive"><AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />{error}</CardContent></Card>}
-      {report !== null && <>
-        {!report.additive && <Card className="border-warning/40 bg-warning/5"><CardContent className="flex gap-2 p-4 text-sm"><AlertTriangle className="h-4 w-4 shrink-0 text-warning" aria-hidden="true" />{messages.analytics.nonAdditive}</CardContent></Card>}
-        <div className="grid gap-4 sm:grid-cols-2"><Card><CardHeader><CardTitle>{messages.analytics.matched}</CardTitle></CardHeader><CardContent className="text-3xl font-semibold tabular">{formatNumber(report.matched_documents)}</CardContent></Card><Card><CardHeader><CardTitle>{messages.analytics.valued}</CardTitle></CardHeader><CardContent className="text-3xl font-semibold tabular">{formatNumber(report.valued_documents)}</CardContent></Card></div>
-        <Card><CardHeader><div className="flex items-center gap-2"><BarChart3 className="h-4 w-4 text-primary" aria-hidden="true" /><CardTitle>{messages.analytics.results}</CardTitle></div><CardDescription>{report.field_name}</CardDescription></CardHeader><CardContent className="space-y-4">
-          {report.groups.length === 0 ? <p className="text-sm text-muted-foreground">{messages.analytics.empty}</p> : report.groups.map((group) => <Link key={group.key} to={exactQueryHref(group.query)} className="focus-ring block rounded-sm"><div className="mb-1 flex flex-wrap justify-between gap-3 text-sm"><span>{groupLabel(group, report.group_by)}</span><span className="tabular">{group.values.length > 0 ? group.values.map(valueLabel).join(' · ') : `${formatNumber(group.document_count)} ${messages.analytics.documents}`}</span></div><div className="h-2 rounded bg-muted"><div className="h-full rounded bg-primary/70" style={{ width: `${group.document_count / maxCount * 100}%` }} /></div></Link>)}
-        </CardContent></Card>
-        <Card><CardHeader><CardTitle>{messages.analytics.missingTitle}</CardTitle></CardHeader><CardContent className="grid gap-3 sm:grid-cols-3">{report.missing.map((bucket) => { const label = messages.analytics[bucket.kind]; const content = <div className="rounded-md border p-3"><div className="text-sm text-muted-foreground">{label}</div><div className="text-xl font-semibold tabular">{formatNumber(bucket.count)}</div></div>; return bucket.query === null ? <div key={bucket.kind}>{content}</div> : <Link key={bucket.kind} to={exactQueryHref(bucket.query)} className="focus-ring rounded-md">{content}</Link> })}</CardContent></Card>
-        <p className="text-xs text-muted-foreground">{messages.analytics.readOnly}</p>
-      </>}
+      {charts.length > 0 && <Link className={buttonVariants()} to="/analytics/charts/new">{m.newChart}</Link>}
     </div>
-  )
+    {listing.isPending && <p role="status">{messages.scans.loading}</p>}
+    {listing.isError && <p role="alert">{errorMessage(listing.error)}</p>}
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {listing.data && charts.length > 0 && <>
+      <section aria-label={m.charts} className="space-y-3">
+        <h2 className="text-lg font-semibold">{m.charts}</h2>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{charts.map(item => {
+          const Icon = ICONS[item.definition.display]
+          return <li key={item.id}><Link to={`/analytics/charts/${item.id}`} aria-label={item.name} className={TILE}>
+            <span className="flex items-start gap-2"><Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+              <strong className="min-w-0 break-words">{item.name}</strong></span>
+            {options.fields.length > 0 && <span className="break-words text-sm text-muted-foreground">{describe(item.definition, options)}</span>}
+          </Link></li>
+        })}</ul>
+      </section>
+      <section aria-label={m.boards} className="space-y-3">
+        <h2 className="text-lg font-semibold">{m.boards}</h2>
+        <p className="text-sm text-muted-foreground">{m.boardsHelp}</p>
+        {boards.length > 0 && <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{boards.map(item => <li key={item.id}>
+          <Link to={`/analytics/boards/${item.id}`} aria-label={item.name} className={TILE}>
+            <span className="flex items-start gap-2"><LayoutDashboard className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+              <strong className="min-w-0 break-words">{item.name}</strong></span>
+            <span className="text-sm text-muted-foreground">
+              {m.chartCount(item.definition.charts.length, formatNumber(item.definition.charts.length))}</span>
+          </Link></li>)}</ul>}
+        <Button variant="outline" disabled={busy} onClick={() => void newBoard()}>{m.newBoard}</Button>
+      </section>
+    </>}
+    {listing.data && <section aria-label={m.startFrom} className="space-y-3">
+      <h2 className="text-lg font-semibold">{charts.length === 0 ? m.first : m.startFrom}</h2>
+      <Models />
+      {charts.length === 0 && <p><Link className="text-sm text-primary underline focus-ring" to="/analytics/charts/new">{m.fromScratch}</Link></p>}
+    </section>}
+    <p className="text-xs text-muted-foreground">{m.onlyQuestions}</p>
+  </div>
 }

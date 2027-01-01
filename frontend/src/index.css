@@ -40,39 +40,61 @@
     --ring: 221 83% 45%;
 
     --radius: 0.5rem;
+
+    /* Charts: fixed order, checked for colour-blind readers on this background. */
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --series-3: #00b894;
+    --series-4: #f2a600;
+    --series-5: #ee7fac;
+    --series-6: #008a17;
+    --series-7: #6a4ce2;
+    --series-8: #ec4647;
   }
 
-  .dark {
-    --background: 222 47% 8%;
-    --foreground: 210 40% 96%;
+  /* Printed pages stay dark on white, whatever the screen shows. */
+  @media not print {
+    .dark {
+      --background: 222 47% 8%;
+      --foreground: 210 40% 96%;
 
-    --card: 222 40% 11%;
-    --card-foreground: 210 40% 96%;
+      --card: 222 40% 11%;
+      --card-foreground: 210 40% 96%;
 
-    --primary: 217 91% 60%;
-    --primary-foreground: 222 47% 8%;
+      --primary: 217 91% 65%;
+      --primary-foreground: 222 47% 8%;
 
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 40% 96%;
+      --secondary: 217 33% 17%;
+      --secondary-foreground: 210 40% 96%;
 
-    --muted: 217 33% 15%;
-    --muted-foreground: 215 20% 65%;
+      --muted: 217 33% 15%;
+      --muted-foreground: 215 20% 65%;
 
-    --accent: 217 33% 19%;
-    --accent-foreground: 210 40% 96%;
+      --accent: 217 33% 19%;
+      --accent-foreground: 210 40% 96%;
 
-    --destructive: 0 63% 50%;
-    --destructive-foreground: 210 40% 98%;
+      --destructive: 0 63% 50%;
+      --destructive-foreground: 210 40% 98%;
 
-    --success: 142 60% 45%;
-    --success-foreground: 222 47% 8%;
+      --success: 142 60% 45%;
+      --success-foreground: 222 47% 8%;
 
-    --warning: 38 92% 55%;
-    --warning-foreground: 222 47% 8%;
+      --warning: 38 92% 55%;
+      --warning-foreground: 222 47% 8%;
 
-    --border: 217 33% 20%;
-    --input: 217 33% 20%;
-    --ring: 217 91% 60%;
+      --border: 217 33% 20%;
+      --input: 217 33% 20%;
+      --ring: 217 91% 60%;
+
+      --series-1: #338ced;
+      --series-2: #e76624;
+      --series-3: #00a888;
+      --series-4: #d28e05;
+      --series-5: #e24d8b;
+      --series-6: #0aac23;
+      --series-7: #9887ef;
+      --series-8: #eb6263;
+    }
   }
 
   * {

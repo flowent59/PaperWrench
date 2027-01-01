@@ -329,50 +329,167 @@ export interface DashboardSnapshot {
   custom_fields: CustomFieldCoverage[]
 }
 
-export type ReportGroupBy = 'month' | 'year' | 'document_type' | 'correspondent'
-export type NumericSemantics = 'sum' | 'snapshot'
+export type Calculation = 'sum' | 'average' | 'minimum' | 'maximum' | 'last' | 'count'
+export type ChartDisplay = 'line' | 'bars' | 'number' | 'share'
+export type ChartSplit = 'correspondent' | 'document_type'
+export type ChartRangeKind = 'last_12_months' | 'this_year' | 'year' | 'between' | 'all'
 
-export interface CustomFieldReportRequest {
-  field_id: number
-  range: DashboardRange
-  group_by: ReportGroupBy
-  numeric_semantics: NumericSemantics
-  filters?: FilterSet | null
+export interface ChartRange {
+  kind: ChartRangeKind
+  year?: number | null
+  start?: string | null
+  end?: string | null
 }
 
-export interface ReportValue {
-  value: string
-  currency: string | null
+export interface ChartSource {
+  applies_when: DatasetQuery
+  field: CustomFieldRef | null
+  divided_by: CustomFieldRef | null
+  period_field: FieldRef
 }
 
-export interface ReportGroup {
+export interface ChartTarget { value: string; currency: string | null }
+
+/** What a chart asks. Figures are worked out again each time it is opened. */
+export interface ChartDefinition {
+  version: 1
+  sources: ChartSource[]
+  calculation: Calculation
+  display: ChartDisplay
+  group_by: Frequency
+  range: ChartRange
+  split_by: ChartSplit | null
+  compare_years: boolean
+  cumulative: boolean
+  target: ChartTarget | null
+  day_first: boolean | null
+}
+
+export interface ChartUnit { kind: 'money' | 'number' | 'ratio' | 'documents'; currency: string | null }
+export interface ChartChange { value: string; percent: number | null }
+/** `value` is null when nothing was counted, which is not zero. */
+export interface ChartPoint { period: string; value: string | null; count: number; change: ChartChange | null }
+export type ExcludedReason = 'no_period' | 'out_of_range' | 'no_value' | 'invalid_value' | 'no_divisor'
+
+export interface ChartSeries {
   key: string
+  source: number
   label: string | null
-  document_count: number
-  values: ReportValue[]
-  query: DatasetQuery
-}
-
-export interface MissingValueBucket {
-  kind: 'absent' | 'null' | 'invalid'
+  others: boolean
+  unit: ChartUnit
+  points: ChartPoint[]
+  total: string
   count: number
-  query: DatasetQuery | null
+  share: number | null
+  previous: string | null
+  change: ChartChange | null
 }
 
-export interface CustomFieldReport {
-  field_id: number
+export interface ChartSlot { key: string; start: string; end: string; current: boolean }
+
+export interface ChartResult {
+  start: string | null
+  end: string | null
+  previous_start: string | null
+  previous_end: string | null
+  slots: ChartSlot[]
+  series: ChartSeries[]
+  gaps: { unit: ChartUnit; values: { value: string | null; only: number | null }[] }[]
+  matched: number
+  counted: number
+  excluded: Record<ExcludedReason, number>
+}
+
+/** One figure of a chart, or one reason for leaving documents aside. */
+export interface ChartSelection { series?: string; period?: string; excluded?: ExcludedReason }
+
+export interface CountedDocument {
+  document_id: number
+  title: string
+  correspondent: string | null
+  dated: string | null
+  series: string | null
+  period: string | null
+  value: string | null
+  unit: ChartUnit | null
+}
+
+export interface SourceFields {
+  documents: number
+  fields: { field: CustomFieldRef; data_type: string; filled: number }[]
+}
+
+export interface StatementLine { name: string; source: ChartSource; calculation: Calculation }
+export interface StatementDefinition { version: 1; lines: StatementLine[]; day_first: boolean | null }
+
+export interface StatementRow {
+  name: string
+  totals: ChartSeries[]
+  documents: CountedDocument[]
+  to_check: Partial<Record<ExcludedReason, CountedDocument[]>>
+  missing: { expectation: string; group: string | null; periods: string[] }[]
+  incomplete: boolean
+}
+
+export interface StatementResult {
+  year: number
+  under_way: boolean
+  previous_start: string
+  previous_end: string
+  rows: StatementRow[]
+}
+
+export type SavedAnalysisInput =
+  | { kind: 'chart'; name: string; definition: ChartDefinition }
+  | { kind: 'board'; name: string; definition: { version: 1; charts: number[] } }
+  | { kind: 'statement'; name: string; definition: StatementDefinition }
+export type SavedAnalysis = SavedAnalysisInput & { id: number }
+export type SavedChart = Extract<SavedAnalysis, { kind: 'chart' }>
+export type SavedBoard = Extract<SavedAnalysis, { kind: 'board' }>
+export type SavedStatement = Extract<SavedAnalysis, { kind: 'statement' }>
+
+interface WatchSignal {
+  id: string
+  dismissed: boolean
   field_name: string
-  data_type: string
-  range: DashboardRange
-  start: string
-  end: string
-  group_by: ReportGroupBy
-  aggregation: 'sum' | 'latest_snapshot' | 'count'
-  additive: boolean
-  matched_documents: number
-  valued_documents: number
-  groups: ReportGroup[]
-  missing: MissingValueBucket[]
+  correspondent: string | null
+  document_type: string | null
+}
+
+export interface WatchEvidence { document_id: number; day: string; value: string }
+
+export interface UnusualAmount extends WatchSignal {
+  document_id: number
+  title: string
+  day: string
+  value: string
+  unit: ChartUnit
+  usual: string
+  compared: WatchEvidence[]
+}
+
+export interface RegularAmount extends WatchSignal {
+  rhythm: Frequency
+  unit: ChartUnit
+  latest: WatchEvidence
+  yearly_total: string
+  change: { before: string; after: string; percent: number; document_id: number; day: string } | null
+  stopped: boolean
+  document_ids: number[]
+}
+
+export interface ComingDate extends WatchSignal { document_id: number; title: string; day: string }
+
+export interface WatchSettings { amount_fields: number[]; date_fields: number[] }
+
+export interface WatchResult {
+  settings: WatchSettings
+  amount_choices: { field_id: number; name: string }[]
+  date_choices: { field_id: number; name: string }[]
+  today: string
+  unusual: UnusualAmount[]
+  regular: RegularAmount[]
+  coming: ComingDate[]
 }
 
 export type SchemaRule =
