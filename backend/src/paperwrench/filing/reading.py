@@ -9,9 +9,11 @@ from dataclasses import dataclass
 from dataclasses import field
 from typing import Any
 
+from paperwrench.cleanup.names import words
 from paperwrench.filing.model import FieldHint
 from paperwrench.filing.model import Hint
 from paperwrench.filing.model import Proposal
+from paperwrench.organization.model import Reading
 from paperwrench.paperless.models import CustomField
 from paperwrench.suggestions import answer
 
@@ -50,14 +52,6 @@ class Asked:
     @property
     def nothing(self) -> bool:
         return not (self.types or self.tags or self.fields)
-
-    def second(self) -> Asked | None:
-        """The same names the other way round, without the fields: what a passage states is
-        checked in the text, but a name is a judgement."""
-        if not (self.types or self.tags):
-            return None
-        return Asked(types=dict(reversed(self.types.items())),
-                     tags=dict(reversed(self.tags.items())))
 
 
 def _among(names: Sequence[str]) -> dict[str, Any]:
@@ -136,13 +130,39 @@ def read(content: str, asked: Asked, text: str) -> Proposal | None:
     )
 
 
-def agreed(first: Proposal, second: Proposal) -> Proposal:
-    """Keep a name only when both answers give it: a model that guesses follows the order."""
-    def same(one: Hint | None, other: Hint | None) -> Hint | None:
-        return one if one and other and one.id == other.id else None
+#: Words that say nothing in a name, in the two languages of the interface.
+_SMALL_WORDS = {"de", "du", "des", "la", "le", "les", "et", "of", "the", "and", "d", "l"}
 
-    again = {item.id for item in second.tags}
+
+def _words(name: str | None) -> set[str]:
+    return {word.rstrip("s") or word for word in words(name or "")} - _SMALL_WORDS
+
+
+def checked(first: Proposal, asked: Asked, label: Reading | None, text: str) -> Proposal:
+    """Compare each name with what the model calls the document when it is free to choose.
+
+    Given a list, a small model takes a wrong name rather than none. A name is kept when the
+    document states it, or when the free answer shares a word with it. A free answer that is a
+    known name wins.
+    """
+    written = _words(text)
+
+    def check(hint: Hint | None, names: dict[int, str], free: str | None) -> Hint | None:
+        said = _words(free)
+        same = [item for item, name in names.items() if said and _words(name) == said]
+        if len(same) == 1:
+            return hint if hint and hint.id == same[0] else Hint(id=same[0], evidence="")
+        if hint is None:
+            return None
+        name = _words(names[hint.id])
+        return hint if name <= written or name & said else None
+
+    tag = check(
+        first.tags[0] if first.tags else None, asked.tags, label.subject if label else None
+    )
     return first.model_copy(update={
-        "document_type": same(first.document_type, second.document_type),
-        "tags": [item for item in first.tags if item.id in again],
+        "document_type": check(
+            first.document_type, asked.types, label.kind if label else None
+        ),
+        "tags": [tag] if tag else [],
     })

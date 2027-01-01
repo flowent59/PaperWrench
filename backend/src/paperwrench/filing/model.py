@@ -4,12 +4,18 @@ from __future__ import annotations
 
 from enum import StrEnum
 from typing import Annotated
+from typing import Literal
 
 from pydantic import BaseModel
 from pydantic import ConfigDict
 from pydantic import Field
 from pydantic import model_validator
 
+from paperwrench.organization.model import MAX_ITEMS
+from paperwrench.organization.model import ItemKind
+from paperwrench.organization.model import Label
+from paperwrench.organization.model import Language
+from paperwrench.organization.model import Reading
 from paperwrench.suggestions.model import MAX_FIELDS
 from paperwrench.suggestions.model import AcceptedValue
 from paperwrench.transformations.model import Targets
@@ -101,6 +107,10 @@ class Proposal(BaseModel):
     document_type: Hint | None = None
     tags: list[Hint] = Field(default_factory=list)
     fields: list[FieldHint] = Field(default_factory=list)
+    #: What the model calls a document that no existing name suits.
+    unnamed: Reading | None = None
+    #: Fields created since this document was read: only they are asked next.
+    new_fields: list[int] = Field(default_factory=list)
 
     @property
     def names(self) -> bool:
@@ -161,3 +171,37 @@ class ReadNext(BaseModel):
     #: The provider the user agreed to.
     host: str = Field(min_length=1, max_length=300)
     model: str = Field(min_length=1, max_length=200)
+    #: Missing names are proposed in the language of the interface.
+    language: Language = "en"
+
+
+class Example(BaseModel):
+    document_id: int
+    title: str | None
+
+
+class MissingName(BaseModel):
+    """A name that several documents of the round call for."""
+
+    kind: ItemKind
+    name: str
+    #: Custom fields only.
+    data_type: str | None
+    #: Paperless has it, but the two readings did not agree on it.
+    existing_id: int | None
+    documents: int
+    examples: list[Example] = Field(default_factory=list)
+
+
+class AcceptedName(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: ItemKind
+    #: The name as it was proposed, then as the person wants it.
+    proposed: Label
+    name: Label
+    data_type: Literal["string", "monetary", "date"] | None = None
+
+
+class AcceptNames(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[AcceptedName] = Field(min_length=1, max_length=MAX_ITEMS)

@@ -17,6 +17,7 @@ import { STATUS_KEY } from '@/pages/suggestions/model'
 
 import { ChooseDocuments } from './choose'
 import { FILING_DOCUMENTS_KEY, FILING_KEY, isOpen } from './model'
+import { MissingNames } from './missing'
 import { ReadNext } from './read'
 import { ReviewProposals } from './review'
 
@@ -92,6 +93,7 @@ function Filing({ status, filing }: { status: SuggestionStatus; filing: FilingVi
   return <>
     {filing.source === 'assistant' && <p>{m.fromAssistant}</p>}
     {(filing.waiting > 0 || reading) && <ReadNext status={status} filing={filing} onBusy={setReading} />}
+    {!reading && filing.source === 'ai' && <MissingNames busy={busy} onBusy={setBusy} />}
     {filing.proposed + filing.unsure + filing.failed > 0
       && <ReviewProposals filing={filing} busy={reading || busy} />}
     {error && <p role="alert" className="text-destructive">{error}</p>}

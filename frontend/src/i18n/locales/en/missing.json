@@ -1,0 +1,25 @@
+{
+  "title": "Are names missing?",
+  "help": "These documents fit no existing name. Here is what the AI says about them. Rename or untick what does not suit you. Nothing is created before you agree.",
+  "keep": "Keep {name}",
+  "name": "Name for {name}",
+  "exists": "already in Paperless",
+  "seen": {
+    "_type": "plural",
+    "one": "Seen in {shown} document:",
+    "other": "Seen in {shown} documents:"
+  },
+  "untitled": "Document {id}",
+  "fieldsHelp": "After a field is created, the AI reads only these documents again to find its value.",
+  "accept": "Use these names",
+  "ask": {
+    "_type": "plural",
+    "one": "Use this name?",
+    "other": "Use these {shown} names?"
+  },
+  "askHelp": "Those that are missing are created in Paperless, then proposed to these documents. The documents do not change yet: you review first.",
+  "confirm": "Yes, create and propose",
+  "done": "Done. The documents concerned are in the list below, to review.",
+  "fields": "Fields to add ({count})",
+  "once": "Names seen in a single document ({count})"
+}

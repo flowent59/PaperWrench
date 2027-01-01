@@ -58,11 +58,12 @@ export function ReviewProposals({ filing, busy }: { filing: FilingView; busy: bo
           <p className="break-words font-medium">{item.title ?? m.gone}</p>
           {item.error_code && <p className="text-sm">{issueMessage(item.error_code)}</p>}
         </li>
-        : <ProposalCard key={item.document_id} item={item} filing={filing} options={options} fields={fields} />)}</ul>}
+        : <ProposalCard key={`${item.document_id}:${JSON.stringify(item.proposal)}`} item={item} filing={filing} options={options} fields={fields} />)}</ul>}
     <Pager page={page} pages={documents.data?.page_count ?? 1} onChange={next => setPlace({ status, page: next })} />
   </Step>
 }
 
+/** Keyed by its proposal too: a name just created changes what the card starts from. */
 function ProposalCard({ item, filing, options, fields }: {
   item: FilingItem; filing: FilingView; options: FieldOptions; fields: CustomFieldDefinition[]
 }) {
@@ -83,6 +84,16 @@ function ProposalCard({ item, filing, options, fields }: {
   const [shownTags, setShownTags] = useState(() => [...new Set([
     ...item.proposal.tags.map(tag => tag.id), ...item.choice.tag_ids])])
   const addable = tags.filter(tag => !shownTags.includes(tag.id) && !current.tag_ids.includes(tag.id))
+
+  const asked = filing.field_ids.map(id => fields.find(field => field.id === id)).filter(field => field !== undefined)
+  // Decided when the card opens, so that a field does not move while it is filled in.
+  const [found] = useState(() => filing.field_ids.filter(id => item.proposal.fields.some(hint => hint.field_id === id)
+    || item.choice.values.some(entry => entry.field_id === id)))
+  const value = (field: CustomFieldDefinition) => <FieldValue key={field.id} title={title} field={field} fields={fields}
+    options={options} proposed={item.proposal.fields.find(hint => hint.field_id === field.id)}
+    value={choice.values.find(entry => entry.field_id === field.id)?.value}
+    onChange={next => change({ values: [...choice.values.filter(entry => entry.field_id !== field.id),
+      ...(next === undefined ? [] : [{ field_id: field.id, value: next }])] })} />
 
   function change(next: Partial<FilingChoice>) {
     const wanted = { ...choice, ...next }
@@ -135,12 +146,12 @@ function ProposalCard({ item, filing, options, fields }: {
           {addable.map(tag => <option key={tag.id} value={tag.id}>{tag.name}</option>)}
         </select>}
       </div>}
-      {filing.field_ids.map(id => fields.find(field => field.id === id)).filter(field => field !== undefined)
-        .map(field => <FieldValue key={field.id} title={title} field={field} fields={fields} options={options}
-          proposed={item.proposal.fields.find(hint => hint.field_id === field.id)}
-          value={choice.values.find(value => value.field_id === field.id)?.value}
-          onChange={value => change({ values: [...choice.values.filter(entry => entry.field_id !== field.id),
-            ...(value === undefined ? [] : [{ field_id: field.id, value }])] })} />)}
+      {asked.filter(field => found.includes(field.id)).map(value)}
+      {found.length < asked.length && <details className="text-sm">
+        <summary className="cursor-pointer text-muted-foreground">
+          {fillIn(m.emptyFields, { count: formatNumber(asked.length - found.length) })}</summary>
+        <div className="mt-2 space-y-3">{asked.filter(field => !found.includes(field.id)).map(value)}</div>
+      </details>}
     </div>}
     {error && <p role="alert" className="text-sm text-destructive">{m.notSaved} {error}</p>}
   </li>

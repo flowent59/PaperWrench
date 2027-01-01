@@ -59,6 +59,10 @@ def same_name(name: str) -> str:
     return " ".join(sorted(words(name)))
 
 
+def says_nothing(name: str) -> bool:
+    return " ".join(name.casefold().split()) in EMPTY_NAMES
+
+
 def _grouped(found: Iterable[tuple[int, str, DetailFormat | None]]) -> list[Group]:
     """One group per spelling, then per name that differs by an accent or a letter."""
     groups: dict[str, Group] = {}
@@ -170,7 +174,7 @@ def build(
         chosen = []
         for group in sorted(groups[kind], key=lambda item: -len(item.documents)):
             key = same_name(group.name)
-            if " ".join(group.name.casefold().split()) in EMPTY_NAMES and key not in existing:
+            if says_nothing(group.name) and key not in existing:
                 continue
             if len(group.documents) < 2 and readings >= ENOUGH and key not in existing:
                 continue

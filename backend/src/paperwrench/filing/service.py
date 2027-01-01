@@ -49,6 +49,7 @@ from paperwrench.filters.model import CoreFieldRef
 from paperwrench.filters.model import CustomFieldRef
 from paperwrench.filters.model import DatasetPageRequest
 from paperwrench.jobs.store import create_staged_job
+from paperwrench.organization import reading as naming
 from paperwrench.paperless import MetadataRegistry
 from paperwrench.paperless import PaperlessClient
 from paperwrench.paperless.errors import PaperlessNotFoundError
@@ -116,6 +117,10 @@ async def _fields(field_ids: Sequence[int], registry: MetadataRegistry) -> list[
     return fields
 
 
+#: Documents a person can review: the others are to be read, or could not be.
+_READ = (FilingStatus.PROPOSED, FilingStatus.UNSURE)
+
+
 def _names(items: Sequence[DocumentType | Tag]) -> dict[int, str]:
     used = sorted(items, key=lambda item: -(item.document_count or 0))
     return {item.id: item.name for item in used[:MAX_NAMES]}
@@ -167,6 +172,7 @@ def view(owner_id: int) -> FilingView | None:
                 Choice.model_validate_json(text) for text in session.scalars(
                     select(FilingDocument.choice_json).where(
                         FilingDocument.owner_id == owner_id,
+                        FilingDocument.status.in_(_READ),
                         FilingDocument.choice_json.is_not(None),
                     )
                 ) if text
@@ -268,7 +274,7 @@ def _next(owner_id: int, count: int) -> tuple[FilingRequest, str, list[int]]:
 
 def record(
     owner_id: int, round_id: str, document_id: int, proposal: Proposal | None,
-    error_code: str | None = None,
+    error_code: str | None = None, choice: Choice | None = None,
 ) -> bool:
     """False when the round was replaced meanwhile: the answer is dropped."""
     with session_scope() as session:
@@ -283,8 +289,19 @@ def record(
             return True
         target.status = FilingStatus.UNSURE if proposal.empty else FilingStatus.PROPOSED
         target.proposal_json = proposal.model_dump_json()
-        target.choice_json = first_choice(proposal).model_dump_json()
+        target.choice_json = (choice or first_choice(proposal)).model_dump_json()
         return True
+
+
+def _read_before(owner_id: int, document_id: int) -> tuple[Proposal, Choice] | None:
+    """What this document already has, when only its new fields are left to read."""
+    with session_scope() as session:
+        row = session.get(FilingDocument, (owner_id, document_id))
+        if row is None or not row.proposal_json or not row.choice_json:
+            return None
+        proposal = Proposal.model_validate_json(row.proposal_json)
+        return (proposal, Choice.model_validate_json(row.choice_json)) if (
+            proposal.new_fields) else None
 
 
 def first_choice(proposal: Proposal) -> Choice:
@@ -346,24 +363,42 @@ class FilingService:
         if not text:
             failed("DOCUMENT_WITHOUT_TEXT")
             return
+        before = _read_before(owner_id, document_id)
+        if before is not None:
+            await self._read_new_fields(
+                document, text, *before, (owner_id, round_id), request, registry
+            )
+            return
         asked = await asked_about(document, request, registry)
-        if asked.nothing:
+        no_type = request.types and document.document_type is None
+        no_tag = request.tags and not document.tags
+        if asked.nothing and not (no_type or no_tag):
             # Filled in since the round began.
             record(owner_id, round_id, document_id, Proposal())
             return
         async with self._ai.sending(
             "ai_filing", document_id=document_id, characters=len(text)
         ) as outcome:
-            async def ask(about: reading.Asked) -> Proposal | None:
-                content = await provider.ask(
-                    settings, reading.question(text, about), reading.schema(about)
-                )
-                return reading.read(content, about, text)
-
-            proposal, second = await ask(asked), asked.second()
-            if proposal is not None and second is not None and proposal.names:
-                again = await ask(second)
-                proposal = reading.agreed(proposal, again) if again else None
+            proposal: Proposal | None = Proposal()
+            if not asked.nothing:
+                proposal = reading.read(await provider.ask(
+                    settings, reading.question(text, asked), reading.schema(asked)
+                ), asked, text)
+            if proposal is not None and (asked.types or asked.tags or no_type or no_tag):
+                # Asked apart: offering to invent a name in the same question would turn a
+                # small model away from those that exist.
+                label = naming.read(await provider.ask(
+                    settings, naming.reading_question(text, agreed.language),
+                    naming.READING_SCHEMA,
+                ), document_id, text)
+                proposal = reading.checked(proposal, asked, label, text)
+                no_type = no_type and proposal.document_type is None
+                no_tag = no_tag and not proposal.tags
+                if label is not None and (no_type or no_tag):
+                    proposal.unnamed = label.model_copy(update={
+                        "kind": label.kind if no_type else None,
+                        "subject": label.subject if no_tag else None,
+                    })
             outcome.answered = proposal is not None
         if proposal is None:
             failed(ErrorCode.AI_INVALID_ANSWER.value)
@@ -371,6 +406,35 @@ class FilingService:
         if proposal.document_type and proposal.document_type.id == document.document_type:
             proposal.document_type = None
         record(owner_id, round_id, document_id, proposal)
+
+    async def _read_new_fields(
+        self, document: Document, text: str, proposal: Proposal, choice: Choice,
+        round_: tuple[int, str], request: FilingRequest, registry: MetadataRegistry,
+    ) -> None:
+        """Ask for the values of fields just created. The names and choices stay."""
+        wanted = [item for item in proposal.new_fields if item in request.field_ids]
+        fields = await _fields(_empty_fields(document, wanted), registry)
+        found: Proposal | None = None
+        if fields:
+            about = reading.Asked(fields=fields)
+            settings = self._ai.settings
+            async with self._ai.sending(
+                "ai_filing", document_id=document.id, characters=len(text)
+            ) as outcome:
+                found = reading.read(await provider.ask(
+                    settings, reading.question(text, about), reading.schema(about)
+                ), about, text)
+                outcome.answered = found is not None
+        new = found.fields if found else []
+        known = {item.field_id for item in choice.values}
+        record(
+            *round_, document.id,
+            proposal.model_copy(update={"fields": [*proposal.fields, *new], "new_fields": []}),
+            choice=choice.model_copy(update={"values": [*choice.values, *(
+                AcceptedValue(field_id=item.field_id, value=item.value)
+                for item in new if item.field_id not in known
+            )]}),
+        )
 
 
 # -------------------------------------------------------------------- reviewing
@@ -503,7 +567,8 @@ async def preview(
         request = FilingRequest.model_validate_json(_owned(session, owner_id).request_json)
         rows: list[Any] = list(session.execute(
             select(FilingDocument.document_id, FilingDocument.choice_json).where(
-                FilingDocument.owner_id == owner_id, FilingDocument.choice_json.is_not(None),
+                FilingDocument.owner_id == owner_id, FilingDocument.status.in_(_READ),
+                FilingDocument.choice_json.is_not(None),
             ).order_by(FilingDocument.position)
         ))
         if session.get_one(Filing, owner_id).source == FilingSource.ASSISTANT:

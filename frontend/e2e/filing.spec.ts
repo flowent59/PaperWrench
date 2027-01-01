@@ -20,6 +20,9 @@ for (const [locale, viewport] of LAYOUTS) {
       if (path === '/metadata/document-types') return [{ id: 1, name: 'Invoice' }, { id: 2, name: 'Contract' }]
       if (path === '/metadata/tags') return [{ id: 3, name: 'Bank' }, { id: 4, name: 'Home' }]
       if (path === '/filing/read') { current = view({ proposed: 1, kept: 1 }); return current }
+      if (path === '/filing/missing') return [{ kind: 'document_type', name: 'Certificate of insurance', documents: 12, existing_id: null,
+        data_type: null, examples: [{ document_id: 7, title: 'Scan '.repeat(30) }] }, { kind: 'custom_field', name: 'Total', documents: 1,
+        existing_id: null, data_type: 'monetary', examples: [] }]
       if (path === '/filing/documents') return { items: [{ document_id: 7, title: 'Scan 7 '.repeat(12), status: 'proposed', error_code: null,
         current: { document_type: null, tag_ids: [] }, proposal: { document_type: { id: 1, evidence: 'x'.repeat(200) },
           tags: [{ id: 3, evidence: 'Bank transfer' }], fields: [] },

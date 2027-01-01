@@ -4,6 +4,7 @@ import { emptyFilterSet } from '@/pages/explorer/filter-builder/model'
 
 export const FILING_KEY = ['filing']
 export const FILING_DOCUMENTS_KEY = ['filing-documents']
+export const FILING_MISSING_KEY = ['filing-missing']
 
 /** Every type of field that can be written, except yes or no: a text rarely states one. */
 export const FILLABLE = ['string', 'longtext', 'monetary', 'select', 'date', 'integer']

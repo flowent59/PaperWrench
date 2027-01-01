@@ -14,12 +14,15 @@ from paperwrench.api.v1.jobs import engine
 from paperwrench.api.v1.previews import get_previews
 from paperwrench.api.v1.previews import no_cache
 from paperwrench.api.v1.suggestions import get_suggestions
+from paperwrench.filing import missing
 from paperwrench.filing import service
+from paperwrench.filing.model import AcceptNames
 from paperwrench.filing.model import Choice
 from paperwrench.filing.model import FilingPage
 from paperwrench.filing.model import FilingRequest
 from paperwrench.filing.model import FilingStatus
 from paperwrench.filing.model import FilingView
+from paperwrench.filing.model import MissingName
 from paperwrench.filing.model import ReadNext
 from paperwrench.filing.model import SampleText
 from paperwrench.filing.model import Started
@@ -27,6 +30,7 @@ from paperwrench.filing.service import FilingService
 from paperwrench.jobs import store
 from paperwrench.jobs.engine import JobEngine
 from paperwrench.jobs.model import JobView
+from paperwrench.organization.model import CreationResult
 from paperwrench.paperless import MetadataRegistry
 from paperwrench.paperless import PaperlessClient
 from paperwrench.previews.model import CreatedPreview
@@ -84,6 +88,27 @@ async def read_next(
 def read_again(owner_id: int = Depends(get_owner_id)) -> FilingView | None:
     service.read_again(owner_id)
     return service.view(owner_id)
+
+
+@router.get("/missing", response_model=list[MissingName])
+async def missing_names(
+    client: PaperlessClient = Depends(get_paperless_client),
+    registry: MetadataRegistry = Depends(get_metadata_registry),
+    owner_id: int = Depends(get_owner_id),
+) -> list[MissingName]:
+    """Names that documents of the round call for. Nothing is created."""
+    return await missing.missing(owner_id, client, registry)
+
+
+@router.post("/missing", response_model=CreationResult)
+async def accept_names(
+    body: AcceptNames,
+    client: PaperlessClient = Depends(get_paperless_client),
+    registry: MetadataRegistry = Depends(get_metadata_registry),
+    owner_id: int = Depends(get_owner_id),
+) -> CreationResult:
+    """Create the names the person kept, and propose them to these documents."""
+    return await missing.accept(body.items, owner_id, client, registry)
 
 
 @router.get("/documents", response_model=FilingPage)

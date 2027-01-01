@@ -1,6 +1,6 @@
 {
   "title": "File my documents",
-  "subtitle": "An AI reads the documents and proposes where to file them, only with names that already exist in Paperless. Nothing changes before you agree.",
+  "subtitle": "An AI reads the documents and proposes where to file them with the names in Paperless, or the names that are missing. Nothing changes before you agree.",
   "noAi": "No AI is connected.",
   "noNames": "Paperless has no document type and no tag yet. Create them first.",
   "organize": "Organize Paperless",
@@ -81,5 +81,6 @@
   "keepValue": "Keep this value",
   "noValue": "Nothing found",
   "fromAssistant": "Proposals left by your connected assistant.",
-  "doubtful": "This value was not found in the text of the document. Check it before you tick it."
+  "doubtful": "This value was not found in the text of the document. Check it before you tick it.",
+  "emptyFields": "Fields without a value ({count})"
 }

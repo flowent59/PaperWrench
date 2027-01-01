@@ -6,6 +6,7 @@ import json
 from datetime import timedelta
 from typing import Any
 
+import httpx
 import pytest
 import respx
 from sqlalchemy import func
@@ -18,8 +19,10 @@ from paperwrench.db.models import FilingDocument
 from paperwrench.db.models import JobStatus
 from paperwrench.db.session import session_scope
 from paperwrench.errors import PaperWrenchError
+from paperwrench.filing import missing
 from paperwrench.filing import reading
 from paperwrench.filing import service
+from paperwrench.filing.model import AcceptedName
 from paperwrench.filing.model import Choice
 from paperwrench.filing.model import FilingRequest
 from paperwrench.filing.model import FilingStatus
@@ -28,6 +31,13 @@ from paperwrench.filing.model import Proposal
 from paperwrench.filing.model import ReadNext
 from paperwrench.filing.service import FilingService
 from paperwrench.jobs import store
+from paperwrench.organization.model import CreateRequest
+from paperwrench.organization.model import Creation
+from paperwrench.organization.model import CreationResult
+from paperwrench.organization.model import CreationStatus
+from paperwrench.organization.model import ItemKind
+from paperwrench.organization.model import Reading
+from paperwrench.paperless.models import CustomField
 from paperwrench.paperless.models import DocumentType
 from paperwrench.paperless.models import Tag
 from paperwrench.suggestions.model import ApplySuggestions
@@ -145,19 +155,27 @@ def test_the_quoted_words_win_over_the_answer() -> None:
     assert believed(asked, type=item("Contrat", "Facture de mars")).document_type.id == 2
 
 
-def test_a_name_is_kept_only_when_two_answers_give_it() -> None:
-    asked = reading.Asked(types={1: "Facture", 2: "Contrat"}, tags={1: "Banque", 2: "Maison"},
-                          fields=[DEFINITIONS[1]])
-    second = asked.second()
-    assert second is not None and not second.fields
-    assert list(second.types.values()) == ["Contrat", "Facture"]
-    first = believed(asked, type=INVOICE, tag=item("Banque", "Total TTC"),
-                     field_1=item("mars 2024", "mars 2024"))
-    other = believed(asked, type=INVOICE, tag=item("Maison", "Total TTC"))
-    kept = reading.agreed(first, other)
-    assert kept.document_type == first.document_type and kept.tags == []
-    assert kept.fields == first.fields
-    assert reading.Asked(fields=[DEFINITIONS[1]]).second() is None
+def test_a_name_is_compared_with_the_free_answer() -> None:
+    asked = reading.Asked(types={1: "Facture", 2: "Bulletin de salaire", 3: "Relevé de notes"},
+                          tags={1: "Banque", 2: "Maison"}, fields=[DEFINITIONS[1]])
+
+    def after(type_: str, tag: str, kind: str | None, subject: str | None) -> Any:
+        first = believed(asked, type=item(type_, "Total TTC"), tag=item(tag, "Total TTC"),
+                         field_1=item("mars 2024", "mars 2024"))
+        label = Reading(document_id=1, kind=kind, subject=subject)
+        found = reading.checked(first, asked, label, CONTENT)
+        assert found.fields == first.fields
+        return found.document_type and found.document_type.id, [tag.id for tag in found.tags]
+
+    # Written in the document, whatever the free answer.
+    assert after("Facture", "Banque", "Devis", None) == (1, [])
+    # Neither written nor said: a wrong name is worse than none.
+    assert after("Bulletin de salaire", "Maison", "Devis", "Impôts") == (None, [])
+    assert after("Relevé de notes", reading.NONE, "Relevé", None) == (3, [])
+    # Said freely, and known: that one.
+    assert after("Facture", "Banque", "Bulletins de salaire", "maison") == (2, [2])
+    first = believed(asked, type=item("Relevé de notes", "Total TTC"))
+    assert reading.checked(first, asked, None, CONTENT).empty
 
 
 def test_two_names_that_read_the_same_are_never_chosen() -> None:
@@ -194,8 +212,8 @@ async def test_reading_resumes_where_it_stopped(base: Harness, ai: FilingService
     assert (first.waiting, first.proposed, first.kept) == (2, 1, 1)
     asked = json.loads(json.loads(sent.calls[0].request.content)["messages"][1]["content"])
     assert asked["types"] == ["Facture", "Contrat"] and "tags" not in asked
-    again = json.loads(json.loads(sent.calls[1].request.content)["messages"][1]["content"])
-    assert again["types"] == ["Contrat", "Facture"]
+    free = json.loads(json.loads(sent.calls[1].request.content)["messages"][1]["content"])
+    assert list(free) == ["document"] and free["document"] == asked["document"]
     assert "jean@example.org" not in asked["document"]
 
     # Without text, nothing is sent: the document can be tried again later.
@@ -325,3 +343,122 @@ async def test_what_is_filled_meanwhile_is_not_replaced(base: Harness, ai: Filin
     await read(ai, base)
     preview = await staged(base)
     assert preview.changed == 1
+
+
+# ----------------------------------------------------------- names that are missing
+
+QUOTE = {"kind": "Devis", "subject": "Travaux",
+         "details": [{"name": "Total TTC", "value": "1 234,50 €"}]}
+
+
+def unknown(request: httpx.Request) -> httpx.Response:
+    """No existing name suits; a question about new fields finds the amount."""
+    asked = json.loads(json.loads(request.content)["messages"][1]["content"])
+    if "types" in asked or "tags" in asked:
+        return httpx.Response(200, json=reply(type=NO_TYPE, tag=NO_TYPE))
+    if "fields" in asked:
+        return httpx.Response(200, json=reply(field_9=item("1 234,50 €", "Total TTC : 1 234,50 €")))
+    return httpx.Response(200, json=reply(**QUOTE))
+
+
+@pytest.fixture
+def creating(base: Harness, monkeypatch: pytest.MonkeyPatch) -> Harness:
+    """Three documents that fit no name, in a library where names can be created."""
+    types = [DocumentType(id=1, name="Facture")]
+    tags = [Tag(id=1, name="Banque")]
+    fields = list(DEFINITIONS.values())
+
+    async def all_types() -> list[DocumentType]:
+        return types
+
+    async def all_tags() -> list[Tag]:
+        return tags
+
+    async def all_fields() -> list[CustomField]:
+        return fields
+
+    async def create(request: CreateRequest, *_: Any) -> CreationResult:
+        done = []
+        for new in request.items:
+            if new.kind == "document_type":
+                types.append(DocumentType(id=8, name=new.name))
+            elif new.kind == "custom_field":
+                fields.append(DEFINITIONS[2].model_copy(update={
+                    "id": 9, "name": new.name, "data_type": new.data_type}))
+            else:
+                tags.append(Tag(id=4, name=new.name))
+            done.append(Creation(
+                kind=new.kind, name=new.name, status=CreationStatus.CREATED
+            ))
+        return CreationResult(items=done)
+
+    monkeypatch.setattr(base.registry, "all_document_types", all_types)
+    monkeypatch.setattr(base.registry, "all_tags", all_tags)
+    monkeypatch.setattr(base.registry, "all_custom_fields", all_fields)
+    monkeypatch.setattr(missing, "create", create)
+    base.documents.clear()
+    base.documents.update({
+        number: doc(number, content=CONTENT, document_type=None, tags=[], custom_fields=[])
+        for number in (1, 2, 3)
+    })
+    return base
+
+
+@respx.mock
+async def test_missing_names_are_created_then_proposed(
+    creating: Harness, ai: FilingService
+) -> None:
+    sent = respx.post(CHAT).mock(side_effect=unknown)
+    base = creating
+    await begin(base, tags=True)
+    for _ in range(3):
+        found = await read(ai, base)
+    assert (found.unsure, found.kept) == (3, 0)
+    # One question about names, then one apart: the document counts once.
+    assert sent.call_count == 6 and ai._ai.status().remaining_today == 97
+    # Filed by hand since: it no longer calls for a type.
+    await service.choose(OWNER, 3, Choice(document_type=1), base.registry)
+
+    names = await missing.missing(OWNER, base.client, base.registry)
+    assert [(x.kind, x.name, x.existing_id, x.documents, x.data_type) for x in names] == [
+        ("document_type", "Devis", None, 2, None), ("tag", "Travaux", None, 3, None),
+        ("custom_field", "Total TTC", None, 3, "monetary"),
+    ]
+    assert [x.document_id for x in names[0].examples] == [1, 2]
+    assert await missing.missing(OWNER + 1, base.client, base.registry) == []
+
+    with pytest.raises(PaperWrenchError):
+        await missing.accept([AcceptedName(kind=ItemKind.TYPE, proposed="Poème", name="X")],
+                             OWNER, base.client, base.registry)
+    await missing.accept([
+        AcceptedName(kind=ItemKind.TYPE, proposed="Devis", name="Estimation"),
+        AcceptedName(kind=ItemKind.TAG, proposed="Travaux", name="Travaux"),
+    ], OWNER, base.client, base.registry)
+    page = await service.page(OWNER, FilingStatus.PROPOSED, 1, base.client)
+    assert [(x.document_id, x.choice.document_type, x.choice.tag_ids) for x in page.items] == [
+        (1, 8, [4]), (2, 8, [4]), (3, 1, [4])]
+    assert sent.call_count == 6
+
+    # A new field is read in these documents only. What was chosen stays.
+    await missing.accept([AcceptedName(
+        kind=ItemKind.FIELD, proposed="Total TTC", name="Montant", data_type="monetary",
+    )], OWNER, base.client, base.registry)
+    current = service.view(OWNER)
+    assert current and (current.waiting, current.kept, current.field_ids) == (3, 0, [9])
+    assert (await read(ai, base)).kept == 1
+    assert sent.call_count == 7
+    first = (await service.page(OWNER, FilingStatus.PROPOSED, 1, base.client)).items[0]
+    assert (first.choice.document_type, first.choice.tag_ids) == (8, [4])
+    assert [(x.field_id, x.value) for x in first.choice.values] == [(9, "EUR1234.50")]
+    assert await missing.missing(OWNER, base.client, base.registry) == []
+
+
+@respx.mock
+async def test_a_document_that_fits_calls_for_no_name(
+    creating: Harness, ai: FilingService
+) -> None:
+    sent = respx.post(CHAT).respond(200, json=reply(type=INVOICE))
+    await begin(creating, targets={"source": "ids", "document_ids": [1]})
+    assert (await read(ai, creating)).proposed == 1
+    assert sent.call_count == 2
+    assert await missing.missing(OWNER, creating.client, creating.registry) == []

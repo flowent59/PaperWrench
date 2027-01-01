@@ -633,9 +633,14 @@ export const filingApi = {
     }),
   discard: () => apiFetch<unknown>('/filing', { method: 'DELETE' }),
   sample: () => apiFetch<{ document_id: number; title: string | null; text: string }[]>('/filing/sample'),
-  read: (host: string, model: string) => apiFetch<import('./types').FilingView | null>('/filing/read', {
-    method: 'POST', body: JSON.stringify({ host, model }),
+  read: (host: string, model: string, language: 'en' | 'fr') => apiFetch<import('./types').FilingView | null>('/filing/read', {
+    method: 'POST', body: JSON.stringify({ host, model, language }),
   }),
+  missing: () => apiFetch<import('./types').MissingName[]>('/filing/missing'),
+  acceptMissing: (items: { kind: string; proposed: string; name: string; data_type: string | null }[]) =>
+    apiFetch<{ items: import('./types').OrganizationCreation[] }>('/filing/missing', {
+      method: 'POST', body: JSON.stringify({ items }),
+    }),
   readAgain: () => apiFetch<import('./types').FilingView | null>('/filing/read-again', { method: 'POST' }),
   documents: (status: import('./types').FilingStatus, page: number) =>
     apiFetch<import('./types').FilingPageView>(

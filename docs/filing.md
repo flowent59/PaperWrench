@@ -1,8 +1,8 @@
 # Filing documents
 
 **File my documents** reads documents with an AI and proposes their type, a tag and the
-values of the fields you choose, only with names that Paperless already has. It never
-creates a name, and writes nothing before you confirm. Open it from **Check ›
+values of the fields you choose, with the names that Paperless already has. When none
+fits, it proposes the missing one. It creates and writes nothing before you confirm. Open it from **Check ›
 Organization**. Design: [ADR-0038](decisions/0038-file-documents-with-existing-names.md).
 
 It needs an AI, local or not: see [AI suggestions](ai-suggestions.md#configuration). To
@@ -22,6 +22,22 @@ decide on the names first, see [Organization](organization.md).
 A document is **to check** when the AI found nothing certain enough. You can still choose
 for it yourself. A document that could not be read can be read again.
 
+## Names that are missing
+
+The AI also says what it would call each document, and which information is worth a field.
+When no existing type or tag suits, this gives the missing names. When the reading pauses
+or ends, the page lists them with the number of documents and a few examples. Close
+spellings count as one name.
+
+Rename, untick, then confirm. The names are created in Paperless and proposed to the
+documents that called for them, for you to review as usual. Nothing is read again, except
+to find the value of a new field, and then only in these documents.
+
+- Fields, and names seen in one document only, are folded and never ticked in advance.
+- To use a name you already have instead, type it: it is not created twice.
+- New fields are only looked for in documents without a fitting type or tag. To decide on
+  names for the whole library before filing, use [Organization](organization.md).
+
 ## What it changes
 
 Only what is empty, and tags are added, never removed. Under **Advanced settings**, you
@@ -34,8 +50,9 @@ forgotten when you drop it, or 30 days after the last use.
 ## What makes a proposal certain
 
 - The words it rests on are really in the document.
-- A type or a tag is asked twice, with the names in the opposite order. When the two
-  answers differ, nothing is proposed. Only the 100 most used types and tags are offered.
+- The AI is also asked, without the list, what it would call the document. A type or a tag
+  is proposed when the document states it or when both answers go together. Only the 100
+  most used types and tags are offered.
 - The value of a field can be read in those words.
 
 ## Results with a small local model
@@ -46,15 +63,20 @@ documents that fit no type.
 
 | | Right | Wrong | Left empty although there was an answer |
 | --- | --- | --- | --- |
-| Type (30 documents) | 25 | 1 | 4 |
-| Tag | 12 | 7 | 15 |
+| Type (30 documents) | 26 | 1 | 3 |
+| Tag | 12 | 2 | 12 |
 | Amount | 20 | 1 | 2 |
 | Reference | 12 | 1 | 2 |
 
-Types and values are a good start. **Tags are not reliable with a model this small**: one in
-three is wrong. Look at them closely, or untick tags before the reading.
+What is left empty usually comes back as a missing name: "Electricity" when Paperless has
+"Energy". Type the name you already have to use it for all these documents at once.
 
-One document took 20 to 30 seconds.
+With only three types in Paperless, "Invoice", "Contract" and "Statement of shifts", the same
+model gave 4 wrong types out of 30. The missing names were mostly good ones: "Quote",
+"Payslip", "Prescription", "Health", "Vehicle" and "Insurance" among others. Fields are the
+weakest part, with several names for the same amount, so choose one or two.
+
+One document took 15 to 25 seconds.
 
 The time depends mostly on the computer: with a graphics card, expect a few seconds. A
 larger model makes fewer mistakes. The passage shown next to each proposal is there to
@@ -64,4 +86,4 @@ catch the rest.
 
 The daily limit, 100 documents by default, protects from a surprise bill. With a local
 model there is no bill: raise it in **Settings › Artificial intelligence › Advanced
-settings**. A document counts once, even though it is asked about twice.
+settings**. A document counts once, even though it is asked two questions.

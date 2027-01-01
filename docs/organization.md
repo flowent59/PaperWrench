@@ -28,6 +28,8 @@ AI is involved.
 
 - A small local model makes mistakes and can miss a synonym. The review is there for this.
 - With ten documents read or more, a name seen in only one of them is left out.
+- Only a sample is read. Names that later documents call for are proposed while
+  [filing](filing.md#names-that-are-missing).
 - New types and tags are not assigned automatically by Paperless.
 - Your Paperless account needs the right to add types, tags or fields. What it may not
   create is listed and stays in the proposal.

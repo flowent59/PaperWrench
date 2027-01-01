@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Step } from '@/components/ui/choice'
 import { errorMessage } from '@/i18n/errors'
 import { fillIn, formatNumber } from '@/i18n/format'
-import { messages } from '@/i18n/messages'
+import { getLocale, messages } from '@/i18n/messages'
 import { STATUS_KEY } from '@/pages/suggestions/model'
 
 import { FILING_DOCUMENTS_KEY, FILING_KEY } from './model'
@@ -47,7 +47,7 @@ export function ReadNext({ status, filing, onBusy }: {
     let count = 0
     try {
       while (!stop.current) {
-        const next = await filingApi.read(host, model)
+        const next = await filingApi.read(host, model, getLocale())
         if (!alive.current) return
         count += 1
         setPace((Date.now() - started) / 1000 / count)

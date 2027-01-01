@@ -26,6 +26,7 @@ const BASE = {
   'GET /metadata/custom-fields': CUSTOM_FIELDS,
   'GET /filing/documents': { items: [proposed], total: 1, page_count: 1 },
   'PUT /filing/documents/7': undefined,
+  'GET /filing/missing': [],
 }
 
 beforeEach(() => {
@@ -54,7 +55,7 @@ it('starts from the documents without a type, and reads only once asked', async 
   expect(await screen.findByRole('heading', { name: /Review/ })).toBeInTheDocument()
   await waitFor(() => expect(screen.queryByRole('heading', { name: m.readTitle })).not.toBeInTheDocument())
   expect(calls.filter(call => call.path === '/filing/read').map(call => call.body)).toEqual([
-    { host: 'ai.lan', model: 'tiny' }, { host: 'ai.lan', model: 'tiny' }])
+    { host: 'ai.lan', model: 'tiny', language: 'en' }, { host: 'ai.lan', model: 'tiny', language: 'en' }])
 })
 
 it('stops on a provider error and can be resumed', async () => {
@@ -102,4 +103,36 @@ it('asks for names first when Paperless has none', async () => {
   mockApi({ ...BASE, 'GET /filing': null, 'GET /metadata/document-types': [], 'GET /metadata/tags': [] })
   renderPage(<FilingPage />)
   expect(await screen.findByRole('link', { name: m.organize })).toHaveAttribute('href', '/organization')
+})
+
+it('creates missing names only once confirmed, renamed or refused first', async () => {
+  const n = messages.missing
+  const seen = (kind: string, name: string, documents: number, change = {}) => ({ kind, name, documents, existing_id: null,
+    data_type: null, examples: [{ document_id: 7, title: 'Scan 7' }], ...change })
+  let left = [seen('document_type', 'Quote', 3), seen('document_type', 'Poem', 1), seen('tag', 'House', 2),
+    seen('tag', 'Bank', 2, { existing_id: 3 }), seen('custom_field', 'Total', 2, { data_type: 'monetary' })]
+  const calls = mockApi({ ...BASE, 'GET /filing': view({ unsure: 1 }), 'GET /filing/missing': () => left,
+    'POST /filing/missing': () => { left = left.slice(1, 2); return { items: [
+      { kind: 'document_type', name: 'Estimate', status: 'created' }, { kind: 'tag', name: 'House', status: 'forbidden' }] } } })
+  renderPage(<FilingPage />)
+  const user = userEvent.setup()
+  // Seen once only: never ticked in advance.
+  expect(await screen.findByLabelText(fillIn(n.keep, { name: 'Poem' }))).not.toBeChecked()
+  const total = screen.getByLabelText(fillIn(n.keep, { name: 'Total' }))
+  expect(total).not.toBeChecked()
+  await user.click(total)
+  const name = screen.getByLabelText(fillIn(n.name, { name: 'Quote' }))
+  await user.clear(name)
+  expect(screen.getByRole('button', { name: n.accept })).toBeDisabled()
+  await user.type(name, 'Estimate')
+  await user.click(screen.getByRole('button', { name: n.accept }))
+  expect(calls.some(call => call.method === 'POST')).toBe(false)
+  await user.click(screen.getByRole('button', { name: n.confirm }))
+  expect(await screen.findByText(n.done)).toBeInTheDocument()
+  expect(calls.find(call => call.method === 'POST')?.body).toEqual({ items: [
+    { kind: 'document_type', proposed: 'Quote', name: 'Estimate', data_type: null },
+    { kind: 'tag', proposed: 'House', name: 'House', data_type: null },
+    { kind: 'tag', proposed: 'Bank', name: 'Bank', data_type: null },
+    { kind: 'custom_field', proposed: 'Total', name: 'Total', data_type: 'monetary' }] })
+  expect(screen.getByText(messages.organization.failed.forbidden, { exact: false })).toBeInTheDocument()
 })

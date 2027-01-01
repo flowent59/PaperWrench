@@ -997,6 +997,15 @@ export interface AssistantsView {
   calls: { id: number; key_name: string; tool: string; documents: number; succeeded: boolean; called_at: string }[]
 }
 
+export interface MissingName {
+  kind: OrganizationKind
+  name: string
+  data_type: string | null
+  existing_id: number | null
+  documents: number
+  examples: { document_id: number; title: string | null }[]
+}
+
 export interface FilingRequest {
   targets: TransformationTarget
   types: boolean

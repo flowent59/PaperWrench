@@ -1,0 +1,25 @@
+{
+  "title": "Des noms qui manquent ?",
+  "help": "Ces documents n’entrent dans aucun nom existant. Voici ce que l’IA en dit. Renommez ou décochez ce qui ne convient pas. Rien n’est créé avant votre accord.",
+  "keep": "Garder {name}",
+  "name": "Nom pour {name}",
+  "exists": "existe déjà dans Paperless",
+  "seen": {
+    "_type": "plural",
+    "one": "Vu dans {shown} document :",
+    "other": "Vu dans {shown} documents :"
+  },
+  "untitled": "Document {id}",
+  "fieldsHelp": "Après la création d’un champ, l’IA relit seulement ces documents pour trouver sa valeur.",
+  "accept": "Utiliser ces noms",
+  "ask": {
+    "_type": "plural",
+    "one": "Utiliser ce nom ?",
+    "other": "Utiliser ces {shown} noms ?"
+  },
+  "askHelp": "Ceux qui manquent sont créés dans Paperless, puis proposés à ces documents. Les documents ne changent pas encore : vous relisez avant.",
+  "confirm": "Oui, créer et proposer",
+  "done": "C’est fait. Les documents concernés sont dans la liste ci-dessous, à relire.",
+  "fields": "Des champs à ajouter ({count})",
+  "once": "Noms vus dans un seul document ({count})"
+}
