@@ -779,6 +779,37 @@ class AiSettings(Base):
     timeout: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
+class Filing(Base):
+    """One owner's round of filing: what is asked, until it is applied or dropped (ADR-0036)."""
+
+    __tablename__ = "filings"
+
+    owner_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    #: Changes with each round, so that a late answer never lands in the next one.
+    round_id: Mapped[str] = mapped_column(String(32), nullable=False)
+    request_json: Mapped[str] = mapped_column(Text, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+
+class FilingDocument(Base):
+    """What is proposed for one document: IDs, values and the words they come from."""
+
+    __tablename__ = "filing_documents"
+
+    owner_id: Mapped[int] = mapped_column(
+        ForeignKey("filings.owner_id", ondelete="CASCADE"), primary_key=True
+    )
+    document_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    error_code: Mapped[str | None] = mapped_column(String(64))
+    proposal_json: Mapped[str | None] = mapped_column(Text)
+    #: What the person made of it. The proposal stays, to change one's mind.
+    choice_json: Mapped[str | None] = mapped_column(Text)
+
+
 class OrganizationDraft(Base):
     """The organization an owner is preparing: short labels, never document text (ADR-0035)."""
 

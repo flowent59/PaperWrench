@@ -6,7 +6,7 @@ import { Link } from 'react-router'
 
 import { organizationApi } from '@/api/client'
 import type { OrganizationCreation, OrganizationDraft, OrganizationKind, PlanItem } from '@/api/types'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { errorMessage } from '@/i18n/errors'
 import { fillIn, formatNumber } from '@/i18n/format'
@@ -77,7 +77,7 @@ export function Review({ draft, existing, onRestart }: {
       {alerts}
       <div className="flex flex-wrap items-center gap-3">
         {failed.length > 0 && <Button onClick={() => setResults(null)}>{m.reviewTitle}</Button>}
-        {created + existed > 0 && <Link to="/modify" className="text-primary underline">{m.openModify}</Link>}
+        {created + existed > 0 && <Link to="/filing" className={buttonVariants()}>{messages.filing.title}</Link>}
         <Button variant="outline" disabled={busy} onClick={() => void restart()}>{m.restart}</Button>
       </div>
     </section>

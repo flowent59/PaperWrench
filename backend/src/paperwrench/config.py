@@ -190,7 +190,7 @@ class Settings(BaseSettings):
     ai_max_characters: Annotated[int, Field(ge=500, le=50_000)] = Field(
         default=8000, validation_alias="PAPERWRENCH_AI_MAX_CHARACTERS"
     )
-    ai_daily_documents: Annotated[int, Field(ge=1, le=10_000)] = Field(
+    ai_daily_documents: Annotated[int, Field(ge=1, le=100_000)] = Field(
         default=100, validation_alias="PAPERWRENCH_AI_DAILY_DOCUMENTS"
     )
     ai_timeout: Annotated[float, Field(gt=0, le=900)] = Field(

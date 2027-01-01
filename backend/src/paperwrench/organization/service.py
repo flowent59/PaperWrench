@@ -39,6 +39,7 @@ from paperwrench.paperless.models import Document
 from paperwrench.paperless.models import MetadataKind
 from paperwrench.scans.service import read_visible
 from paperwrench.suggestions import provider
+from paperwrench.suggestions.answer import parse
 from paperwrench.suggestions.service import SuggestionService
 from paperwrench.suggestions.text import Excerpt
 from paperwrench.suggestions.text import excerpt
@@ -182,7 +183,7 @@ class OrganizationService:
                     reading.grouping_question(labels, existing, request.language),
                     reading.GROUPING_SCHEMA,
                 )
-                answer = reading.parse(content)
+                answer = parse(content)
                 outcome.answered = answer is not None
             for name, kind in zip(reading.GROUPS, ItemKind, strict=True):
                 groups[kind] = plan.merge(groups[kind], (answer or {}).get(name), known[kind])

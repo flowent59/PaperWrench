@@ -120,6 +120,21 @@ def test_a_value_is_typed_and_tied_to_the_document(
     assert result.literal is literal
 
 
+@pytest.mark.parametrize("written,expected", [
+    ("1 234,50 €", "EUR1234.50"), ("€1,234.50", "EUR1234.50"), ("84.20 CHF", "CHF84.20"),
+    ("-5,00 €", "EUR-5.00"), ("EUR12.00", "EUR12.00"),
+])
+def test_an_amount_copied_as_written_is_understood(written: str, expected: str) -> None:
+    result = read_one(2, written, f"Total {written}", text=f"Total {written}")
+    assert result.value == expected
+
+
+@pytest.mark.parametrize("written", ["84,20", "84 €", "1.234 €", "€84,20 EUR", "84,205 €"])
+def test_an_unclear_amount_is_not_guessed(written: str) -> None:
+    result = read_one(2, written, f"Total {written}", text=f"Total {written}")
+    assert result.rejection == Rejection.INVALID_VALUE
+
+
 @pytest.mark.parametrize("field_id,value,evidence,reason", [
     (1, None, None, Rejection.NOT_FOUND),
     (1, "x", None, Rejection.NO_EVIDENCE),
@@ -129,7 +144,7 @@ def test_a_value_is_typed_and_tied_to_the_document(
     (1, " ", "mars 2024", Rejection.INVALID_VALUE),
     (1, 12, "mars 2024", Rejection.INVALID_VALUE),
     (2, "1234.50", "1 234,50", Rejection.INVALID_VALUE),
-    (2, "1 234,50 €", "1 234,50", Rejection.INVALID_VALUE),
+    (2, "1 234 €", "1 234,50", Rejection.INVALID_VALUE),
     (3, "oui", "Statut : été", Rejection.INVALID_VALUE),
     (4, "5 mars 2024", "5 mars 2024", Rejection.INVALID_VALUE),
     (4, "2024-02-31", "5 mars 2024", Rejection.INVALID_VALUE),

@@ -36,7 +36,7 @@ class AiAddress(BaseModel):
 
 class AiSettingsInput(AiAddress):
     model: str = Field(min_length=1, max_length=200)
-    daily_documents: int = Field(ge=1, le=10_000)
+    daily_documents: int = Field(ge=1, le=100_000)
     timeout: int = Field(ge=5, le=900)
 
 

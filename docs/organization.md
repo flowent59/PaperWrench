@@ -1,7 +1,8 @@
 # Organization
 
 **Check › Organization** helps to decide which document types, tags and custom fields
-Paperless should have. It creates the names you keep. It does not change any document.
+Paperless should have. It creates the names you keep. It does not change any document: that is
+[the next step](filing.md).
 Design: [ADR-0035](decisions/0035-organization-assistant.md).
 
 ## From your documents

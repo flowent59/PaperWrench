@@ -982,6 +982,46 @@ export interface OrganizationCreation {
   status: 'created' | 'exists' | 'forbidden' | 'refused' | 'unknown'
 }
 
+export interface FilingRequest {
+  targets: TransformationTarget
+  types: boolean
+  tags: boolean
+  field_ids: number[]
+  replace: boolean
+}
+export interface FilingView {
+  types: boolean
+  tags: boolean
+  field_ids: number[]
+  replace: boolean
+  waiting: number
+  proposed: number
+  unsure: number
+  failed: number
+  kept: number
+}
+export type FilingStatus = 'proposed' | 'unsure' | 'failed'
+export interface FilingChoice {
+  kept: boolean
+  document_type: number | null
+  tag_ids: number[]
+  values: { field_id: number; value: string | number | boolean }[]
+}
+export interface FilingItem {
+  document_id: number
+  title: string | null
+  status: FilingStatus
+  error_code: string | null
+  current: { document_type: number | null; tag_ids: number[] } | null
+  proposal: {
+    document_type: { id: number; evidence: string } | null
+    tags: { id: number; evidence: string }[]
+    fields: { field_id: number; value: string | number | boolean; evidence: string }[]
+  }
+  choice: FilingChoice
+}
+export interface FilingPageView { items: FilingItem[]; total: number; page_count: number }
+
 export interface SuggestionStatus {
   enabled: boolean
   host: string | null
