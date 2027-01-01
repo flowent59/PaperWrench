@@ -51,6 +51,10 @@ class ErrorCode(StrEnum):
     # Whole-scope scans
     SCAN_INCOMPLETE = "SCAN_INCOMPLETE"
 
+    # Charts and yearly statements
+    ANALYSIS_FIELD_GONE = "ANALYSIS_FIELD_GONE"
+    ANALYSIS_TOO_MANY_PERIODS = "ANALYSIS_TOO_MANY_PERIODS"
+
     # CSV corrections. Problems inside a file are reported row by row instead.
     CSV_TOO_LARGE = "CSV_TOO_LARGE"
     CSV_EMPTY_SELECTION = "CSV_EMPTY_SELECTION"

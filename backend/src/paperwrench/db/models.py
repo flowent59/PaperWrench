@@ -500,6 +500,44 @@ class SavedExplorerView(Base):
     )
 
 
+class SavedAnalysis(Base):
+    """A private chart, board or yearly statement: what it asks, never a figure or a title."""
+
+    __tablename__ = "saved_analyses"
+    __table_args__ = (
+        UniqueConstraint("owner_id", "kind", "name", name="saved_analysis_owner_kind_name"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    owner_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    definition_json: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+
+class WatchPreference(Base):
+    """The fields whose amounts and dates an owner wants to be told about."""
+
+    __tablename__ = "watch_preferences"
+
+    owner_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    settings_json: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class DismissedSignal(Base):
+    """A signal an owner set aside. Its fingerprint changes with the values behind it."""
+
+    __tablename__ = "dismissed_signals"
+
+    owner_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    fingerprint: Mapped[str] = mapped_column(String(64), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow, nullable=False)
+
+
 class ExtractionTemplate(Base):
     """A private, reusable extraction. Holds the pattern, never document text."""
 
