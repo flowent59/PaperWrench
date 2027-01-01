@@ -463,6 +463,13 @@ def field_kind(name: str) -> FieldKind:
     return FieldKind.CUSTOM
 
 
+class DocumentNote(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    note: str
+    format: str = "plain"
+
+
 class Document(BaseModel):
     """The subset of a Paperless document PaperWrench reads.
 
@@ -497,6 +504,9 @@ class Document(BaseModel):
     # Documents Paperless itself holds with the same file. Read from the single
     # document endpoint only, and never part of a revision or a dump.
     duplicate_documents: list[Any] | None = Field(default=None, exclude=True, repr=False)
+
+    # Read from the single document endpoint only. Adding one also changes ``modified``.
+    notes: list[DocumentNote] = Field(default_factory=list, exclude=True, repr=False)
 
     # VERIFIED_LIVE (3.1.2): present and non-null on a normal document.
     # `user_can_change` is what a pre-flight permission check should read.

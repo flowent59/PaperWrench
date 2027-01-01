@@ -55,6 +55,17 @@ class Library:
         _mock_reference_endpoints(custom_fields=FIELDS)
         #: Only a Job may write. Scans and reviews never do.
         self.writable = False
+        self.trash: dict[int, dict[str, Any]] = {}
+        #: Writes in order, as ``METHOD path``.
+        self.writes: list[str] = []
+        #: Answers that replace the ordinary one, once the write is done or not.
+        self.refusals: dict[str, httpx.Response | Exception] = {}
+        self.user: dict[str, Any] = {
+            "user": {"id": 1, "is_superuser": False}, "permissions": ["delete_document"],
+        }
+        respx.get("http://paperless.test/api/ui_settings/").mock(
+            side_effect=lambda _: httpx.Response(200, json=self.user)
+        )
         respx.route(method__in=["PATCH", "POST", "PUT", "DELETE"]).mock(side_effect=self._write)
         respx.get(BASE).mock(side_effect=self._list)
         respx.get(url__regex=rf"{BASE}(?P<pk>\d+)/$").mock(side_effect=self._read)
@@ -79,9 +90,39 @@ class Library:
         })
 
     def _write(self, request: httpx.Request) -> httpx.Response:
-        assert self.writable and request.method == "PATCH", "Attempted to modify Paperless"
-        key = int(request.url.path.rstrip("/").rsplit("/", 1)[-1])
-        self.documents[key] = {**self.documents[key], **json.loads(request.content)}
+        assert self.writable, "Attempted to modify Paperless"
+        path = request.url.path.removeprefix("/api/").rstrip("/")
+        self.writes.append(f"{request.method} {path}")
+        refusal = self.refusals.get(self.writes[-1])
+        if isinstance(refusal, httpx.Response):
+            return refusal
+        answer = self._written(request, path)
+        if refusal is not None:
+            raise refusal
+        return answer
+
+    def _written(self, request: httpx.Request, path: str) -> httpx.Response:
+        body = json.loads(request.content) if request.content else {}
+        if path == "trash":
+            assert body["action"] == "restore", "The trash must never be emptied"
+            if not set(body["documents"]) <= set(self.trash):
+                return httpx.Response(400, json={"documents": ["Not deleted"]})
+            for key in body["documents"]:
+                self.documents[key] = self.trash.pop(key)
+            return httpx.Response(200, json={"result": "OK"})
+        key = int(path.split("/")[1])
+        if key not in self.documents:
+            return httpx.Response(404, json={"detail": "Not found"})
+        found = self.documents[key]
+        if request.method == "DELETE":
+            self.trash[key] = self.documents.pop(key)
+            return httpx.Response(204)
+        if path.endswith("/notes"):
+            found["notes"] = [*found.get("notes", []), body]
+            found["modified"] = f"2026-12-31T00:00:{len(found['notes']):02d}Z"
+            return httpx.Response(200, json=found["notes"])
+        assert request.method == "PATCH"
+        self.documents[key] = {**found, **body}
         return httpx.Response(200, json=self.documents[key])
 
     def _read(self, _: httpx.Request, pk: str) -> httpx.Response:

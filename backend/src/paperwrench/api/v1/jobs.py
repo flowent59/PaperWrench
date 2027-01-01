@@ -30,6 +30,7 @@ from paperwrench.jobs.retry import RetryRows
 from paperwrench.jobs.retry import create_retry
 from paperwrench.jobs.rollback import candidate_page
 from paperwrench.jobs.rollback import create_rollback
+from paperwrench.jobs.trash import put_back
 from paperwrench.paperless import MetadataRegistry
 from paperwrench.paperless import PaperlessClient
 from paperwrench.previews.model import CreatedPreview
@@ -191,6 +192,21 @@ async def rollback_preview(
         rollback_document_ids=body.document_ids if body is not None else None,
         owner_id=owner_id,
     )
+
+
+@router.post("/{job_id}/restore", response_model=JobView, status_code=201)
+async def restore(
+    job_id: int,
+    body: RollbackSelection | None = None,
+    worker: JobEngine = Depends(engine),
+    client: PaperlessClient = Depends(get_paperless_client),
+    owner_id: int = Depends(get_owner_id),
+) -> JobView:
+    """Take the documents this Job moved to the trash back out of it."""
+    restored = await put_back(
+        job_id, body.document_ids if body is not None else None, client, worker, owner_id
+    )
+    return store.job_view(restored, owner_id)
 
 
 @router.get("/{job_id}/rollback-candidates", response_model=HistoryPage[RollbackCandidateView])

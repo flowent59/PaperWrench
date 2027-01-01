@@ -11,9 +11,9 @@ from typing import Literal
 
 from sqlalchemy.orm import Session
 
+from paperwrench.db.models import IMMEDIATE_JOBS
 from paperwrench.db.models import Job
 from paperwrench.db.models import JobStatus
-from paperwrench.db.models import JobType
 from paperwrench.db.models import NotificationEvent
 from paperwrench.db.models import NotificationSettings
 from paperwrench.db.models import RuleSchedule
@@ -43,8 +43,8 @@ def emit(db: Session, owner_id: int | None, event: Event, data: dict[str, object
 
 def job_event(db: Session, job: Job) -> None:
     """A job has just finished, or cannot go on without its owner."""
-    # Whoever edits one document by hand is already looking at the outcome.
-    if job.type == JobType.EDIT:
+    # Whoever does this by hand is already looking at the outcome.
+    if job.type in IMMEDIATE_JOBS:
         return
     good = job.status in (JobStatus.COMPLETED, JobStatus.CANCELLED)
     emit(db, job.owner_id, "job_finished" if good else "job_failed", {

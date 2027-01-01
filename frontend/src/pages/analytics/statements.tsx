@@ -10,6 +10,7 @@ import type { Calculation, ExcludedReason, SavedStatement, StatementDefinition, 
 import { fileName, spreadsheet } from '@/components/charts/csv'
 import { dated } from '@/components/charts/documents'
 import { formatChange, formatValue, rangeLabel } from '@/components/charts/values'
+import { PaperlessLink } from '@/components/documents/paperless-link'
 import { useFieldOptions, type FieldOptions } from '@/components/scans/fields'
 import { inputClass } from '@/components/scans/styles'
 import { Button } from '@/components/ui/button'
@@ -137,7 +138,8 @@ function Row({ row, result }: { row: StatementRow; result: StatementResult }) {
         <summary className="cursor-pointer focus-ring">{fillIn(messages.analytics.excludedCount, {
           reason: messages.analytics.excluded[reason as ExcludedReason], count: formatNumber(items.length) })}</summary>
         <ul className="mt-1 space-y-0.5">{items.slice(0, 100).map(item => <li key={item.document_id}>
-          <Link className="text-primary underline focus-ring" to={`/documents/${item.document_id}`}>{item.title}</Link></li>)}</ul></details>
+          <Link className="text-primary underline focus-ring" to={`/documents/${item.document_id}`}>{item.title}</Link>{' '}
+          <PaperlessLink documentId={item.document_id} title={item.title} className="text-xs" /></li>)}</ul></details>
         <p className="hidden print:block">{fillIn(messages.analytics.excludedCount, { reason: messages.analytics.excluded[reason as ExcludedReason],
           count: items.slice(0, 100).map(item => item.title).join(', ') })}</p></React.Fragment>)}
     </div>}
@@ -151,7 +153,8 @@ function Row({ row, result }: { row: StatementRow; result: StatementResult }) {
       <tbody>{row.documents.map(item => <tr key={item.document_id} className="border-b last:border-0">
         <td className="whitespace-nowrap py-1.5 pr-3">{dated(item.dated)}</td>
         <td className="break-words px-3 py-1.5"><Link className="text-primary underline focus-ring print:text-foreground print:no-underline"
-          to={`/documents/${item.document_id}`}>{item.title}</Link></td>
+          to={`/documents/${item.document_id}`}>{item.title}</Link>
+          <span className="block print:hidden"><PaperlessLink documentId={item.document_id} title={item.title} className="text-xs" /></span></td>
         <td className="tabular whitespace-nowrap py-1.5 pl-3 text-right">{item.value !== null && item.unit
           && item.unit.kind !== 'documents' ? formatValue(item.value, item.unit) : ''}</td></tr>)}</tbody></table></div>}
   </section>

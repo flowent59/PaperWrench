@@ -27,6 +27,7 @@ export function keyLabel(key: string, customFields: { id: number; name: string }
 export function storedValueText(
   key: string, value: TransformationValue | null, references: FieldOptions['references'],
 ): string {
+  if (typeof value?.raw === 'boolean' && key === 'core:in_trash') return value.raw ? messages.picker.yes : messages.picker.no
   const kind = REFERENCES[key]
   if (kind === undefined || value?.kind !== 'present' || value.raw == null) return valueText(value)
   const names = (Array.isArray(value.raw) ? value.raw : [value.raw]).map((id: unknown) =>

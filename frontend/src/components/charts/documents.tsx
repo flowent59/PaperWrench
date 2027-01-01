@@ -6,6 +6,7 @@ import { Link } from 'react-router'
 
 import { analyticsApi } from '@/api/client'
 import type { ChartDefinition, ChartSelection, CountedDocument } from '@/api/types'
+import { PaperlessLink } from '@/components/documents/paperless-link'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
 import { formatDateValue, formatNumber } from '@/i18n/format'
@@ -30,6 +31,7 @@ export function DocumentRows({ items, precise = false }: { items: CountedDocumen
           <Link className="text-primary underline focus-ring" to={`/documents/${item.document_id}`}>{item.title}</Link>
           <span className="block text-xs text-muted-foreground">
             {[dated(item.dated), item.correspondent].filter(Boolean).join(' · ')}</span>
+          <PaperlessLink documentId={item.document_id} title={item.title} className="text-xs" />
         </span>
         {item.value !== null && item.unit && item.unit.kind !== 'documents' && <span className="tabular">
           {formatValue(item.value, item.unit, precise)}</span>}

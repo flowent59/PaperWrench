@@ -74,6 +74,8 @@ class JobView(BaseModel):
     retry_job_id: int | None = None
     #: Failed or conflicting documents a retry would take.
     retryable: int = 0
+    #: Documents this job moved to the trash and that are not back yet.
+    restorable: int = 0
     resumable: bool
     pausable: bool
     stoppable: bool

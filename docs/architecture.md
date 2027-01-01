@@ -427,6 +427,8 @@ the thumbnail and file of a document ([ADR-0028](decisions/0028-documents-shown-
 
 `api/v1/cleanup.py` lists unused and close tags, correspondents and document types,
 and deletes an empty one ([ADR-0029](decisions/0029-cleanup-merges-are-jobs.md)).
+`jobs/trash.py` is the only code that moves a document to the trash
+([ADR-0036](decisions/0036-duplicates-go-to-the-trash.md)).
 It reuses the Explorer mapper, Document/TypedCustomFieldValue/MonetaryAmount and
 MetadataRegistry. `inspector.py` validates the closed edit DTO and refreshes
 relevant metadata before validating references/options. A catalogue revision

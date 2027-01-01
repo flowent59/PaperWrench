@@ -4,12 +4,14 @@ import { checkPage, LAYOUTS, mockApi, type Locale } from './mock'
 
 const labels = {
   en: { check: 'Check now', question: 'Is this the same document?', duplicates: 'Yes, it is a duplicate',
-    noted: 'Noted. Nothing was deleted in Paperless.', verdict: '1 missing document.', missing: 'Nov 2026: Missing',
+    removal: 'Move 1 copy to the trash', confirm: 'Yes, move to the trash', removed: 'Done: 1 document moved to the trash.',
+    putBack: 'Put back', verdict: '1 missing document.', missing: 'Nov 2026: Missing',
     excuse: 'There was none', excused: 'Nov 2026: No document', allThere: 'Nothing is missing.',
     another: 'Expect another document', period: 'What tells the period?', written: /“April 2026” → Apr 2026/, unread: /Not understood: “soon”/,
     violations: '1 document to review.', prepare: 'See this correction', picked: '1 document picked by hand' },
   fr: { check: 'Vérifier maintenant', question: 'Est-ce le même document ?', duplicates: 'Oui, c’est un doublon',
-    noted: 'C’est noté. Rien n’a été supprimé dans Paperless.', verdict: '1 document absent.', missing: 'nov. 2026 : Absent',
+    removal: 'Mettre 1 exemplaire à la corbeille', confirm: 'Oui, mettre à la corbeille',
+    removed: 'C’est fait : 1 document mis à la corbeille.', putBack: 'Remettre en place', verdict: '1 document absent.', missing: 'nov. 2026 : Absent',
     excuse: 'Il n’y en a pas eu', excused: 'nov. 2026 : Pas de document', allThere: 'Rien ne manque.',
     another: 'Attendre un autre document', period: 'Qu’est-ce qui indique la période ?', written: /« April 2026 » → avr. 2026/, unread: /Pas compris\s:\s«\ssoon\s»/,
     violations: '1 document à revoir.', prepare: 'Voir cette correction', picked: '1 document choisi à la main' },
@@ -83,6 +85,14 @@ async function mockQuality(page: Page, locale: Locale) {
       review = { state: 'duplicates', decision: 'duplicates', reference_document_id: null }
       return review
     }
+    if (path === '/duplicates/scans/duplicates/groups/abc/trash') {
+      if (method === 'POST') return { id: 9, type: 'trash', status: 'completed', total: 1, restorable: 1, counts: { succeeded: 1 } }
+      const copy = (document_id: number, title: string, extras: unknown[]) => (
+        { document_id, title, revision: String(document_id), information: 2, shared: false, extras })
+      return { keep: 8, reason: 'most_recent', can_delete: true, members: [
+        copy(7, 'Statement', [{ field_key: 'core:notes', value: { kind: 'present', raw: 'Paid' }, kept: null, copyable: true }]),
+        copy(8, 'Statement (2)', [])] }
+    }
 
     if (path === '/expectations') return [{ id: 3, name: 'Statements', definition: {
       applies_when: {}, frequency: 'monthly', start: '2026-10-01', end: null, period_field: created,
@@ -122,7 +132,14 @@ for (const [locale, viewport] of LAYOUTS) {
     await expect(page.getByRole('heading', { name: l.question })).toBeVisible()
     await checkPage(page)
     await page.getByRole('button', { name: l.duplicates }).click()
-    await expect(page.getByText(l.noted)).toBeVisible()
+    await expect(page.getByRole('button', { name: l.removal })).toBeEnabled()
+    await checkPage(page)
+    await page.getByRole('button', { name: l.removal }).click()
+    await checkPage(page)
+    await page.getByRole('button', { name: l.confirm }).click()
+    await expect(page.getByText(l.removed)).toBeVisible()
+    await expect(page.getByRole('button', { name: l.putBack })).toBeVisible()
+    await checkPage(page)
 
     // What is watched is read as soon as the page opens.
     await page.goto('/expectations')

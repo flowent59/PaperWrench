@@ -7,6 +7,7 @@ import { Link } from 'react-router'
 import { analyticsApi } from '@/api/client'
 import type { RegularAmount, WatchResult, WatchSettings } from '@/api/types'
 import { formatPercent, formatValue } from '@/components/charts/values'
+import { PaperlessLink } from '@/components/documents/paperless-link'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
@@ -126,15 +127,18 @@ export function WatchPage() {
         empty={data.settings.date_fields.length === 0 ? m.chooseDates : m.noComing}>{item => <>
           <p className="text-xs text-muted-foreground">{month(item.day)}</p>
           <p><strong>{formatDateValue(item.day)}</strong> · <Link className={LINK} to={`/documents/${item.document_id}`}>{item.title}</Link></p>
-          <p className="text-muted-foreground">{origin(item)}</p></>}</Section>
+          <p className="text-muted-foreground">{origin(item)}</p>
+          <PaperlessLink documentId={item.document_id} title={item.title} /></>}</Section>
       <Section title={m.unusual} help={m.unusualHelp} empty={m.noUnusual} items={data.unusual} busy={busy} onDismiss={dismiss}>{item => <>
         <p><strong>{formatValue(item.value, item.unit)}</strong> · <Link className={LINK} to={`/documents/${item.document_id}`}>{item.title}</Link></p>
         <p>{fillIn(Number(item.value) > Number(item.usual) ? m.higher : m.lower, { usual: formatValue(item.usual, item.unit) })}</p>
         <p className="text-muted-foreground">{origin(item)} · {formatDateValue(item.day)}</p>
+        <PaperlessLink documentId={item.document_id} title={item.title} />
         <details><summary className="cursor-pointer text-muted-foreground focus-ring">{m.compared}</summary>
           <ul className="mt-1 space-y-0.5">{item.compared.map(entry => <li key={entry.document_id}>
             <Link className={LINK} to={`/documents/${entry.document_id}`}>{formatDateValue(entry.day)}</Link>{' '}
-            <span className="tabular">{formatValue(entry.value, item.unit)}</span></li>)}</ul></details></>}</Section>
+            <span className="tabular">{formatValue(entry.value, item.unit)}</span>{' '}
+            <PaperlessLink documentId={entry.document_id} title={null} className="text-xs" /></li>)}</ul></details></>}</Section>
       <Section title={m.regular} help={m.regularHelp} empty={m.noRegular} items={data.regular} busy={busy} onDismiss={dismiss}>
         {item => <Regular item={item} />}</Section>
       <Settings key={JSON.stringify(data.settings)} found={data} busy={busy}

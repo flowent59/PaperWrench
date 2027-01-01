@@ -9,6 +9,7 @@ import { capabilities, CUSTOM_FIELDS, PICKER_FIELDS, preview, retitled, rowsPage
 import { messages } from '@/i18n/messages'
 
 import { JobsPage, JobPage, jobSentence } from '.'
+import { hasPaperlessPage } from './status'
 
 const m = messages.jobs
 const change = messages.change
@@ -70,6 +71,26 @@ describe('history', () => {
     fireEvent.click(await screen.findByRole('button', { name: fillIn(m.seeChangeLabel, { title: 'Vacations' }) }))
     expect((await screen.findByText('Before')).tagName).toBe('DEL')
     expect(screen.getByText('Intended').tagName).toBe('INS')
+  })
+
+  it('links to Paperless only what is not in its trash', async () => {
+    expect(hasPaperlessPage('edit', 'ambiguous')).toBe(true)
+    expect(hasPaperlessPage('restore', 'succeeded')).toBe(true)
+    expect(hasPaperlessPage('restore', 'failed')).toBe(false)
+    const connected = async (type: JobView['type']) => {
+      const { fetchMock, view } = setup('/jobs/1', { ...job, type })
+      const original = fetchMock.getMockImplementation()!
+      fetchMock.mockImplementation(async (...call) => String(call[0]).endsWith('/system/paperless')
+        ? new Response(JSON.stringify({ configured: true, public_url: 'https://example.org' })) : original(...call))
+      return view
+    }
+    const label = fillIn(messages.documentPreview.paperlessLabel, { name: 'Vacations (#7)' })
+    const view = await connected('edit')
+    expect(await screen.findByRole('link', { name: label })).toBeInTheDocument()
+    view.unmount()
+    await connected('trash')
+    await screen.findByText('Vacations')
+    expect(screen.queryByRole('link', { name: label })).not.toBeInTheDocument()
   })
 
   it('does not invent a new value for a document left aside', async () => {

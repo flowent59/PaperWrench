@@ -39,8 +39,10 @@ services:
       PAPERWRENCH_ALLOW_REGISTRATION: ${PAPERWRENCH_ALLOW_REGISTRATION:-true}
       # Required to sign in: encrypts the token of each account (docs/deployment.md).
       PAPERWRENCH_CREDENTIAL_KEY: ${PAPERWRENCH_CREDENTIAL_KEY:-}
-      # Automatic backups in /data/backups, off at 0 (docs/deployment.md).
+      # Address you type in a browser to open Paperless, for the "View in Paperless"
+      # links. Not PAPERLESS_URL, often internal to Docker. Empty: no link.
       PAPERWRENCH_PAPERLESS_PUBLIC_URL: ${PAPERWRENCH_PAPERLESS_PUBLIC_URL:-}
+      # Automatic backups in /data/backups, off at 0 (docs/deployment.md).
       PAPERWRENCH_BACKUP_INTERVAL_HOURS: ${PAPERWRENCH_BACKUP_INTERVAL_HOURS:-0}
       PAPERWRENCH_BACKUP_KEEP: ${PAPERWRENCH_BACKUP_KEEP:-7}
       # Optional AI: easier to set in the interface, under Settings (docs/ai-suggestions.md).

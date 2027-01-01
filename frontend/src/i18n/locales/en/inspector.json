@@ -44,7 +44,9 @@
     "sources": {
       "transform": "Change on several documents",
       "edit": "Edited by hand here",
-      "rollback": "Changes undone"
+      "rollback": "Changes undone",
+      "trash": "Moved to the trash",
+      "restore": "Taken out of the trash"
     },
     "job": "see details",
     "before": "Before",

@@ -29,6 +29,7 @@ from paperwrench.filters.model import CustomFieldRef
 from paperwrench.inspector import EditRequest
 from paperwrench.inspector import edit_specification
 from paperwrench.jobs.engine import JobEngine
+from paperwrench.jobs.engine import Outcome
 from paperwrench.jobs.model import DocumentHistoryEntry
 from paperwrench.jobs.model import HistoryPage
 from paperwrench.jobs.model import RestorationState
@@ -67,6 +68,7 @@ async def edit_document(
     registry: MetadataRegistry,
     worker: JobEngine,
     owner_id: int,
+    source_kind: str = "ids",
 ) -> EditResult:
     """Apply one reviewed edit, recorded before it is sent. Never retried."""
     worker.check_available()
@@ -87,15 +89,22 @@ async def edit_document(
     row = _row(current, spec, fields)
     if row.status == ResultStatus.ERROR:
         raise PaperlessValidationError("The edit is not valid for this document.")
-    job_id = _record(row, spec, worker.instance_id, owner_id, request.acknowledge_external_race)
+    job_id = _record(
+        row, spec, worker.instance_id, owner_id, request.acknowledge_external_race, source_kind
+    )
     outcome = await worker.execute_now(job_id, owner_id, document_id, client, registry)
     if outcome.status == TargetStatus.SUCCEEDED and outcome.result is not None:
         return EditResult(job_id, outcome.result.before, outcome.result.written)
     if outcome.status == TargetStatus.UNCHANGED:
         return EditResult(job_id, current, current)
+    raise failure(job_id, outcome)
+
+
+def failure(job_id: int, outcome: Outcome) -> Exception:
+    """Why an edit did not succeed, or that nobody can tell."""
     if outcome.status != TargetStatus.AMBIGUOUS and outcome.error is not None:
-        raise outcome.error
-    raise PaperWrenchError(
+        return outcome.error
+    return PaperWrenchError(
         "The edit may have reached Paperless; review the document before editing again.",
         status_code=502,
         code=ErrorCode.EDIT_UNCERTAIN,
@@ -104,7 +113,8 @@ async def edit_document(
 
 
 def _record(
-    row: PreviewRow, spec: Transformation, instance_id: str, owner_id: int, race: bool
+    row: PreviewRow, spec: Transformation, instance_id: str, owner_id: int, race: bool,
+    source_kind: str,
 ) -> int:
     """Store the edit with its target already claimed, so no worker takes it."""
     with session_scope() as session:
@@ -115,7 +125,7 @@ def _record(
             type=JobType.EDIT,
             status=JobStatus.RUNNING,
             title="Inspector edit",
-            source_kind="ids",
+            source_kind=source_kind,
             transformation_json=encoded([o.model_dump(mode="json") for o in spec.operations]),
             acknowledge_external_race=race,
             total_count=1,
@@ -156,7 +166,7 @@ def _restoration(
     operation: JobOperation, job: Job, blocked: dict[int, str]
 ) -> RestorationState:
     if (
-        job.type == JobType.ROLLBACK
+        job.type in (JobType.ROLLBACK, JobType.TRASH, JobType.RESTORE)
         or not JobStatus(job.status).is_terminal
         or not rollback_candidate(operation)
     ):

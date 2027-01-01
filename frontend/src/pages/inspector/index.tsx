@@ -305,7 +305,7 @@ function Inspector({
         {receipt?.response.document.title ?? document.title}
       </h2>
       <div className="flex flex-wrap items-start gap-4">
-        <DocumentPreview documentId={document.id} title={document.title} />
+        <DocumentPreview documentId={document.id} title={document.title} explainMissing />
         <div className="min-w-0 flex-1 basis-60 space-y-4">
           <p className="text-sm text-muted-foreground">{m.recorded}</p>
           <p className="rounded border border-amber-500/40 p-3 text-sm">{m.risk}</p>

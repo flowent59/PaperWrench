@@ -7,6 +7,7 @@ import { Link } from 'react-router'
 import { rulesApi, schedulesApi } from '@/api/client'
 import { useCustomFields } from '@/api/queries'
 import type { RuleSchedule, SavedRule } from '@/api/types'
+import { PaperlessLink } from '@/components/documents/paperless-link'
 import { useFieldOptions } from '@/components/scans/fields'
 import { Button } from '@/components/ui/button'
 import { errorCodeMessage, errorMessage } from '@/i18n/errors'
@@ -38,6 +39,7 @@ function Runs({ schedule }: { schedule: RuleSchedule }) {
       {run.attempts > 1 && <span>{fillIn(messages.schedules.attempt, { count: String(run.attempts) })}</span>}
       {run.retry_at && <span>{fillIn(messages.schedules.retryAt, { date: formatDateTime(run.retry_at) })}</span>}
       {run.document_id !== null && <Link className="text-primary underline" to={`/documents/${run.document_id}`}>{m.theDocument}</Link>}
+      {run.document_id !== null && <PaperlessLink documentId={run.document_id} title={null} />}
       {run.job_id !== null && <Link className="text-primary underline" to={`/jobs/${run.job_id}`}>{m.seeRun}</Link>}
     </li>)}</ol>
     {runs.data?.length === 50 && <Button variant="outline" size="sm" onClick={() => setBefore(runs.data?.at(-1)?.id)}>{m.older}</Button>}

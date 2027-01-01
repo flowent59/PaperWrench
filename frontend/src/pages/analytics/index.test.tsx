@@ -6,6 +6,7 @@ import type {
   ChartDefinition, ChartResult, CountedDocument, CustomFieldRef, SavedAnalysis, StatementResult, WatchResult,
 } from '@/api/types'
 import { capabilities, mockApi, PICKER_FIELDS, renderPage } from '@/components/scans/test-utils'
+import { fillIn } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
 
 import { BoardPage } from './board-page'
@@ -79,7 +80,8 @@ describe('analyses', () => {
 
   it('opens the documents behind a figure, and those left aside', async () => {
     saved = [{ id: 3, kind: 'chart', name: 'Premium', definition }]
-    const calls = server({ 'POST /analytics/charts/documents': (call: { body: { excluded?: string } }) =>
+    const calls = server({ 'GET /system/paperless': { configured: true, public_url: 'https://example.org' },
+      'POST /analytics/charts/documents': (call: { body: { excluded?: string } }) =>
       call.body.excluded ? [counted(9, 'Unreadable', null)] : [counted(8, 'Policy 2026', '500')] })
     page('/analytics/charts/3')
     fireEvent.click(await screen.findByText(m.table))
@@ -87,7 +89,9 @@ describe('analyses', () => {
     expect(within(table).getByText(m.noDocument)).toBeInTheDocument()
     fireEvent.click(within(table).getByRole('button', { name: /2026/u }))
     expect(await screen.findByRole('link', { name: 'Policy 2026' })).toHaveAttribute('href', '/documents/8')
-    expect(calls.at(-1)?.body).toEqual({ definition, series: '0:money:EUR', period: '2026' })
+    expect(await screen.findByRole('link', { name: fillIn(messages.documentPreview.paperlessLabel, { name: 'Policy 2026 (#8)' }) }))
+      .toHaveAttribute('href', 'https://example.org/documents/8/details')
+    expect(calls.filter(call => call.path === '/analytics/charts/documents').at(-1)?.body).toEqual({ definition, series: '0:money:EUR', period: '2026' })
     fireEvent.click(screen.getByRole('button', { name: `${m.excluded.no_value}: 1` }))
     expect(await screen.findByRole('link', { name: 'Unreadable' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 3 })).toHaveFocus()

@@ -67,6 +67,13 @@ class JobType(StrEnum):
     ROLLBACK = "rollback"
     #: One document edited by hand in the Inspector.
     EDIT = "edit"
+    #: Copies of a duplicate moved to the Paperless trash, and put back.
+    TRASH = "trash"
+    RESTORE = "restore"
+
+
+#: Sent while the person waits. After an interruption they are closed, never sent later.
+IMMEDIATE_JOBS = (JobType.EDIT, JobType.TRASH, JobType.RESTORE)
 
 
 class JobStatus(StrEnum):
@@ -715,6 +722,7 @@ class CsvExportDocument(Base):
 
 
 __all__ = [
+    "IMMEDIATE_JOBS",
     "AppSettings",
     "Base",
     "Collection",
