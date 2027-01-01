@@ -824,7 +824,7 @@ export interface PreviewPage {
 export type JobStatus = 'pending' | 'running' | 'completed' | 'partial' | 'failed' | 'interrupted' | 'cancelled'
   | 'pausing' | 'paused' | 'stopping'
 export type TargetStatus = 'pending' | 'reading' | 'writing' | 'succeeded' | 'unchanged' | 'conflict' | 'permission' | 'missing' | 'failed' | 'ambiguous' | 'cancelled'
-export type JobType = 'transform' | 'edit' | 'rollback'
+export type JobType = 'transform' | 'edit' | 'rollback' | 'trash' | 'restore'
 export type CleanupKind = 'tags' | 'correspondents' | 'document-types'
 export interface CleanupItem {
   id: number
@@ -858,7 +858,7 @@ export interface JobView {
   total: number
   processed: number
   counts: Record<TargetStatus, number>
-  source_kind: 'ids' | 'dataset' | 'rollback' | 'csv' | 'ai' | null
+  source_kind: 'ids' | 'dataset' | 'rollback' | 'csv' | 'ai' | 'duplicates' | 'notes' | null
   dataset_query: Extract<Transformation['targets'], { source: 'dataset' }>['query'] | null
   operations: TransformationOperation[]
   preview: PreviewSummary | null
@@ -871,6 +871,8 @@ export interface JobView {
   retry_job_id?: number | null
   /** Failed or conflicting documents a retry would take. */
   retryable?: number
+  /** Documents this Job moved to the trash and that are not back yet. */
+  restorable?: number
   resumable: boolean
   pausable: boolean
   stoppable: boolean
@@ -1196,6 +1198,34 @@ export interface DuplicateGroupDetail {
   review: DuplicateReview
   outdated: boolean
 }
+
+/** Something a copy has and the one to keep does not, or has otherwise. */
+export interface DuplicateExtra {
+  field_key: string
+  value: TransformationValue
+  kept: TransformationValue | null
+  copyable: boolean
+}
+
+export interface DuplicatePlanMember {
+  document_id: number
+  title: string
+  revision: string
+  information: number
+  /** Belongs to someone else. */
+  shared: boolean
+  extras: DuplicateExtra[]
+}
+
+export interface DuplicatePlan {
+  keep: number
+  reason: 'chosen' | 'most_complete' | 'most_recent'
+  can_delete: boolean
+  members: DuplicatePlanMember[]
+}
+
+interface ReviewedCopy { document_id: number; revision: string }
+export interface DuplicateTrashRequest { keep: ReviewedCopy; trash: ReviewedCopy[]; copy_missing: boolean }
 
 export type Frequency = 'monthly' | 'quarterly' | 'yearly'
 export type GroupValue = string | number

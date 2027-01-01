@@ -41,10 +41,11 @@ export function JobOutcome({ job, linked = true }: {
 }) {
   const m = messages.change
   const written = job.counts.succeeded ?? 0
+  const said = { transform: m.done, edit: m.done, rollback: m.restored, trash: m.trashed, restore: m.putBack }[job.type]
   const refused = ['conflict', 'permission', 'missing', 'failed', 'ambiguous'].reduce((sum, key) =>
     sum + (job.counts[key as keyof JobView['counts']] ?? 0), 0)
   return <p role="status" className="text-sm">
-    <strong>{written === 0 ? messages.jobs.nothingDone : job.type === 'rollback' ? m.restored(written, formatNumber(written)) : m.done(written, formatNumber(written))}</strong>
+    <strong>{written === 0 ? messages.jobs.nothingDone : said(written, formatNumber(written))}</strong>
     {refused > 0 && <> {m.refused(refused, formatNumber(refused))}{' '}
       {linked && <Link className="text-primary underline" to={`/jobs/${job.id}`}>{m.why}</Link>}</>}
   </p>

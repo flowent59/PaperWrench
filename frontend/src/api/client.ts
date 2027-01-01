@@ -66,6 +66,7 @@ import type {
   DuplicateDecision,
   DuplicateGroupDetail,
   DuplicateGroupPage,
+  DuplicatePlan,
   DuplicateReview,
   DuplicateSearch,
   Expectation,
@@ -334,6 +335,12 @@ export const duplicatesApi = {
     apiFetch<DuplicateReview>(`/duplicates/scans/${scanId}/groups/${key}/review`, {
       method: 'PUT', body: JSON.stringify({ decision, reference_document_id: reference }),
     }),
+  plan: (scanId: string, key: string, keep: number | null) =>
+    apiFetch<DuplicatePlan>(`/duplicates/scans/${scanId}/groups/${key}/trash${keep === null ? '' : `?keep=${keep}`}`),
+  trash: (scanId: string, key: string, request: import('./types').DuplicateTrashRequest) =>
+    apiFetch<import('./types').JobView>(`/duplicates/scans/${scanId}/groups/${key}/trash`, {
+      method: 'POST', body: JSON.stringify(request),
+    }),
   reopen: (scanId: string, key: string) =>
     apiFetch<void>(`/duplicates/scans/${scanId}/groups/${key}/review`, { method: 'DELETE' }),
 }
@@ -548,6 +555,7 @@ export const jobsApi = {
   operations: (id: number, document: number, page: number) =>
     apiFetch<import('./types').HistoryPage<import('./types').OperationView>>(
       `/jobs/${id}/operations?document_id=${document}&page=${page}&page_size=25`),
+  restore: (id: number) => apiFetch<import('./types').JobView>(`/jobs/${id}/restore`, { method: 'POST' }),
   resume: (id: number) => apiFetch<import('./types').JobView>(`/jobs/${id}/resume`, { method: 'POST' }),
   pause: (id: number) => apiFetch<import('./types').JobView>(`/jobs/${id}/pause`, { method: 'POST' }),
   stop: (id: number) => apiFetch<import('./types').JobView>(`/jobs/${id}/stop`, { method: 'POST' }),

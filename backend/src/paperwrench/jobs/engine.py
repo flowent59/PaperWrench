@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import json
+from collections.abc import Awaitable
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from dataclasses import field
 from datetime import datetime
@@ -22,6 +24,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from paperwrench.config import Settings
 from paperwrench.db.base import utcnow
 from paperwrench.db.lock import STALE_AFTER
+from paperwrench.db.models import IMMEDIATE_JOBS
 from paperwrench.db.models import UNFINISHED_JOBS
 from paperwrench.db.models import Job
 from paperwrench.db.models import JobOperation
@@ -140,6 +143,28 @@ def suspension_cause(exc: Exception) -> str | None:
     return None
 
 
+def classify(
+    exc: Exception, *, sent: bool, acknowledged: bool
+) -> tuple[TargetStatus, str, int | None]:
+    """How a failure is recorded: outcome, code and HTTP status."""
+    code = str(exc.code) if isinstance(exc, PaperWrenchError) else "INTERNAL_FAILURE"
+    upstream = (
+        (exc.details or {}).get("upstream_status") if isinstance(exc, PaperWrenchError) else None
+    )
+    definite = upstream in (400, 401, 403, 404, 409, 422, 429)
+    if sent and (acknowledged or not definite):
+        status = TargetStatus.AMBIGUOUS
+    elif isinstance(exc, PaperlessForbiddenError):
+        status = TargetStatus.PERMISSION
+    elif isinstance(exc, PaperlessNotFoundError):
+        status = TargetStatus.MISSING
+    elif isinstance(exc, PaperlessConflictError):
+        status = TargetStatus.CONFLICT
+    else:
+        status = TargetStatus.FAILED
+    return status, code, upstream
+
+
 def equal(left: FieldValue | None, right: FieldValue | None) -> bool:
     # Canonical JSON preserves false/0 and exact monetary strings.
     return encoded(left.model_dump(mode="json") if left else None) == encoded(
@@ -182,11 +207,11 @@ def recover() -> None:
                 execution_owner=None,
             )
         )
-        # Nobody is waiting for an edit any more: close it instead of offering
-        # to send it later.
+        # Nobody is waiting for these any more: close them instead of offering
+        # to send them later.
         session.execute(
             update(Job)
-            .where(Job.type == JobType.EDIT, Job.status.in_(UNFINISHED_JOBS))
+            .where(Job.type.in_(IMMEDIATE_JOBS), Job.status.in_(UNFINISHED_JOBS))
             .values(status=JobStatus.STOPPING)
         )
         session.execute(
@@ -243,6 +268,9 @@ class JobEngine:
         self._faulted = False
         #: Targets a coroutine of this process is handling right now.
         self._active: set[tuple[int, int]] = set()
+        #: One removal or restoration at a time: two people tidying the same
+        #: duplicates must not each remove what the other one keeps.
+        self.trash_lock = asyncio.Lock()
         #: Outcomes SQLite refused, kept in order until it accepts them.
         self._unsaved: list[Callable[[], None]] = []
 
@@ -338,7 +366,11 @@ class JobEngine:
                 .where(JobTarget.job_id == job_id, JobTarget.status == TargetStatus.PENDING)
                 .limit(1)
             )
-            if job.status not in RESUMABLE_JOBS or pending is None:
+            if (
+                job.type in IMMEDIATE_JOBS
+                or job.status not in RESUMABLE_JOBS
+                or pending is None
+            ):
                 raise PaperWrenchError(
                     "Only paused or interrupted Jobs with unsent targets can resume.",
                     status_code=409,
@@ -359,6 +391,8 @@ class JobEngine:
                 .where(
                     Job.status.in_((JobStatus.PENDING, JobStatus.RUNNING)),
                     JobTarget.status == TargetStatus.PENDING,
+                    # Their own request sends them, in order.
+                    Job.type.not_in(IMMEDIATE_JOBS),
                 )
                 .order_by(Job.id, JobTarget.position)
             )
@@ -590,7 +624,7 @@ class JobEngine:
     @staticmethod
     def _interrupt(job: Job, cause: str | None) -> None:
         """Leave unsent targets waiting for the owner. A pause or stop request wins."""
-        if job.type != JobType.EDIT and job.status in (JobStatus.PENDING, JobStatus.RUNNING):
+        if job.type not in IMMEDIATE_JOBS and job.status in (JobStatus.PENDING, JobStatus.RUNNING):
             job.status = JobStatus.INTERRUPTED
             job.error = cause
 
@@ -614,7 +648,7 @@ class JobEngine:
                 target.execution_owner = None
                 job = require_job(session, job_id)
                 before = job.status
-                if job.type == JobType.EDIT:
+                if job.type in IMMEDIATE_JOBS:
                     job.status = JobStatus.STOPPING
                 elif interrupt:
                     self._interrupt(job, cause)
@@ -823,24 +857,104 @@ class JobEngine:
                 self._release_unsent(job_id, document_id, interrupt=True, cause=cause)
                 logger.warning("job_interrupted", job_id=job_id, cause=cause)
                 return Outcome(TargetStatus.PENDING, error=exc)
-            code = str(exc.code) if isinstance(exc, PaperWrenchError) else "INTERNAL_FAILURE"
-            upstream = (
-                (exc.details or {}).get("upstream_status")
-                if isinstance(exc, PaperWrenchError)
-                else None
-            )
-            definite = upstream in (400, 401, 403, 404, 409, 422, 429)
-            if sent and (acknowledged or not definite):
-                status = TargetStatus.AMBIGUOUS
-            elif isinstance(exc, PaperlessForbiddenError):
-                status = TargetStatus.PERMISSION
-            elif isinstance(exc, PaperlessNotFoundError):
-                status = TargetStatus.MISSING
-            elif isinstance(exc, PaperlessConflictError):
-                status = TargetStatus.CONFLICT
-            else:
-                status = TargetStatus.FAILED
+            status, code, upstream = classify(exc, sent=sent, acknowledged=acknowledged)
             self._finish(
                 job_id, document_id, status, error=code, http_status=upstream, suspend=cause
             )
             return Outcome(status, error=exc)
+
+    async def send_now(
+        self,
+        job_id: int,
+        document_id: int,
+        client: PaperlessClient,
+        *,
+        needed: Callable[[], Awaitable[bool]],
+        send: Callable[[], Awaitable[None]],
+        key: str,
+        written: FieldValue,
+    ) -> Outcome:
+        """Send one request that is not an edit of fields, with the same evidence.
+
+        ``needed`` reads the documents again under the lock of this one: it raises
+        to refuse, or answers that nothing is left to do. ``send`` runs once.
+        """
+        target = (job_id, document_id)
+        sent = acknowledged = False
+        self._active.add(target)
+        try:
+            self._start(job_id, document_id, client, TargetStatus.READING)
+            async with client.coordinator.hold(document_id):
+                if not await needed():
+                    self._finish(job_id, document_id, TargetStatus.UNCHANGED)
+                    return Outcome(TargetStatus.UNCHANGED)
+                self._start(job_id, document_id, client, TargetStatus.WRITING)
+                sent = True
+                await send()
+                acknowledged = True
+            self._finish(job_id, document_id, TargetStatus.SUCCEEDED, written={key: written})
+            return Outcome(TargetStatus.SUCCEEDED)
+        except StorageFault as exc:
+            return Outcome(
+                TargetStatus.SUCCEEDED if acknowledged else TargetStatus.AMBIGUOUS, error=exc
+            )
+        except (asyncio.CancelledError, OwnershipLost):
+            if sent:
+                self._finish(
+                    job_id, document_id, TargetStatus.AMBIGUOUS, error="PROCESS_INTERRUPTED"
+                )
+            else:
+                self._release_unsent(job_id, document_id, interrupt=False)
+            raise
+        except Exception as exc:
+            status, code, upstream = classify(exc, sent=sent, acknowledged=acknowledged)
+            # An outcome SQLite refuses is kept for later by ``_finish``.
+            with suppress(StorageFault):
+                self._finish(job_id, document_id, status, error=code, http_status=upstream)
+            return Outcome(status, error=exc)
+        finally:
+            self._active.discard(target)
+
+    def _start(
+        self, job_id: int, document_id: int, client: PaperlessClient, status: TargetStatus
+    ) -> None:
+        """Commit that this target is being read, then that its request is leaving."""
+        with session_scope() as session:
+            session.execute(text("BEGIN IMMEDIATE"))
+            self.ensure_owner(session)
+            target = session.get(JobTarget, (job_id, document_id))
+            assert target is not None
+            reading = status == TargetStatus.READING
+            if target.status != (TargetStatus.PENDING if reading else TargetStatus.READING):
+                raise OwnershipLost
+            target.status = status
+            target.execution_owner = self.instance_id
+            target.started_at = target.started_at or utcnow()
+            job = require_job(session, job_id)
+            job.heartbeat_at = utcnow()
+            job.paperless_api_version = self.settings.paperless_api_version
+            job.paperless_server_version = client.paperless_version
+            if not reading:
+                target.attempts += 1
+                for operation in session.scalars(select(JobOperation).where(
+                    JobOperation.job_id == job_id, JobOperation.document_id == document_id
+                )):
+                    operation.attempts += 1
+                    operation.started_at = utcnow()
+
+    def close_unsent(self, job_id: int) -> None:
+        """Cancel what an immediate job did not send, now or once SQLite accepts it."""
+        def store() -> None:
+            with session_scope() as session:
+                session.execute(text("BEGIN IMMEDIATE"))
+                job = require_job(session, job_id)
+                if not JobStatus(job.status).is_terminal:
+                    job.status = JobStatus.STOPPING
+                    settle(session, job_id)
+
+        try:
+            store()
+        except SQLAlchemyError:
+            self._unsaved.append(store)
+            self._faulted = True
+            self.wake.set()

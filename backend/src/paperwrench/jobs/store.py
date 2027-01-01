@@ -17,8 +17,10 @@ from sqlalchemy import text
 from sqlalchemy import true
 from sqlalchemy import update
 from sqlalchemy.orm import Session
+from sqlalchemy.orm import aliased
 
 from paperwrench.db.base import utcnow
+from paperwrench.db.models import IMMEDIATE_JOBS
 from paperwrench.db.models import UNFINISHED_JOBS
 from paperwrench.db.models import FieldKind
 from paperwrench.db.models import Job
@@ -455,7 +457,7 @@ def pause(job_id: int, owner_id: int | object | None = UNSCOPED_OWNER) -> None:
         job = require_job(session, job_id, owner_id)
         if job.status in (JobStatus.PAUSING, JobStatus.PAUSED):
             return
-        if job.type == JobType.EDIT or job.status not in PAUSABLE_JOBS:
+        if job.type in IMMEDIATE_JOBS or job.status not in PAUSABLE_JOBS:
             raise _not_controllable()
         job.status = JobStatus.PAUSING
         settle(session, job_id)
@@ -468,7 +470,7 @@ def stop(job_id: int, owner_id: int | object | None = UNSCOPED_OWNER) -> None:
         job = require_job(session, job_id, owner_id)
         if job.status in (JobStatus.STOPPING, JobStatus.CANCELLED):
             return
-        if job.type == JobType.EDIT or job.status not in STOPPABLE_JOBS:
+        if job.type in IMMEDIATE_JOBS or job.status not in STOPPABLE_JOBS:
             raise _not_controllable()
         job.status = JobStatus.STOPPING
         settle(session, job_id)
@@ -522,10 +524,17 @@ def _view(session: Session, job: Job) -> JobView:
             select(func.count()).select_from(retryable_targets(job).subquery())
         ) or 0 if any(counts[s] for s in RETRYABLE_TARGETS) else 0,
         interrupted_by=job.error if job.status == JobStatus.INTERRUPTED else None,
-        resumable=job.status in RESUMABLE_JOBS and counts[TargetStatus.PENDING] > 0,
-        # An edit is one request, over before anyone could interrupt it.
-        pausable=job.type != JobType.EDIT and job.status in PAUSABLE_JOBS,
-        stoppable=job.type != JobType.EDIT and job.status in STOPPABLE_JOBS,
+        restorable=session.scalar(
+            select(func.count()).select_from(trashed_operations(job.id).subquery())
+        ) or 0 if job.type == JobType.TRASH else 0,
+        resumable=(
+            job.type not in IMMEDIATE_JOBS
+            and job.status in RESUMABLE_JOBS
+            and counts[TargetStatus.PENDING] > 0
+        ),
+        # Over before anyone could interrupt it.
+        pausable=job.type not in IMMEDIATE_JOBS and job.status in PAUSABLE_JOBS,
+        stoppable=job.type not in IMMEDIATE_JOBS and job.status in STOPPABLE_JOBS,
         schedule_id=session.scalar(
             select(RuleSchedule.id)
             .join(ScheduleRun, ScheduleRun.schedule_id == RuleSchedule.id)
@@ -555,6 +564,25 @@ def retryable_targets(job: Job) -> Select[int]:
             JobTarget.document_id.not_in(retried),
         )
         .order_by(JobTarget.position)
+    )
+
+
+def trashed_operations(job_id: int) -> Select[JobOperation]:
+    """What this job moved to the trash, or may have, and that is not back yet."""
+    restoration = aliased(JobOperation)
+    return (
+        select(JobOperation)
+        .where(
+            JobOperation.job_id == job_id,
+            JobOperation.status.in_((OperationStatus.SUCCEEDED, OperationStatus.AMBIGUOUS)),
+            ~select(restoration.id).where(
+                restoration.rollback_of_operation_id == JobOperation.id,
+                restoration.status.in_(
+                    (OperationStatus.SUCCEEDED, OperationStatus.SKIPPED_UNCHANGED)
+                ),
+            ).exists(),
+        )
+        .order_by(JobOperation.id)
     )
 
 

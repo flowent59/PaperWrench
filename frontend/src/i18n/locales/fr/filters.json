@@ -31,7 +31,9 @@
       "core:created": "Date du document",
       "core:added": "Date d’ajout",
       "core:modified": "Dernière modification",
-      "core:archive_serial_number": "Numéro d’archive"
+      "core:archive_serial_number": "Numéro d’archive",
+      "core:in_trash": "Dans la corbeille",
+      "core:notes": "Notes"
     }
   },
   "operatorLabel": {

@@ -55,7 +55,10 @@ def require_original(
     owner_id: int | object | None = UNSCOPED_OWNER,
 ) -> Job:
     job = require_job(session, job_id, owner_id)
-    if job.type == JobType.ROLLBACK or not JobStatus(job.status).is_terminal:
+    # The trash has its own way back: see jobs/trash.py.
+    if job.type in (
+        JobType.ROLLBACK, JobType.TRASH, JobType.RESTORE
+    ) or not JobStatus(job.status).is_terminal:
         raise stale("Rollback requires a finished transformation or edit.")
     return job
 
