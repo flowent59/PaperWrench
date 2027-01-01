@@ -1,6 +1,6 @@
 {
   "title": "Doublons",
-  "subtitle": "PaperWrench rapproche les documents qui se ressemblent, vous tranchez. Rien n’est jamais supprimé.",
+  "subtitle": "PaperWrench rapproche les documents qui se ressemblent, vous tranchez. Rien n’est supprimé sans votre accord.",
   "criteria": "Réglages : comment les reconnaître",
   "combinationsHelp": "Une seule ligne cochée suffit. Une valeur vide ne compte jamais.",
   "combinations": {
@@ -59,9 +59,6 @@
     "title": "même titre"
   },
   "empty": "Vide",
-  "reference": "Lequel garder ? (facultatif)",
-  "noReference": "Je ne sais pas",
-  "referenceHelp": "Un simple repère dans PaperWrench. Rien ne change dans Paperless.",
   "markDuplicates": "Oui, c’est un doublon",
   "markDifferent": "Non, ils sont différents",
   "reopen": "Je ne sais plus, à revoir",
@@ -73,7 +70,55 @@
   "look": "Regarder",
   "lookLabel": "Regarder {title}",
   "sameHeading": "Pourquoi ils se ressemblent : {reasons}.",
-  "sameFile": "Paperless confirme : c’est exactement le même fichier.",
   "different": "différent",
-  "noted": "C’est noté. Rien n’a été supprimé dans Paperless."
+  "noted": "C’est noté. Rien n’a changé dans Paperless.",
+  "copy": "Exemplaire {number}",
+  "sameFileAll": "Ces documents ont exactement le même fichier.",
+  "sameFileSome": "Les exemplaires {numbers} ont exactement le même fichier.",
+  "otherFile": {
+    "_type": "plural",
+    "one": "L’exemplaire {numbers} a un autre fichier : PaperWrench le rapproche d’après ses informations.",
+    "other": "Les exemplaires {numbers} ont d’autres fichiers : PaperWrench les rapproche d’après leurs informations."
+  },
+  "sameFileWhere": "C’est Paperless qui le signale : ouvrez l’un d’eux dans Paperless, puis son onglet « Doublons ».",
+  "noSameFile": "Paperless ne signale pas de fichier identique. C’est PaperWrench qui rapproche ces documents, d’après leurs informations.",
+  "keepQuestion": "Lequel garder ?",
+  "information": {
+    "_type": "plural",
+    "one": "{shown} information remplie",
+    "other": "{shown} informations remplies"
+  },
+  "suggested": {
+    "chosen": "Votre choix",
+    "most_complete": "Conseillé : c’est le plus complet",
+    "most_recent": "Conseillé : le plus récent, ils sont aussi complets l’un que l’autre"
+  },
+  "toTrash": "À mettre à la corbeille",
+  "onlyHere": "Cet exemplaire a en plus :",
+  "nothingMore": "L’exemplaire gardé a déjà toutes ces informations.",
+  "otherValue": "(l’exemplaire gardé a : {value})",
+  "notCopied": "ne sera pas recopié",
+  "copyFirst": "Recopier d’abord ces informations sur l’exemplaire gardé",
+  "copyNotes": "Les notes recopiées porteront votre nom et la date du jour. Elles ne se retirent que dans Paperless.",
+  "trashHelp": "Dans la corbeille de Paperless, un document se remet en place pendant 30 jours, sauf si votre Paperless est réglé autrement.",
+  "shared": "« {title} » appartient à une autre personne. Paperless peut refuser de le supprimer, et vous ne le verriez pas dans sa corbeille.",
+  "cannotDelete": "Votre compte Paperless n’a pas le droit de supprimer des documents.",
+  "trash": {
+    "_type": "plural",
+    "one": "Mettre {shown} exemplaire à la corbeille",
+    "other": "Mettre {shown} exemplaires à la corbeille"
+  },
+  "keepAll": "Tout garder",
+  "trashTitle": {
+    "_type": "plural",
+    "one": "Mettre ce document à la corbeille ?",
+    "other": "Mettre ces {shown} documents à la corbeille ?"
+  },
+  "trashKept": "Gardé : {title}",
+  "trashConfirm": "Oui, mettre à la corbeille",
+  "cancel": "Annuler",
+  "preparing": "Comparaison des exemplaires…",
+  "resolved": "Il ne reste qu’un exemplaire.",
+  "resolvedHelp": "Un document mis à la corbeille se remet en place depuis l’historique.",
+  "next": "Continuer"
 }

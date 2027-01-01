@@ -5,13 +5,17 @@ import * as React from 'react'
 import { Link } from 'react-router'
 
 import { duplicatesApi } from '@/api/client'
-import type { DuplicateDecision, DuplicateMember, DuplicateReview } from '@/api/types'
+import type { DuplicateDecision, DuplicateMember, DuplicateReview, JobView } from '@/api/types'
+import { JobOutcome } from '@/components/change/follow'
+import { PutBack } from '@/components/change/put-back'
 import { DocumentPreview } from '@/components/documents/preview'
-import { inputClass } from '@/components/scans/styles'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
-import { fillIn, formatCurrency, formatDateTime, formatDateValue } from '@/i18n/format'
+import { fillIn, formatCurrency, formatDateTime, formatDateValue, formatList, formatNumber } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
+
+import { Disposal } from './disposal'
+import { sameFiles } from './model'
 
 const m = messages.duplicates
 
@@ -39,49 +43,57 @@ const ROWS: { key: Exclude<keyof typeof m.rows, 'title'>; read: (member: Duplica
   { key: 'added', read: member => member.added ? formatDateTime(member.added) : '' },
 ]
 
-function Decision({ scanId, groupKey, review, available, onDecided }: {
-  scanId: string; groupKey: string; review: DuplicateReview; available: DuplicateMember[]; onDecided: () => void
+function Decision({ scanId, groupKey, review, onDecided }: {
+  scanId: string; groupKey: string; review: DuplicateReview; onDecided: (decision: DuplicateDecision | null) => void
 }) {
   const queryClient = useQueryClient()
-  const [reference, setReference] = React.useState(review.reference_document_id)
   const decide = useMutation({
     mutationFn: async (decision: DuplicateDecision | null) => {
       if (decision === null) await duplicatesApi.reopen(scanId, groupKey)
-      else await duplicatesApi.review(scanId, groupKey, decision,
-        decision === 'duplicates' ? reference : null)
+      else await duplicatesApi.review(scanId, groupKey, decision, null)
     },
-    onSuccess: async () => {
+    onSuccess: async (_, decision) => {
+      // First, so that the group stays on the screen when the list moves on.
+      onDecided(decision)
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['duplicate-group', scanId, groupKey] }),
         queryClient.invalidateQueries({ queryKey: ['duplicate-groups', scanId] }),
       ])
-      onDecided()
     },
   })
+  const confirmed = review.state === 'duplicates'
   return <>
     {decide.isError && <p role="alert" className="text-sm text-destructive">{errorMessage(decide.error)}</p>}
     <div className="flex flex-wrap gap-2">
-      <Button disabled={decide.isPending} onClick={() => decide.mutate('duplicates')}>{m.markDuplicates}</Button>
-      <Button variant="outline" disabled={decide.isPending}
+      {!confirmed && <Button disabled={decide.isPending} onClick={() => decide.mutate('duplicates')}>{m.markDuplicates}</Button>}
+      <Button variant={confirmed ? 'ghost' : 'outline'} disabled={decide.isPending}
         onClick={() => decide.mutate('not_duplicates')}>{m.markDifferent}</Button>
       {review.decision !== null && <Button variant="ghost" disabled={decide.isPending}
         onClick={() => decide.mutate(null)}>{m.reopen}</Button>}
     </div>
-    <label className="flex flex-wrap items-center gap-2 text-sm">{m.reference}
-      <select className={inputClass} value={reference ?? ''}
-        onChange={event => setReference(event.target.value ? Number(event.target.value) : null)}>
-        <option value="">{m.noReference}</option>
-        {available.map(member => <option key={member.document_id} value={member.document_id}>{member.title}</option>)}
-      </select>
-      <span className="text-xs text-muted-foreground">{m.referenceHelp}</span>
-    </label>
     <p className="text-xs text-muted-foreground">{m.remembered}</p>
   </>
 }
 
+/** Who says that it is the same file, about which documents, and where to see it. */
+function SameFile({ members }: { members: DuplicateMember[] }) {
+  const { groups, others } = sameFiles(members)
+  const numbers = (items: number[]) => formatList(items.map(item => formatNumber(item)))
+  if (groups.length === 0) return others.length > 1 ? <p className="text-sm">{m.noSameFile}</p> : null
+  return <div className="text-sm">
+    {groups.length === 1 && others.length === 0 ? <p className="font-medium">{m.sameFileAll}</p>
+      : groups.map(group => <p key={group.join()} className="font-medium">{fillIn(m.sameFileSome, { numbers: numbers(group) })}</p>)}
+    <p>{m.sameFileWhere}</p>
+    {others.length > 0 && <p>{m.otherFile(others.length, numbers(others))}</p>}
+  </div>
+}
+
 export function Comparison({ scanId, groupKey, onDecided }: {
-  scanId: string; groupKey: string; onDecided: () => void
+  scanId: string; groupKey: string
+  /** ``next`` is false while something can still be done with this group. */
+  onDecided: (next: boolean, noted?: boolean) => void
 }) {
+  const [done, setDone] = React.useState<JobView | null>(null)
   const group = useQuery({
     queryKey: ['duplicate-group', scanId, groupKey],
     queryFn: () => duplicatesApi.group(scanId, groupKey),
@@ -91,15 +103,20 @@ export function Comparison({ scanId, groupKey, onDecided }: {
   // Two files are never added at the same instant.
   const differs = (row: typeof ROWS[number]) => row.key !== 'added' && new Set(available.map(row.read)).size > 1
 
+  const confirmed = data?.review.state === 'duplicates'
+  // The copies that left are no longer news.
+  const settled = confirmed && (done !== null || available.length < 2)
+
   return <section aria-label={m.question} className="space-y-4 rounded-lg border bg-card p-4 shadow-sm sm:p-5">
     <h2 className="text-lg font-semibold">{m.question}</h2>
     {group.isPending && <p role="status">{messages.scans.loading}</p>}
     {group.isError && <p role="alert">{errorMessage(group.error)}</p>}
     {data && <>
-      {data.outdated && <p role="status" className="text-sm text-warning">{m.changedSince}</p>}
+      {data.outdated && !settled && <p role="status" className="text-sm text-warning">{m.changedSince}</p>}
       {data.review.decision !== null && <p className="text-sm font-medium">{m.reviewStates[data.review.state]}</p>}
-      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{data.members.map(member =>
+      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{data.members.map((member, index) => settled && !member.available ? null :
         <li key={member.document_id} className="min-w-0 space-y-3 rounded-lg border bg-background p-4 text-sm">
+          {data.members.length > 1 && <p className="font-medium text-muted-foreground">{fillIn(m.copy, { number: index + 1 })}</p>}
           {member.available ? <>
             <Link className="break-words text-base font-semibold underline" to={`/documents/${member.document_id}`}>
               {member.title}</Link>
@@ -119,9 +136,24 @@ export function Comparison({ scanId, groupKey, onDecided }: {
         reasons: [...new Set(data.reasons.flatMap(reason => reason.combination))]
           .map(item => m.criterion[item]).join(', '),
       })}</p>
-      {data.members.some(member => member.identical_to.length > 0) && <p className="text-sm font-medium">{m.sameFile}</p>}
-      <Decision key={data.review.reference_document_id} scanId={scanId} groupKey={groupKey}
-        review={data.review} available={available} onDecided={onDecided} />
+      <SameFile members={data.members} />
+      {done !== null ? <div className="space-y-3">
+        <JobOutcome job={done} />
+        <div className="flex flex-wrap items-start gap-2">
+          {!!done.restorable && <PutBack jobId={done.id} onDone={job => {
+            if ((job.counts.succeeded ?? 0) + (job.counts.unchanged ?? 0) === job.total) setDone(null)
+          }} />}
+          <Button onClick={() => onDecided(true)}>{m.next}</Button>
+        </div>
+      </div>
+        : available.length < 2 ? <p className="text-sm"><strong>{m.resolved}</strong> {m.resolvedHelp}{' '}
+          <Link className="text-primary underline focus-ring" to="/jobs">{messages.jobs.open}</Link></p>
+          : <>
+            {confirmed && <Disposal scanId={scanId} groupKey={groupKey} onDone={setDone} onKeepAll={() => onDecided(true, true)}
+              positions={new Map(data.members.map((member, index) => [member.document_id, index + 1]))} />}
+            <Decision scanId={scanId} groupKey={groupKey} review={data.review}
+              onDecided={decision => onDecided(decision !== 'duplicates', decision !== 'duplicates')} />
+          </>}
     </>}
   </section>
 }

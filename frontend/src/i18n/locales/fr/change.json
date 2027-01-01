@@ -50,5 +50,17 @@
     "one": "{shown} document reste en erreur et sera laissé tel quel.",
     "other": "{shown} documents restent en erreur et seront laissés tels quels."
   },
-  "race": "Pendant ce temps, évitez de modifier ces documents ailleurs."
+  "race": "Pendant ce temps, évitez de modifier ces documents ailleurs.",
+  "trashed": {
+    "_type": "plural",
+    "one": "C’est fait : {shown} document mis à la corbeille.",
+    "other": "C’est fait : {shown} documents mis à la corbeille."
+  },
+  "putBack": {
+    "_type": "plural",
+    "one": "{shown} document remis en place.",
+    "other": "{shown} documents remis en place."
+  },
+  "putBackAction": "Remettre en place",
+  "puttingBack": "Remise en place…"
 }

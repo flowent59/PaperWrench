@@ -1,6 +1,6 @@
 {
   "title": "Duplicates",
-  "subtitle": "PaperWrench brings similar documents together, you decide. Nothing is ever deleted.",
+  "subtitle": "PaperWrench brings similar documents together, you decide. Nothing is deleted without your agreement.",
   "criteria": "Settings: how to recognise them",
   "combinationsHelp": "One ticked line is enough. An empty value never counts.",
   "combinations": {
@@ -59,9 +59,6 @@
     "title": "same title"
   },
   "empty": "Empty",
-  "reference": "Which one to keep? (optional)",
-  "noReference": "I don’t know",
-  "referenceHelp": "Only a note in PaperWrench. Nothing changes in Paperless.",
   "markDuplicates": "Yes, it is a duplicate",
   "markDifferent": "No, they are different",
   "reopen": "Not sure any more, check again",
@@ -73,7 +70,55 @@
   "look": "Look",
   "lookLabel": "Look at {title}",
   "sameHeading": "Why they are alike: {reasons}.",
-  "sameFile": "Paperless confirms it: this is exactly the same file.",
   "different": "different",
-  "noted": "Noted. Nothing was deleted in Paperless."
+  "noted": "Noted. Nothing changed in Paperless.",
+  "copy": "Copy {number}",
+  "sameFileAll": "These documents have exactly the same file.",
+  "sameFileSome": "Copies {numbers} have exactly the same file.",
+  "otherFile": {
+    "_type": "plural",
+    "one": "Copy {numbers} has another file: PaperWrench brings it in because of its information.",
+    "other": "Copies {numbers} have other files: PaperWrench brings them in because of their information."
+  },
+  "sameFileWhere": "Paperless reports it: open one of them in Paperless, then its “Duplicates” tab.",
+  "noSameFile": "Paperless reports no identical file. PaperWrench brings these documents together because of their information.",
+  "keepQuestion": "Which one to keep?",
+  "information": {
+    "_type": "plural",
+    "one": "{shown} detail filled in",
+    "other": "{shown} details filled in"
+  },
+  "suggested": {
+    "chosen": "Your choice",
+    "most_complete": "Suggested: the most complete",
+    "most_recent": "Suggested: the most recent, they are equally complete"
+  },
+  "toTrash": "To move to the trash",
+  "onlyHere": "This copy also has:",
+  "nothingMore": "The copy you keep already has all of this information.",
+  "otherValue": "(the copy you keep has: {value})",
+  "notCopied": "will not be copied",
+  "copyFirst": "First copy this information to the one you keep",
+  "copyNotes": "Copied notes will carry your name and today’s date. They can only be removed in Paperless.",
+  "trashHelp": "In the Paperless trash, a document can be put back for 30 days, unless your Paperless is set up differently.",
+  "shared": "“{title}” belongs to someone else. Paperless may refuse to delete it, and you would not see it in its trash.",
+  "cannotDelete": "Your Paperless account is not allowed to delete documents.",
+  "trash": {
+    "_type": "plural",
+    "one": "Move {shown} copy to the trash",
+    "other": "Move {shown} copies to the trash"
+  },
+  "keepAll": "Keep them all",
+  "trashTitle": {
+    "_type": "plural",
+    "one": "Move this document to the trash?",
+    "other": "Move these {shown} documents to the trash?"
+  },
+  "trashKept": "Kept: {title}",
+  "trashConfirm": "Yes, move to the trash",
+  "cancel": "Cancel",
+  "preparing": "Comparing the copies…",
+  "resolved": "Only one copy is left.",
+  "resolvedHelp": "A document moved to the trash can be put back from the history.",
+  "next": "Continue"
 }

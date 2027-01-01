@@ -44,7 +44,9 @@
     "sources": {
       "transform": "Changement sur plusieurs documents",
       "edit": "Modifié à la main ici",
-      "rollback": "Retour en arrière"
+      "rollback": "Retour en arrière",
+      "trash": "Mis à la corbeille",
+      "restore": "Sorti de la corbeille"
     },
     "job": "voir le détail",
     "before": "Avant",

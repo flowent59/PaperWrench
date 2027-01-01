@@ -40,7 +40,11 @@
     "csv": "Corrections made in a spreadsheet",
     "transform": "Documents changed",
     "ai": "AI suggestions accepted",
-    "rollback": "Changes undone"
+    "rollback": "Changes undone",
+    "trash": "Duplicates moved to the trash",
+    "restore": "Documents taken out of the trash",
+    "copied": "Information copied from a duplicate",
+    "notes": "Notes copied from a duplicate"
   },
   "pause": "Pause",
   "stop": "Stop",
@@ -96,5 +100,9 @@
     "skipped_permission": "Change not allowed",
     "skipped_missing": "Not found",
     "cancelled": "Not handled"
+  },
+  "outcomesOf": {
+    "trash": "Moved to the trash",
+    "restore": "Put back"
   }
 }

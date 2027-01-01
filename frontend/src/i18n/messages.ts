@@ -65,6 +65,8 @@ function materialize(catalog: RawCatalog, locale: Locale) {
       ...catalog.change,
       done: (count: number, shown: string) => plural(catalog.change.done, count, locale, { shown }),
       restored: (count: number, shown: string) => plural(catalog.change.restored, count, locale, { shown }),
+      trashed: (count: number, shown: string) => plural(catalog.change.trashed, count, locale, { shown }),
+      putBack: (count: number, shown: string) => plural(catalog.change.putBack, count, locale, { shown }),
       refused: (count: number, shown: string) => plural(catalog.change.refused, count, locale, { shown }),
       undoAsk: (count: number, shown: string) => plural(catalog.change.undoAsk, count, locale, { shown }),
       undoLeft: (count: number, shown: string) => plural(catalog.change.undoLeft, count, locale, { shown }),
@@ -116,6 +118,10 @@ function materialize(catalog: RawCatalog, locale: Locale) {
     duplicates: {
       ...catalog.duplicates,
       groupSize: (count: number) => plural(catalog.duplicates.groupSize, count, locale, { count }),
+      otherFile: (count: number, numbers: string) => plural(catalog.duplicates.otherFile, count, locale, { numbers }),
+      information: (count: number, shown: string) => plural(catalog.duplicates.information, count, locale, { shown }),
+      trash: (count: number, shown: string) => plural(catalog.duplicates.trash, count, locale, { shown }),
+      trashTitle: (count: number, shown: string) => plural(catalog.duplicates.trashTitle, count, locale, { shown }),
     },
     expectations: {
       ...catalog.expectations,

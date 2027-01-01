@@ -31,7 +31,9 @@
       "core:created": "Document date",
       "core:added": "Date added",
       "core:modified": "Last change",
-      "core:archive_serial_number": "Archive number"
+      "core:archive_serial_number": "Archive number",
+      "core:in_trash": "In the trash",
+      "core:notes": "Notes"
     }
   },
   "operatorLabel": {

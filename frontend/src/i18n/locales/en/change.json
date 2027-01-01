@@ -50,5 +50,17 @@
     "one": "{shown} document is still in error and will be left as it is.",
     "other": "{shown} documents are still in error and will be left as they are."
   },
-  "race": "Meanwhile, avoid changing these documents elsewhere."
+  "race": "Meanwhile, avoid changing these documents elsewhere.",
+  "trashed": {
+    "_type": "plural",
+    "one": "Done: {shown} document moved to the trash.",
+    "other": "Done: {shown} documents moved to the trash."
+  },
+  "putBack": {
+    "_type": "plural",
+    "one": "{shown} document put back.",
+    "other": "{shown} documents put back."
+  },
+  "putBackAction": "Put back",
+  "puttingBack": "Putting back…"
 }

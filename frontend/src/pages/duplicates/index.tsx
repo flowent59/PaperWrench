@@ -1,4 +1,4 @@
-/** Probable duplicates: search, review groups, record decisions. Never writes to Paperless. */
+/** Probable duplicates: search, review groups, then keep one copy of those that are. */
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import * as React from 'react'
@@ -54,9 +54,9 @@ function Groups({ scanId }: { scanId: string }) {
       <Choice key={item} active={item === state} onClick={() => { setState(item); setPage(1); setSelected(null) }}>
         {m.states[item]} ({formatNumber(totals[item])})</Choice>)}</div>
     {noted && <p role="status" className="text-sm font-medium">{m.noted}</p>}
-    {data.items.length === 0 && <p>{m.nothingHere}</p>}
+    {data.items.length === 0 && current === null && <p>{m.nothingHere}</p>}
     {current !== null && <Comparison key={current} scanId={scanId} groupKey={current}
-      onDecided={() => { setSelected(null); setNoted(true) }} />}
+      onDecided={(next, answered = false) => { setSelected(next ? null : current); setNoted(next && answered) }} />}
     {others.length > 0 && <section aria-label={m.others} className="space-y-3">
       {current !== null && <h2 className="text-lg font-semibold">{m.others}</h2>}
       <ul className="divide-y rounded-lg border bg-card">{others.map(group => {
@@ -66,6 +66,8 @@ function Groups({ scanId }: { scanId: string }) {
             <p className="break-words font-medium">{title}{group.size > group.titles.length && ' …'}</p>
             <p className="text-muted-foreground">{m.groupSize(group.size)}
               {group.review.state !== 'open' && `, ${m.reviewStates[group.review.state].toLocaleLowerCase()}`}</p>
+            {group.review.state === 'duplicates' && group.size <= group.titles.length
+              && group.titles.filter(item => item !== null).length < 2 && <p>{m.resolved}</p>}
             {group.oversized && <p>{m.tooLarge}</p>}
           </div>
           {!group.oversized && <Button variant="outline" size="sm" aria-label={fillIn(m.lookLabel, { title })}

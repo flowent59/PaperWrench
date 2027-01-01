@@ -26,8 +26,9 @@ Paperless-ngx instance. It is the toolbox for everything that happens *after*
 your documents are in Paperless: renaming three hundred documents from a
 template, fixing a custom field across a whole document type, finding the
 records that are missing a date, and reviewing safe rollback of proven bulk
-writes. It also points out probable duplicates and missing periodic documents,
-without ever deleting or merging anything.
+writes. It also points out missing periodic documents and probable duplicates,
+and can move the extra copies you confirm to the Paperless trash, from where
+they can be put back. It never deletes a document for good.
 
 It talks to Paperless exclusively through the public REST API, the same one
 your browser uses.
