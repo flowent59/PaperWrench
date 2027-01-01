@@ -86,7 +86,7 @@ export function Review({ draft, existing, onRestart }: {
   return <section aria-label={m.reviewTitle} className="space-y-4">
     <div>
       <h2 className="text-lg font-semibold">{m.reviewTitle}</h2>
-      <p className="text-sm text-muted-foreground">{draft.source === 'starter' ? m.starterBasis
+      <p className="text-sm text-muted-foreground">{draft.source === 'starter' ? m.starterBasis : draft.source === 'assistant' ? m.assistantBasis
         : m.basis(draft.read, formatNumber(draft.read), formatNumber(draft.total))}</p>
     </div>
     <fieldset disabled={busy} className="space-y-4">{KINDS.map(kind => <Group key={kind} kind={kind} draft={draft}

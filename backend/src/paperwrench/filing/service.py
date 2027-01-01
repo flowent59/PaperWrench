@@ -37,6 +37,7 @@ from paperwrench.filing.model import Current
 from paperwrench.filing.model import FilingItem
 from paperwrench.filing.model import FilingPage
 from paperwrench.filing.model import FilingRequest
+from paperwrench.filing.model import FilingSource
 from paperwrench.filing.model import FilingStatus
 from paperwrench.filing.model import FilingView
 from paperwrench.filing.model import Proposal
@@ -85,7 +86,7 @@ def _refused(message: str) -> PaperWrenchError:
     return PaperWrenchError(message, status_code=422, code=ErrorCode.VALIDATION_ERROR)
 
 
-def _writable(document: Document) -> bool:
+def writable(document: Document) -> bool:
     return document.user_can_change is True and document.deleted_at is None
 
 
@@ -95,7 +96,7 @@ def _empty_fields(document: Document, field_ids: Sequence[int]) -> list[int]:
 
 
 def _useful(document: Document, request: FilingRequest) -> bool:
-    return _writable(document) and (
+    return writable(document) and (
         request.tags
         or (request.types and (request.replace or document.document_type is None))
         or bool(request.field_ids if request.replace
@@ -172,20 +173,25 @@ def view(owner_id: int) -> FilingView | None:
             )
         )
         return FilingView(
+            source=FilingSource(row.source),
             types=request.types, tags=request.tags, field_ids=request.field_ids,
             replace=request.replace, kept=kept,
             **{status.value: counts[status.value] for status in FilingStatus},
         )
 
 
-def store_round(owner_id: int, request: FilingRequest, document_ids: Sequence[int]) -> str:
+def store_round(
+    owner_id: int, request: FilingRequest, document_ids: Sequence[int],
+    source: FilingSource = FilingSource.AI,
+) -> str:
     """Replace the previous round of this owner."""
     round_id = uuid4().hex
     with session_scope() as session:
         forget_old(session)
         session.execute(delete(Filing).where(Filing.owner_id == owner_id))
         session.add(Filing(
-            owner_id=owner_id, round_id=round_id, request_json=request.model_dump_json()
+            owner_id=owner_id, round_id=round_id, request_json=request.model_dump_json(),
+            source=source.value,
         ))
         session.flush()
         if document_ids:
@@ -286,7 +292,7 @@ def first_choice(proposal: Proposal) -> Choice:
         document_type=proposal.document_type.id if proposal.document_type else None,
         tag_ids=[item.id for item in proposal.tags],
         values=[AcceptedValue(field_id=item.field_id, value=item.value)
-                for item in proposal.fields],
+                for item in proposal.fields if not item.doubtful],
     )
 
 
@@ -334,7 +340,7 @@ class FilingService:
         text = excerpt(
             document.content or "", settings.ai_max_characters, masking=settings.ai_mask
         ).text
-        if not _writable(document):
+        if not writable(document):
             failed("DOCUMENT_NOT_EDITABLE")
             return
         if not text:
@@ -500,6 +506,8 @@ async def preview(
                 FilingDocument.owner_id == owner_id, FilingDocument.choice_json.is_not(None),
             ).order_by(FilingDocument.position)
         ))
+        if session.get_one(Filing, owner_id).source == FilingSource.ASSISTANT:
+            model = "assistant"
     choices = [(item, Choice.model_validate_json(text)) for item, text in rows]
     source = _Kept(
         [(item, choice) for item, choice in choices if choice.kept and not choice.empty],

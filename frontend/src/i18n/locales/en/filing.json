@@ -51,7 +51,7 @@
     "unsure": "To check ({count})",
     "failed": "Not read ({count})"
   },
-  "unsureHelp": "The AI found nothing certain enough. You can choose yourself.",
+  "unsureHelp": "Nothing certain enough was found. You can choose yourself.",
   "readAgain": "Read these documents again",
   "keep": "File this document",
   "keepLabel": "File {title}",
@@ -79,5 +79,7 @@
   "again": "Continue filing",
   "entry": "File the documents without a type",
   "keepValue": "Keep this value",
-  "noValue": "Nothing found"
+  "noValue": "Nothing found",
+  "fromAssistant": "Proposals left by your connected assistant.",
+  "doubtful": "This value was not found in the text of the document. Check it before you tick it."
 }

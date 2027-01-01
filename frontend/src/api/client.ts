@@ -615,6 +615,15 @@ export const organizationApi = {
   deleteDraft: () => apiFetch<unknown>('/organization/draft', { method: 'DELETE' }),
 }
 
+/** Keys of the assistants this person connects through MCP. */
+export const assistantsApi = {
+  read: () => apiFetch<import('./types').AssistantsView>('/assistants'),
+  create: (name: string, reads_text: boolean) => apiFetch<import('./types').NewAssistantKey>('/assistants/keys', {
+    method: 'POST', body: JSON.stringify({ name, reads_text }),
+  }),
+  revoke: (id: number) => apiFetch<unknown>(`/assistants/keys/${id}`, { method: 'DELETE' }),
+}
+
 /** File documents with existing names. Only `read` contacts the provider, only `apply` writes. */
 export const filingApi = {
   current: () => apiFetch<import('./types').FilingView | null>('/filing'),

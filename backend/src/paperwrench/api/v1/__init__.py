@@ -12,6 +12,7 @@ from fastapi import Depends
 from paperwrench.api.deps import require_session
 from paperwrench.api.v1 import ai_settings
 from paperwrench.api.v1 import analytics
+from paperwrench.api.v1 import assistants
 from paperwrench.api.v1 import auth
 from paperwrench.api.v1 import cleanup
 from paperwrench.api.v1 import collections
@@ -61,6 +62,7 @@ protected.include_router(ai_settings.router)
 protected.include_router(suggestions.router)
 protected.include_router(organization.router)
 protected.include_router(filing.router)
+protected.include_router(assistants.router)
 protected.include_router(schemas.router)
 protected.include_router(quality.router)
 protected.include_router(scans.router)

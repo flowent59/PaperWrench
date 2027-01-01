@@ -16,6 +16,7 @@ def upgrade() -> None:
         "filings",
         sa.Column("owner_id", sa.Integer(), autoincrement=False, nullable=False),
         sa.Column("round_id", sa.String(32), nullable=False),
+        sa.Column("source", sa.String(16), nullable=False),
         sa.Column("request_json", sa.Text(), nullable=False),
         sa.Column("updated_at", UtcDateTime(), nullable=False),
         sa.PrimaryKeyConstraint("owner_id", name=op.f("pk_filings")),

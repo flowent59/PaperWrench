@@ -200,5 +200,6 @@
       "amounts": "Montant total, Montant HT",
       "dates": "Échéance"
     }
-  }
+  },
+  "assistantBasis": "Proposé par votre assistant connecté. Rien n’est créé avant votre accord."
 }

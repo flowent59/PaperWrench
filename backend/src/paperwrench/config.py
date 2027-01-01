@@ -156,6 +156,11 @@ class Settings(BaseSettings):
         validation_alias="PAPERWRENCH_ALLOW_REGISTRATION",
         description="Let people without an account create one (ADR-0033).",
     )
+    allow_assistants: bool = Field(
+        default=True,
+        validation_alias="PAPERWRENCH_ALLOW_ASSISTANTS",
+        description="Let each person create keys for an assistant (MCP). Off without a key.",
+    )
     credential_key: SecretStr = Field(
         default=SecretStr(""), validation_alias="PAPERWRENCH_CREDENTIAL_KEY"
     )

@@ -186,6 +186,17 @@ Existing accounts still sign in and recover their password. A new person gets a 
 refusal. This includes someone who deleted their account: set the value back to `true`
 to let them in again.
 
+### Closing connected assistants
+
+Nobody can connect an assistant without first creating a key in Settings. To forbid it for
+everyone, existing keys included, set this in `.env` and recreate the container:
+
+```sh
+PAPERWRENCH_ALLOW_ASSISTANTS=false
+```
+
+See [Connected assistant](assistants.md).
+
 ### Upgrading from 0.11 or earlier
 
 - Accounts that remembered a token keep their username and password.

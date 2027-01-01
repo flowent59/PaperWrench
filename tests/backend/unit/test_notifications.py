@@ -7,6 +7,7 @@ from typing import Any
 from typing import cast
 
 import httpx
+import httpx2
 import pytest
 import respx
 from cryptography.fernet import Fernet
@@ -48,8 +49,8 @@ def service(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> Iterator[Not
     yield cast(NotificationService, state.notifications)
 
 
-def save(client: TestClient, **changes: Any) -> httpx.Response:
-    answer: httpx.Response = client.put(API, json={
+def save(client: TestClient, **changes: Any) -> httpx2.Response:
+    answer: httpx2.Response = client.put(API, json={
         "kind": "json", "url": URL, "on_finished": True, "on_failed": True, "on_approval": True,
         **changes,
     })

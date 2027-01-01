@@ -50,7 +50,14 @@ class FilingStatus(StrEnum):
     FAILED = "failed"
 
 
+class FilingSource(StrEnum):
+    AI = "ai"
+    #: Deposited by an assistant connected through MCP.
+    ASSISTANT = "assistant"
+
+
 class FilingView(BaseModel):
+    source: FilingSource
     types: bool
     tags: bool
     field_ids: list[int]
@@ -86,6 +93,8 @@ class FieldHint(BaseModel):
     field_id: int
     value: str | int | bool
     evidence: str
+    #: Not read in the document: shown, never ticked in advance.
+    doubtful: bool = False
 
 
 class Proposal(BaseModel):

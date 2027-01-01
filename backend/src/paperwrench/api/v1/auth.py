@@ -18,6 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from paperwrench.api.deps import get_auth_session
+from paperwrench.assistants.keys import revoke_all
 from paperwrench.auth.credentials import CredentialVault
 from paperwrench.auth.credentials import invalid_credentials
 from paperwrench.auth.credentials import revoke_autonomous_schedules
@@ -349,6 +350,7 @@ async def delete_credentials(
     credential = db.get(LocalCredential, record.paperless_user_id)
     if credential is not None:
         revoke_autonomous_schedules(db, record.paperless_user_id)
+        revoke_all(db, record.paperless_user_id)
         db.delete(credential)
         db.commit()
     await request.app.state.sessions.delete_owner(record.paperless_user_id)

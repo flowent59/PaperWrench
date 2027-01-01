@@ -51,7 +51,7 @@
     "unsure": "À vérifier ({count})",
     "failed": "Non lus ({count})"
   },
-  "unsureHelp": "L’IA n’a rien trouvé d’assez sûr. Vous pouvez choisir vous-même.",
+  "unsureHelp": "Rien d’assez sûr n’a été trouvé. Vous pouvez choisir vous-même.",
   "readAgain": "Relire ces documents",
   "keep": "Ranger ce document",
   "keepLabel": "Ranger {title}",
@@ -79,5 +79,7 @@
   "again": "Continuer le rangement",
   "entry": "Ranger les documents sans type",
   "keepValue": "Garder cette valeur",
-  "noValue": "Rien de trouvé"
+  "noValue": "Rien de trouvé",
+  "fromAssistant": "Propositions laissées par votre assistant connecté.",
+  "doubtful": "Cette valeur n’a pas été retrouvée dans le texte du document. Vérifiez-la avant de la cocher."
 }

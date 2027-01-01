@@ -27,12 +27,15 @@ from starlette.middleware.base import RequestResponseEndpoint
 from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.responses import Response
+from starlette.routing import Route
 from starlette.types import Receive
 from starlette.types import Scope
 from starlette.types import Send
 
 from paperwrench import __version__
 from paperwrench.api.v1 import api_router
+from paperwrench.assistants.server import PATH as MCP_PATH
+from paperwrench.assistants.server import AssistantEndpoint
 from paperwrench.auth import SessionStore
 from paperwrench.auth.credentials import CredentialVault
 from paperwrench.config import Settings
@@ -210,6 +213,17 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         return response
 
 
+class Assistants:
+    """The MCP endpoint of the running application, or 404 when it is turned off."""
+
+    def __init__(self, app: FastAPI) -> None:
+        self._app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        endpoint = self._app.state.assistants or Response(status_code=404)
+        await endpoint(scope, receive, send)
+
+
 def _register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(PaperWrenchError)
     async def _handle_paperwrench_error(_request: Request, exc: PaperWrenchError) -> JSONResponse:
@@ -351,6 +365,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.notifications = NotificationService(app.state.credential_vault, app.state.jobs)
         app.state.notifications.start()
 
+        endpoint = None
+        if settings.allow_assistants:
+            endpoint = AssistantEndpoint(app.state.credential_vault)
+        app.state.assistants = endpoint
+
         heartbeat = asyncio.create_task(
             _heartbeat_loop(instance_id, app.state.jobs, app.state.sessions)
         )
@@ -365,7 +384,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             paperless_api_version=settings.paperless_api_version,
         )
         try:
-            yield
+            async with endpoint.running() if endpoint else contextlib.nullcontext():
+                yield
         finally:
             heartbeat.cancel()
             maintenance.cancel()
@@ -416,6 +436,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     _register_exception_handlers(app)
     app.include_router(api_router)
+
+    app.router.routes.append(Route(MCP_PATH, endpoint=Assistants(app), include_in_schema=False))
 
     static_dir = settings.resolved_static_dir
     if static_dir is not None:

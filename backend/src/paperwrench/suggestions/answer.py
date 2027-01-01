@@ -31,7 +31,7 @@ _NUMBER = re.compile(r"(?:\d{1,3}(?:[\s.,'\u2019]\d{3})+|\d+)(?:[.,]\d{1,2})?(?!
 
 # An amount or a date that its own quote contradicts is an error, or text written to
 # steer the model. A small local model does obey such text (ADR-0024).
-_MUST_BE_READ = frozenset({"monetary", "integer", "date"})
+MUST_BE_READ = frozenset({"monetary", "integer", "date"})
 
 SYSTEM = (
     "You read one document and fill in metadata fields. Answer only with the requested JSON. "
@@ -121,7 +121,7 @@ def _amount(raw: str) -> str:
     return f"{_CURRENCIES.get(sign, sign)}{found['sign']}{whole}.{found['cents']}"
 
 
-def _convert(raw: str, field: CustomField) -> Any:
+def convert(raw: str, field: CustomField) -> Any:
     """Read one answer strictly. Raises ``ValueError`` instead of repairing it."""
     kind = field.data_type
     value: Any = raw.strip()
@@ -149,7 +149,7 @@ def _convert(raw: str, field: CustomField) -> Any:
     return value
 
 
-def _literal(value: Any, raw: str, evidence: str, field: CustomField) -> bool:
+def literal(value: Any, raw: str, evidence: str, field: CustomField) -> bool:
     """The value can be read in the evidence. A date only needs its day and year."""
     kind = field.data_type
     if kind == "boolean":
@@ -188,14 +188,14 @@ def _one(answer: Any, field: CustomField, document: str) -> Suggestion:
     if not quoted(evidence, document):
         return refuse(Rejection.NO_EVIDENCE)
     try:
-        value = _convert(raw, field)
+        value = convert(raw, field)
     except (ValueError, KeyError, PaperlessValidationError):
         return refuse(Rejection.INVALID_VALUE)
-    literal = _literal(value, raw, evidence, field)
-    if not literal and field.data_type in _MUST_BE_READ:
+    found = literal(value, raw, evidence, field)
+    if not found and field.data_type in MUST_BE_READ:
         return refuse(Rejection.MISMATCH)
     return Suggestion(
-        field_id=field.id, value=value, evidence=" ".join(evidence.split()), literal=literal
+        field_id=field.id, value=value, evidence=" ".join(evidence.split()), literal=found
     )
 
 

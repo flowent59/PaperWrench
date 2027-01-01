@@ -6,7 +6,7 @@ const labels = {
   en: { prepare: 'Prepare', start: 'Start reading', review: 'Review the proposals', see: 'See what it gives for 1 document' },
   fr: { prepare: 'Préparer', start: 'Commencer la lecture', review: 'Relire les propositions', see: 'Voir ce que cela donne pour 1 document' },
 } as const
-const view = (change: object) => ({ types: true, tags: true, field_ids: [], replace: false,
+const view = (change: object) => ({ source: 'ai', types: true, tags: true, field_ids: [], replace: false,
   waiting: 0, proposed: 0, unsure: 0, failed: 0, kept: 0, ...change })
 
 for (const [locale, viewport] of LAYOUTS) {

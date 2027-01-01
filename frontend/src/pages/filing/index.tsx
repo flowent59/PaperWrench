@@ -90,6 +90,7 @@ function Filing({ status, filing }: { status: SuggestionStatus; filing: FilingVi
       : <p>{m.noAi} <Link className={LINK} to="/settings">{messages.organization.openSettings}</Link></p>
   }
   return <>
+    {filing.source === 'assistant' && <p>{m.fromAssistant}</p>}
     {(filing.waiting > 0 || reading) && <ReadNext status={status} filing={filing} onBusy={setReading} />}
     {filing.proposed + filing.unsure + filing.failed > 0
       && <ReviewProposals filing={filing} busy={reading || busy} />}

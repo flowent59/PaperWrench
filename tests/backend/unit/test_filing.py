@@ -12,10 +12,10 @@ from sqlalchemy import func
 from sqlalchemy import select
 
 from paperwrench.config import Settings
+from paperwrench.db.base import utcnow
 from paperwrench.db.models import Filing
 from paperwrench.db.models import FilingDocument
 from paperwrench.db.models import JobStatus
-from paperwrench.db.models import utcnow
 from paperwrench.db.session import session_scope
 from paperwrench.errors import PaperWrenchError
 from paperwrench.filing import reading
@@ -24,6 +24,7 @@ from paperwrench.filing.model import Choice
 from paperwrench.filing.model import FilingRequest
 from paperwrench.filing.model import FilingStatus
 from paperwrench.filing.model import FilingView
+from paperwrench.filing.model import Proposal
 from paperwrench.filing.model import ReadNext
 from paperwrench.filing.service import FilingService
 from paperwrench.jobs import store
@@ -241,7 +242,7 @@ async def test_an_answer_to_a_replaced_round_is_dropped(base: Harness) -> None:
         assert row is not None
         old = row.round_id
     await begin(base)
-    assert not service.record(OWNER, old, 1, reading.Proposal())
+    assert not service.record(OWNER, old, 1, Proposal())
     assert waiting() == [1, 4]
 
 

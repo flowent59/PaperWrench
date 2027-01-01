@@ -55,7 +55,7 @@ class Known:
     data_type: CustomFieldDataType | None = None
 
 
-def _key(name: str) -> str:
+def same_name(name: str) -> str:
     return " ".join(sorted(words(name)))
 
 
@@ -63,7 +63,7 @@ def _grouped(found: Iterable[tuple[int, str, DetailFormat | None]]) -> list[Grou
     """One group per spelling, then per name that differs by an accent or a letter."""
     groups: dict[str, Group] = {}
     for document_id, label, format_ in found:
-        group = groups.setdefault(_key(label), Group(label))
+        group = groups.setdefault(same_name(label), Group(label))
         group.documents.add(document_id)
         group.labels[label] += 1
         if format_ is not None:
@@ -98,8 +98,8 @@ def merge(groups: list[Group], answer: Any, known: list[Known]) -> list[Group]:
 
     The name is one of the labels or one Paperless has, never a word of the model's own.
     """
-    existing = {_key(item.name) for item in known}
-    waiting = {_key(label): group for group in groups for label in group.labels}
+    existing = {same_name(item.name) for item in known}
+    waiting = {same_name(label): group for group in groups for label in group.labels}
     merged: list[Group] = []
     for entry in answer if isinstance(answer, list) else []:
         if not isinstance(entry, dict) or not isinstance(entry.get("labels"), list):
@@ -107,16 +107,16 @@ def merge(groups: list[Group], answer: Any, known: list[Known]) -> list[Group]:
         name = general(entry.get("name"))
         members: list[Group] = []
         for label in entry["labels"]:
-            group = waiting.get(_key(label)) if isinstance(label, str) else None
+            group = waiting.get(same_name(label)) if isinstance(label, str) else None
             if group is not None and all(group is not member for member in members):
                 members.append(group)
         if not members or len(members) > min(MAX_SYNONYMS, max(2, len(groups) // 2)):
             continue
         # Two names Paperless has are two things: merging them is for the cleanup page.
-        if sum(_key(member.name) in existing for member in members) > 1:
+        if sum(same_name(member.name) in existing for member in members) > 1:
             continue
-        keys = {_key(label) for member in members for label in member.labels}
-        if not name or _key(name) not in keys | existing:
+        keys = {same_name(label) for member in members for label in member.labels}
+        if not name or same_name(name) not in keys | existing:
             if len(members) < 2:
                 continue
             name = max(members, key=lambda member: len(member.documents)).name
@@ -132,14 +132,14 @@ def merge(groups: list[Group], answer: Any, known: list[Known]) -> list[Group]:
     # Two answers of the model can carry the same name.
     result: dict[str, Group] = {}
     for group in [*merged, *left.values()]:
-        first = result.setdefault(_key(group.name), group)
+        first = result.setdefault(same_name(group.name), group)
         if first is not group:
             first.absorb(group)
     return list(result.values())
 
 
 def _item(kind: ItemKind, group: Group, known: dict[str, Known]) -> PlanItem | None:
-    existing = known.get(_key(group.name))
+    existing = known.get(same_name(group.name))
     data_type = None
     if kind is ItemKind.FIELD:
         data_type = existing.data_type if existing else (
@@ -151,7 +151,8 @@ def _item(kind: ItemKind, group: Group, known: dict[str, Known]) -> PlanItem | N
             kind=kind, name=name, data_type=data_type,
             existing_id=existing.id if existing else None, documents=len(group.documents),
             seen_as=[
-                label for label, _ in group.labels.most_common() if _key(label) != _key(name)
+                label for label, _ in group.labels.most_common()
+                if same_name(label) != same_name(name)
             ][:5],
         )
     except ValidationError:
@@ -165,10 +166,10 @@ def build(
     items: list[PlanItem] = []
     types: set[str] = set()
     for kind in ItemKind:
-        existing = {_key(item.name): item for item in reversed(known[kind])}
+        existing = {same_name(item.name): item for item in reversed(known[kind])}
         chosen = []
         for group in sorted(groups[kind], key=lambda item: -len(item.documents)):
-            key = _key(group.name)
+            key = same_name(group.name)
             if " ".join(group.name.casefold().split()) in EMPTY_NAMES and key not in existing:
                 continue
             if len(group.documents) < 2 and readings >= ENOUGH and key not in existing:

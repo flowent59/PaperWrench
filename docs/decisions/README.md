@@ -44,6 +44,7 @@ edited: a new record supersedes it, and the old one is marked accordingly.
 | [0034](0034-start-from-the-action.md) | Start from the action, choose documents one way everywhere | Accepted; amends 0012, 0013 and 0027 |
 | [0035](0035-organization-assistant.md) | An AI proposes types, tags and fields; administrators choose it on screen | Accepted |
 | [0036](0036-file-documents-with-existing-names.md) | An AI files documents with existing names, a person reviews each one | Accepted |
+| [0037](0037-assistants-through-mcp.md) | Assistants read through MCP and deposit proposals, a person applies them | Accepted |
 
 ## Format
 

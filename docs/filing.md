@@ -40,11 +40,21 @@ forgotten when you drop it, or 30 days after the last use.
 
 ## Results with a small local model
 
-Measured on __DATE__ with Gemma 3 (4B, Q4) in Ollama, on four processor cores without a
+Measured on 2027-01-01 with Gemma 3 (4B, Q4) in Ollama, on four processor cores without a
 graphics card. 30 short invented French documents, 10 types and 13 tags to choose from, three
 documents that fit no type.
 
-__TABLE__
+| | Right | Wrong | Left empty although there was an answer |
+| --- | --- | --- | --- |
+| Type (30 documents) | 25 | 1 | 4 |
+| Tag | 12 | 7 | 15 |
+| Amount | 20 | 1 | 2 |
+| Reference | 12 | 1 | 2 |
+
+Types and values are a good start. **Tags are not reliable with a model this small**: one in
+three is wrong. Look at them closely, or untick tags before the reading.
+
+One document took 20 to 30 seconds.
 
 The time depends mostly on the computer: with a graphics card, expect a few seconds. A
 larger model makes fewer mistakes. The passage shown next to each proposal is there to

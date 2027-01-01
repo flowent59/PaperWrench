@@ -19,6 +19,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
+from sqlalchemy import Boolean
 from sqlalchemy import CheckConstraint
 from sqlalchemy import ForeignKey
 from sqlalchemy import Index
@@ -779,6 +780,35 @@ class AiSettings(Base):
     timeout: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
+class AssistantKey(Base):
+    """Lets one assistant act for its owner through MCP (ADR-0037)."""
+
+    __tablename__ = "assistant_keys"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    owner_id: Mapped[int] = mapped_column(Integer, index=True)
+    name: Mapped[str] = mapped_column(String(60))
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    reads_text: Mapped[bool] = mapped_column(Boolean)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+    last_used_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+
+
+class AssistantCall(Base):
+    """What an assistant asked for. Never what it was answered."""
+
+    __tablename__ = "assistant_calls"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    owner_id: Mapped[int] = mapped_column(Integer, index=True)
+    #: Kept by name: the key may be gone.
+    key_name: Mapped[str] = mapped_column(String(60))
+    tool: Mapped[str] = mapped_column(String(64))
+    documents: Mapped[int] = mapped_column(Integer)
+    succeeded: Mapped[bool] = mapped_column(Boolean)
+    called_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+
+
 class Filing(Base):
     """One owner's round of filing: what is asked, until it is applied or dropped (ADR-0036)."""
 
@@ -787,6 +817,8 @@ class Filing(Base):
     owner_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
     #: Changes with each round, so that a late answer never lands in the next one.
     round_id: Mapped[str] = mapped_column(String(32), nullable=False)
+    #: ``ai`` for the configured model, ``assistant`` for proposals deposited through MCP.
+    source: Mapped[str] = mapped_column(String(16), default="ai", nullable=False)
     request_json: Mapped[str] = mapped_column(Text, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         UtcDateTime, default=utcnow, onupdate=utcnow, nullable=False

@@ -43,6 +43,13 @@ key-loss/host-compromise limits, [ADR-0019](decisions/0019-remembered-credential
 [ADR-0033](decisions/0033-local-accounts-only.md). The operator can close account
 creation with `PAPERWRENCH_ALLOW_REGISTRATION=false`.
 
+`/mcp` lets an assistant of the person's choice consult Paperless. It answers only to a
+personal key, accepted in the `Authorization` header and never through the session cookie.
+SQLite holds only a hash of the key. No tool applies, deletes or confirms anything, and
+the text of documents needs a separate permission. Calls are limited and logged without their
+content. `PAPERWRENCH_ALLOW_ASSISTANTS=false` closes the address. See
+[assistants.md](assistants.md) and [ADR-0037](decisions/0037-assistants-through-mcp.md).
+
 Sessions are not recoverable after restart. Durable jobs remain interrupted
 until their owner authenticates and explicitly resumes them. The container runs
 non-root with a read-only root filesystem in Compose. Keep

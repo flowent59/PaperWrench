@@ -52,7 +52,9 @@ nobody watches, and needs the agreement to outlive the session.
 
 ## Trial
 
-Five wordings were compared on 30 documents, see [Filing documents](../filing.md). Asking the
+Five wordings were compared on 30 documents, see
+[Filing documents](../filing.md). The one kept gives 25 types right, 1 wrong and 4 left empty.
+Tags stay weak: 12 right for 7 wrong. Asking the
 model to describe the document in its own words first made it worse, not better.
 
 ## Alternatives considered

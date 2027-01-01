@@ -37,6 +37,8 @@ services:
       PAPERWRENCH_WEBHOOKS: ${PAPERWRENCH_WEBHOOKS:-true}
       # false: nobody can create a new account, existing ones keep working.
       PAPERWRENCH_ALLOW_REGISTRATION: ${PAPERWRENCH_ALLOW_REGISTRATION:-true}
+      # false: nobody can connect an assistant (docs/assistants.md). Closed without a key anyway.
+      PAPERWRENCH_ALLOW_ASSISTANTS: ${PAPERWRENCH_ALLOW_ASSISTANTS:-true}
       # Required to sign in: encrypts the token of each account (docs/deployment.md).
       PAPERWRENCH_CREDENTIAL_KEY: ${PAPERWRENCH_CREDENTIAL_KEY:-}
       # Automatic backups in /data/backups, off at 0 (docs/deployment.md).

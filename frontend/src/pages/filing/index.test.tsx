@@ -11,7 +11,7 @@ import { messages } from '@/i18n/messages'
 import { FilingPage } from '.'
 
 const m = messages.filing
-const view = (change: Partial<FilingView>): FilingView => ({ types: true, tags: true, field_ids: [1], replace: false,
+const view = (change: Partial<FilingView>): FilingView => ({ source: 'ai', types: true, tags: true, field_ids: [1], replace: false,
   waiting: 0, proposed: 0, unsure: 0, failed: 0, kept: 0, ...change })
 const proposed: FilingItem = { document_id: 7, title: 'Scan 7', status: 'proposed', error_code: null,
   current: { document_type: null, tag_ids: [] },

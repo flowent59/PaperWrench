@@ -13,7 +13,7 @@ import { inputClass } from '@/components/scans/styles'
 import { Button } from '@/components/ui/button'
 import { Choice, Step } from '@/components/ui/choice'
 import { errorMessage, issueMessage } from '@/i18n/errors'
-import { fillIn, formatNumber } from '@/i18n/format'
+import { fillIn, formatCurrency, formatNumber } from '@/i18n/format'
 import { messages } from '@/i18n/messages'
 import { ValueField } from '@/pages/modify/form'
 import { fillValue } from '@/pages/modify/model'
@@ -160,7 +160,8 @@ function FieldValue({ title, field, fields, options, proposed, value, onChange }
   const key = `custom_field:${field.id}`
   const named = { field: field.name, title }
   const typed = draft === null ? null : fillValue(key, draft, fields) as Value | null
-  const label = last === undefined ? m.noValue
+  const amount = field.data_type === 'monetary' ? /^([A-Z]{3})(-?\d+(?:\.\d+)?)$/u.exec(String(last)) : null
+  const label = last === undefined ? m.noValue : amount?.[1] && amount[2] ? formatCurrency(amount[1], amount[2])
     : valueLabel({ source: 'custom_field', field_id: field.id, display_name: field.name }, last, options)
   return <div className="space-y-1 text-sm">
     <div className="flex flex-wrap items-center gap-2">
@@ -171,6 +172,7 @@ function FieldValue({ title, field, fields, options, proposed, value, onChange }
         onClick={() => setDraft(last === undefined ? '' : String(last))}>{m.fix}</Button>}
     </div>
     {value === proposed?.value && <Passage text={proposed?.evidence} />}
+    {proposed?.doubtful && <p className="text-warning">{m.doubtful}</p>}
     {draft !== null && <div className="space-y-2 rounded-md border p-3">
       <ValueField fieldKey={key} value={draft} fields={fields} options={options} onChange={setDraft} />
       <div className="flex flex-wrap gap-2">

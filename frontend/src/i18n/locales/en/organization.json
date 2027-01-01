@@ -200,5 +200,6 @@
       "amounts": "Total amount, Net amount",
       "dates": "Due date"
     }
-  }
+  },
+  "assistantBasis": "Proposed by your connected assistant. Nothing is created before you agree."
 }

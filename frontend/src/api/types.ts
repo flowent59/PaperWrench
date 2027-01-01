@@ -971,7 +971,7 @@ export interface PlanItem {
   kept: boolean
 }
 export interface OrganizationDraft {
-  source: 'ai' | 'starter'
+  source: 'ai' | 'starter' | 'assistant'
   total: number
   read: number
   items: PlanItem[]
@@ -982,6 +982,21 @@ export interface OrganizationCreation {
   status: 'created' | 'exists' | 'forbidden' | 'refused' | 'unknown'
 }
 
+export interface AssistantKey {
+  id: number
+  name: string
+  reads_text: boolean
+  created_at: string
+  last_used_at: string | null
+}
+/** The only answer that holds the secret. */
+export interface NewAssistantKey extends AssistantKey { secret: string }
+export interface AssistantsView {
+  allowed: boolean
+  keys: AssistantKey[]
+  calls: { id: number; key_name: string; tool: string; documents: number; succeeded: boolean; called_at: string }[]
+}
+
 export interface FilingRequest {
   targets: TransformationTarget
   types: boolean
@@ -990,6 +1005,7 @@ export interface FilingRequest {
   replace: boolean
 }
 export interface FilingView {
+  source: 'ai' | 'assistant'
   types: boolean
   tags: boolean
   field_ids: number[]
@@ -1016,7 +1032,7 @@ export interface FilingItem {
   proposal: {
     document_type: { id: number; evidence: string } | null
     tags: { id: number; evidence: string }[]
-    fields: { field_id: number; value: string | number | boolean; evidence: string }[]
+    fields: { field_id: number; value: string | number | boolean; evidence: string; doubtful?: boolean }[]
   }
   choice: FilingChoice
 }

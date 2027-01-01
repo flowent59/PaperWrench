@@ -160,7 +160,7 @@ class OrganizationService:
     ) -> Proposal:
         """Group the labels. Without a usable answer, close spellings are still grouped."""
         settings = self._ai.require_agreed(request.host, request.model)
-        known = await _known(client)
+        known = await existing_names(client)
         groups = plan.collect(request.readings)
         labels = {
             name: [
@@ -190,7 +190,7 @@ class OrganizationService:
         return Proposal(items=plan.build(groups, known, len(request.readings)))
 
 
-async def _known(client: PaperlessClient) -> dict[ItemKind, list[plan.Known]]:
+async def existing_names(client: PaperlessClient) -> dict[ItemKind, list[plan.Known]]:
     """Read now, not from the cache: creating twice is worse than one more request."""
     return {
         ItemKind.TYPE: [
@@ -232,7 +232,7 @@ async def create(
     """Create what is missing. Asking twice creates nothing twice."""
     names = {
         kind: {item.name.casefold() for item in items}
-        for kind, items in (await _known(client)).items()
+        for kind, items in (await existing_names(client)).items()
     }
     results: list[Creation] = []
     lost = False
