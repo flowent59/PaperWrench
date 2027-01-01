@@ -9,6 +9,7 @@ import type { CollectionView, DatasetQuery } from '@/api/types'
 import { DocumentPicker } from '@/components/document-picker'
 import { KeepSearch } from '@/components/document-picker/keep'
 import { describeQuery } from '@/components/document-picker/model'
+import { PaperlessLink } from '@/components/documents/paperless-link'
 import { useFieldOptions } from '@/components/scans/fields'
 import { inputClass } from '@/components/scans/styles'
 import { useScopeReady } from '@/components/scans/use-scope-ready'
@@ -190,7 +191,8 @@ export function CollectionPage() {
               {member.document.title}</Link>
             <span className="block text-muted-foreground">{[member.document.document_type?.name,
               member.document.correspondent?.name, member.document.created && formatDateValue(member.document.created)]
-              .filter(Boolean).join(', ')}</span></span>
+              .filter(Boolean).join(', ')}</span>
+            <PaperlessLink documentId={member.document_id} title={member.document.title} /></span>
             : <span>{m.unavailable}</span>}
           {collection?.kind !== 'dynamic' && <Button size="sm" variant="ghost" disabled={busy}
             aria-label={`${m.remove} ${member.document?.title ?? member.document_id}`}

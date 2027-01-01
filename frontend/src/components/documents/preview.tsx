@@ -3,9 +3,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { FileText } from 'lucide-react'
 import * as React from 'react'
+import { Link } from 'react-router'
 
 import { documentsApi } from '@/api/client'
 import { usePaperlessStatus } from '@/api/queries'
+import { PaperlessLink } from '@/components/documents/paperless-link'
 import { Dialog } from '@/components/ui/dialog'
 import { errorMessage } from '@/i18n/errors'
 import { fillIn } from '@/i18n/format'
@@ -44,12 +46,14 @@ function Viewer({ documentId, title, onClose }: {
 }
 
 /** Thumbnail opening the document, and the way to Paperless when its address is known. */
-export function DocumentPreview({ documentId, title }: {
+export function DocumentPreview({ documentId, title, explainMissing = false }: {
   documentId: number; title: string | null | undefined
+  /** Say how to turn the link on, where one document has the whole page. */
+  explainMissing?: boolean
 }) {
   const [open, setOpen] = React.useState(false)
   const [missing, setMissing] = React.useState(false)
-  const publicUrl = usePaperlessStatus().data?.public_url
+  const status = usePaperlessStatus().data
   const name = `${title ?? ''} (#${documentId})`.trim()
 
   return <div className="flex w-32 shrink-0 flex-col items-start gap-1">
@@ -61,8 +65,9 @@ export function DocumentPreview({ documentId, title }: {
         : <img className="h-40 w-full rounded-md bg-white object-contain" alt="" loading="lazy"
           src={documentsApi.fileUrl(documentId, 'thumb')} onError={() => setMissing(true)} />}
     </button>
-    {publicUrl && <a className={LINK} href={`${publicUrl}/documents/${documentId}/details`}
-      target="_blank" rel="noreferrer" aria-label={fillIn(m.paperlessLabel, { name })}>{m.paperless}</a>}
+    <PaperlessLink documentId={documentId} title={title} />
+    {explainMissing && status && !status.public_url && <p className="text-xs text-muted-foreground">
+      {m.noLink} <Link className="focus-ring rounded text-primary underline" to="/settings">{m.enableLink}</Link></p>}
     {open && <Viewer documentId={documentId} title={name} onClose={() => setOpen(false)} />}
   </div>
 }

@@ -6,6 +6,7 @@ import { Link } from 'react-router'
 
 import { expectationsApi } from '@/api/client'
 import type { CoverageCell, CoveragePage, CoverageState, GroupValue } from '@/api/types'
+import { PaperlessLink } from '@/components/documents/paperless-link'
 import { Pager } from '@/components/scans/pager'
 import { inputClass } from '@/components/scans/styles'
 import { Button } from '@/components/ui/button'
@@ -86,7 +87,8 @@ function Details({ expectationId, selection, due, onClose }: {
           <span className="text-muted-foreground">{fillIn(m.dateValue, {
             value: item.period_value == null || item.period_value === ''
               ? m.noDate : String(item.period_value),
-          })}</span>
+          })}</span>{' '}
+          <PaperlessLink documentId={item.document_id} title={item.title} />
         </> : messages.scans.unavailable}
       </li>)}</ul>
       {data.items.length < data.total && <p>{fillIn(m.more, {

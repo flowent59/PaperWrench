@@ -6,6 +6,7 @@ import { Link } from 'react-router'
 import { correctionsApi, previewsApi } from '@/api/client'
 import { useCustomFields } from '@/api/queries'
 import type { CsvDateFormat, CsvImportReport } from '@/api/types'
+import { PaperlessLink } from '@/components/documents/paperless-link'
 import { StagedReview } from '@/components/scans/staged-review'
 import { inputClass } from '@/components/scans/styles'
 import { keyLabel } from '@/components/scans/values'
@@ -101,7 +102,9 @@ function Report({ report }: { report: CsvImportReport }) {
             <td className="p-2">{issue.row ?? m.wholeFile}</td>
             <td className="break-words p-2">{issue.column === null ? '' : keyLabel(issue.column, fields)}</td>
             <td className="p-2">{issueMessage(issue.code)}</td>
-            <td className="p-2">{issue.document_id !== null && <Link className="text-primary underline" to={`/documents/${issue.document_id}`}>{m.openDocument}</Link>}</td>
+            <td className="p-2">{issue.document_id !== null && <span className="flex flex-col items-start gap-1">
+              <Link className="text-primary underline" to={`/documents/${issue.document_id}`}>{m.openDocument}</Link>
+              <PaperlessLink documentId={issue.document_id} title={null} className="whitespace-nowrap" /></span>}</td>
           </tr>)}</tbody>
         </table></div>
     </>}

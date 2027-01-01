@@ -123,7 +123,11 @@ default is UTC. Automations keep the time zone of the browser that turned them o
 
 Set `PAPERWRENCH_PAPERLESS_PUBLIC_URL` to the address you type in a browser to open
 Paperless, for example `https://paperless.example.org`, then recreate the container.
-Each document then has a link to its Paperless page. `PAPERLESS_URL` stays the
+Documents then have a "View in Paperless" link, under their thumbnail and in the
+lists, which opens their Paperless page in a new tab with your own Paperless session.
+A Paperless served in a subfolder is written with it, for example
+`https://example.org/paperless`. Settings shows the address in use, or the line to add
+to a compose file taken from an older version. `PAPERLESS_URL` stays the
 address the server uses. Without this setting, thumbnails and files still open in
 PaperWrench, only the links are missing.
 
