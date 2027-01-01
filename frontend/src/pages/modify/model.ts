@@ -94,7 +94,7 @@ export function blockLabel(block: Block, fields: CustomFieldDefinition[]): strin
   return keyLabel(block.key, fields)
 }
 
-function fillValue(key: string, value: string, fields: CustomFieldDefinition[]): unknown {
+export function fillValue(key: string, value: string, fields: CustomFieldDefinition[]): unknown {
   if (key.startsWith('core:')) return /^\d+$/u.test(value) ? Number(value) : null
   const type = fields.find(field => `custom_field:${field.id}` === key)?.data_type
   if (type === 'boolean') return value === '' ? null : value === 'true'

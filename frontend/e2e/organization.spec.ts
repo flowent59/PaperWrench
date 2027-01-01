@@ -25,6 +25,8 @@ for (const [locale, viewport] of LAYOUTS) {
       if (path === '/maintenance') return { database_bytes: 1000, reusable_bytes: 0, jobs: 0, retention_days: null,
         backups: { available: false, interval_hours: 24, keep: 7, last_error: null, items: [] } }
       if (path === '/ai-settings/models') return { names: ['big', 'tiny'] }
+      if (path === '/assistants') return { allowed: true, keys: [{ id: 1, name: 'Claude '.repeat(8), reads_text: true,
+        created_at: '2027-01-01T10:00:00Z', last_used_at: null }], calls: [] }
       if (path !== '/ai-settings') return undefined
       if (method === 'PUT') state = { ...NONE, ...body() as object, key: undefined, source: 'saved' }
       return state

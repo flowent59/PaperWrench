@@ -36,6 +36,17 @@ function materialize(catalog: RawCatalog, locale: Locale) {
       ...catalog.ai,
       found: (count: number, shown: string) => plural(catalog.ai.found, count, locale, { shown }),
     },
+    missing: {
+      ...catalog.missing,
+      seen: (count: number, shown: string) => plural(catalog.missing.seen, count, locale, { shown }),
+      ask: (count: number, shown: string) => plural(catalog.missing.ask, count, locale, { shown }),
+    },
+    filing: {
+      ...catalog.filing,
+      waiting: (count: number, shown: string) => plural(catalog.filing.waiting, count, locale, { shown }),
+      remaining: (count: number, shown: string) => plural(catalog.filing.remaining, count, locale, { shown }),
+      preview: (count: number, shown: string) => plural(catalog.filing.preview, count, locale, { shown }),
+    },
     organization: {
       ...catalog.organization,
       skipped: (count: number, shown: string) => plural(catalog.organization.skipped, count, locale, { shown }),

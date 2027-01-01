@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import cast
 
 import httpx
+import httpx2
 import pytest
 import respx
 from argon2 import PasswordHasher
@@ -42,8 +43,8 @@ def vault_client(credential_settings: Settings) -> Iterator[TestClient]:
         yield client
 
 
-def enroll(client: TestClient, token: str = TOKEN, password: str = PASSWORD) -> httpx.Response:
-    response: httpx.Response = client.post(
+def enroll(client: TestClient, token: str = TOKEN, password: str = PASSWORD) -> httpx2.Response:
+    response: httpx2.Response = client.post(
         "/api/v1/auth/register",
         json={
             "token": token,
@@ -54,8 +55,8 @@ def enroll(client: TestClient, token: str = TOKEN, password: str = PASSWORD) -> 
     return response
 
 
-def login(client: TestClient, username: str = "alice", password: str = PASSWORD) -> httpx.Response:
-    response: httpx.Response = client.post(
+def login(client: TestClient, username: str = "alice", password: str = PASSWORD) -> httpx2.Response:
+    response: httpx2.Response = client.post(
         "/api/v1/auth/login",
         json={
             "username": username,

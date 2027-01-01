@@ -1090,7 +1090,7 @@ export interface PlanItem {
   kept: boolean
 }
 export interface OrganizationDraft {
-  source: 'ai' | 'starter'
+  source: 'ai' | 'starter' | 'assistant'
   total: number
   read: number
   items: PlanItem[]
@@ -1100,6 +1100,71 @@ export interface OrganizationCreation {
   name: string
   status: 'created' | 'exists' | 'forbidden' | 'refused' | 'unknown'
 }
+
+export interface AssistantKey {
+  id: number
+  name: string
+  reads_text: boolean
+  created_at: string
+  last_used_at: string | null
+}
+/** The only answer that holds the secret. */
+export interface NewAssistantKey extends AssistantKey { secret: string }
+export interface AssistantsView {
+  allowed: boolean
+  keys: AssistantKey[]
+  calls: { id: number; key_name: string; tool: string; documents: number; succeeded: boolean; called_at: string }[]
+}
+
+export interface MissingName {
+  kind: OrganizationKind
+  name: string
+  data_type: string | null
+  existing_id: number | null
+  documents: number
+  examples: { document_id: number; title: string | null }[]
+}
+
+export interface FilingRequest {
+  targets: TransformationTarget
+  types: boolean
+  tags: boolean
+  field_ids: number[]
+  replace: boolean
+}
+export interface FilingView {
+  source: 'ai' | 'assistant'
+  types: boolean
+  tags: boolean
+  field_ids: number[]
+  replace: boolean
+  waiting: number
+  proposed: number
+  unsure: number
+  failed: number
+  kept: number
+}
+export type FilingStatus = 'proposed' | 'unsure' | 'failed'
+export interface FilingChoice {
+  kept: boolean
+  document_type: number | null
+  tag_ids: number[]
+  values: { field_id: number; value: string | number | boolean }[]
+}
+export interface FilingItem {
+  document_id: number
+  title: string | null
+  status: FilingStatus
+  error_code: string | null
+  current: { document_type: number | null; tag_ids: number[] } | null
+  proposal: {
+    document_type: { id: number; evidence: string } | null
+    tags: { id: number; evidence: string }[]
+    fields: { field_id: number; value: string | number | boolean; evidence: string; doubtful?: boolean }[]
+  }
+  choice: FilingChoice
+}
+export interface FilingPageView { items: FilingItem[]; total: number; page_count: number }
 
 export interface SuggestionStatus {
   enabled: boolean

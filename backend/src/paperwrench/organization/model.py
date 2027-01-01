@@ -134,7 +134,7 @@ class Draft(BaseModel):
     """What is kept between two visits."""
 
     model_config = ConfigDict(extra="forbid")
-    source: Literal["ai", "starter"]
+    source: Literal["ai", "starter", "assistant"]
     #: Documents of the base when the sample was chosen.
     total: int = Field(default=0, ge=0)
     read: int = Field(default=0, ge=0, le=MAX_SAMPLE)

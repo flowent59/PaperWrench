@@ -10,7 +10,6 @@ from datetime import timedelta
 from time import monotonic
 from typing import Literal
 
-from pydantic import SecretStr
 from sqlalchemy import select
 from sqlalchemy import text
 from sqlalchemy import update
@@ -20,12 +19,14 @@ from paperwrench.auth.credentials import CredentialVault
 from paperwrench.auth.credentials import invalid_credentials
 from paperwrench.auth.credentials import revoke_autonomous_schedules
 from paperwrench.auth.service import SessionStore
+from paperwrench.auth.unattended import check_identity
+from paperwrench.auth.unattended import client_for
+from paperwrench.auth.unattended import stored
 from paperwrench.db.base import utcnow
 from paperwrench.db.models import UNFINISHED_JOBS
 from paperwrench.db.models import Job
 from paperwrench.db.models import JobStatus
 from paperwrench.db.models import LocalCredential
-from paperwrench.db.models import PaperlessIdentity
 from paperwrench.db.models import RuleSchedule
 from paperwrench.db.models import SavedRule
 from paperwrench.db.models import ScheduleRun
@@ -302,23 +303,9 @@ class ScheduleEngine:
             if autonomous:
                 if self.vault is None or not self.vault.settings.autonomous_schedules:
                     raise invalid_credentials()
-                with session_scope() as db:
-                    credential = db.get(LocalCredential, owner_id)
-                    identity = db.get(PaperlessIdentity, owner_id)
-                    if (credential is None or identity is None
-                            or identity.paperless_url != self.vault.settings.paperless_url):
-                        raise invalid_credentials()
-                    ciphertext = credential.encrypted_token
-                    settings = self.vault.settings.model_copy(update={
-                        "paperless_token": SecretStr(self.vault.decrypt(credential)),
-                        "paperless_token_file": None,
-                    })
-                    upstream_id, username = identity.upstream_user_id, credential.username
-                client = private_client = PaperlessClient(settings)
-                profile = await client.get_profile()
-                if (not profile["identity_verified"] or profile["upstream_user_id"] != upstream_id
-                        or profile["username"] != username):
-                    raise invalid_credentials()
+                ciphertext, upstream_id, username = stored(self.vault, owner_id)
+                client = private_client = client_for(self.vault, owner_id)
+                await check_identity(client, upstream_id, username)
                 registry = MetadataRegistry(client)
             else:
                 auth = await self.sessions.resolve(self.bindings.get(schedule_id))

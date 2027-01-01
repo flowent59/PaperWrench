@@ -9,6 +9,7 @@ import { errorMessage } from '@/i18n/errors'
 import { fillIn } from '@/i18n/format'
 import { messages, type Locale } from '@/i18n/messages'
 import { AiSettings } from './ai-settings'
+import { AssistantSettings } from './assistant-settings'
 import { NotificationSettings } from './notification-settings'
 import { StorageSettings } from './storage-settings'
 
@@ -88,6 +89,7 @@ export function SettingsPage() {
         </Button>
       </section>
       <AiSettings />
+      <AssistantSettings />
       <NotificationSettings />
       <StorageSettings />
     </div>

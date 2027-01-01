@@ -656,6 +656,44 @@ export const organizationApi = {
   deleteDraft: () => apiFetch<unknown>('/organization/draft', { method: 'DELETE' }),
 }
 
+/** Keys of the assistants this person connects through MCP. */
+export const assistantsApi = {
+  read: () => apiFetch<import('./types').AssistantsView>('/assistants'),
+  create: (name: string, reads_text: boolean) => apiFetch<import('./types').NewAssistantKey>('/assistants/keys', {
+    method: 'POST', body: JSON.stringify({ name, reads_text }),
+  }),
+  revoke: (id: number) => apiFetch<unknown>(`/assistants/keys/${id}`, { method: 'DELETE' }),
+}
+
+/** File documents with existing names. Only `read` contacts the provider, only `apply` writes. */
+export const filingApi = {
+  current: () => apiFetch<import('./types').FilingView | null>('/filing'),
+  start: (request: import('./types').FilingRequest) =>
+    apiFetch<{ filing: import('./types').FilingView; matched: number }>('/filing', {
+      method: 'POST', body: JSON.stringify(request),
+    }),
+  discard: () => apiFetch<unknown>('/filing', { method: 'DELETE' }),
+  sample: () => apiFetch<{ document_id: number; title: string | null; text: string }[]>('/filing/sample'),
+  read: (host: string, model: string, language: 'en' | 'fr') => apiFetch<import('./types').FilingView | null>('/filing/read', {
+    method: 'POST', body: JSON.stringify({ host, model, language }),
+  }),
+  missing: () => apiFetch<import('./types').MissingName[]>('/filing/missing'),
+  acceptMissing: (items: { kind: string; proposed: string; name: string; data_type: string | null }[]) =>
+    apiFetch<{ items: import('./types').OrganizationCreation[] }>('/filing/missing', {
+      method: 'POST', body: JSON.stringify({ items }),
+    }),
+  readAgain: () => apiFetch<import('./types').FilingView | null>('/filing/read-again', { method: 'POST' }),
+  documents: (status: import('./types').FilingStatus, page: number) =>
+    apiFetch<import('./types').FilingPageView>(
+      `/filing/documents?status=${status}&page=${page}`),
+  choose: (id: number, choice: import('./types').FilingChoice) => apiFetch<unknown>(`/filing/documents/${id}`, {
+    method: 'PUT', body: JSON.stringify(choice),
+  }),
+  preview: () => apiFetch<CreatedPreview>('/filing/previews', { method: 'POST' }),
+  apply: (preview: CreatedPreview, acknowledgeExternalRace: boolean, excludeErrors = false) =>
+    applyStaged('/filing/apply', preview, acknowledgeExternalRace, excludeErrors),
+}
+
 /** AI suggestions. Only `ask` makes the server contact the provider. */
 export const suggestionsApi = {
   status: () => apiFetch<import('./types').SuggestionStatus>('/suggestions/status'),

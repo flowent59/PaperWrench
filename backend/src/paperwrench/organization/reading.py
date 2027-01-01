@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import re
-import unicodedata
 from typing import Any
 
 from pydantic import ValidationError
@@ -13,6 +12,9 @@ from paperwrench.organization.model import MAX_DETAILS
 from paperwrench.organization.model import Detail
 from paperwrench.organization.model import DetailFormat
 from paperwrench.organization.model import Reading
+from paperwrench.suggestions.answer import closed
+from paperwrench.suggestions.answer import parse
+from paperwrench.suggestions.answer import plain
 
 LANGUAGES = {"en": "English", "fr": "French"}
 #: Examples in the language of the answer: a small model copies the language it reads.
@@ -49,23 +51,16 @@ _GROUP = (
 )
 
 
-def _object(properties: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "type": "object", "properties": properties, "required": list(properties),
-        "additionalProperties": False,
-    }
-
-
-READING_SCHEMA = _object({
+READING_SCHEMA = closed({
     "kind": {"type": ["string", "null"]},
     "subject": {"type": ["string", "null"]},
-    "details": {"type": "array", "items": _object({
+    "details": {"type": "array", "items": closed({
         "name": {"type": "string"},
         "value": {"type": "string"},
     })},
 })
-GROUPING_SCHEMA = _object({
-    group: {"type": "array", "items": _object({
+GROUPING_SCHEMA = closed({
+    group: {"type": "array", "items": closed({
         "name": {"type": "string"}, "labels": {"type": "array", "items": {"type": "string"}},
     })}
     for group in GROUPS
@@ -89,20 +84,6 @@ def grouping_question(
     labels: dict[str, list[str]], existing: dict[str, list[str]], language: str
 ) -> list[dict[str, str]]:
     return _messages(_GROUP, language, {"labels": labels, "existing": existing})
-
-
-def parse(content: str) -> dict[str, Any] | None:
-    """The JSON object of an answer, even inside a sentence or a code fence."""
-    start, end = content.find("{"), content.rfind("}")
-    try:
-        answer = json.loads(content[start:end + 1]) if start >= 0 else None
-    except (ValueError, RecursionError):
-        return None
-    return answer if isinstance(answer, dict) else None
-
-
-def _plain(text: str) -> str:
-    return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
 
 
 def general(label: Any) -> str | None:
@@ -135,7 +116,7 @@ def _detail(raw: Any, document: str) -> Detail | None:
     """Kept only when its value is really in the document."""
     if not isinstance(raw, dict) or not isinstance(raw.get("value"), str):
         return None
-    value = _plain(raw["value"])
+    value = plain(raw["value"])
     if value not in document or not re.search(r"\d|\w{3}", value):
         return None
     try:
@@ -149,13 +130,13 @@ def read(content: str, document_id: int, text: str) -> Reading | None:
     answer = parse(content)
     if answer is None:
         return None
-    document = _plain(text)
+    document = plain(text)
     raw = answer.get("details")
     details: dict[str, Detail] = {}
     for item in raw if isinstance(raw, list) else []:
         detail = _detail(item, document)
         if detail is not None and len(details) < MAX_DETAILS:
-            details.setdefault(_plain(detail.name), detail)
+            details.setdefault(plain(detail.name), detail)
 
     def label(name: str) -> str | None:
         value = general(answer.get(name))

@@ -19,6 +19,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
+from sqlalchemy import Boolean
 from sqlalchemy import CheckConstraint
 from sqlalchemy import ForeignKey
 from sqlalchemy import Index
@@ -823,6 +824,68 @@ class AiSettings(Base):
     encrypted_key: Mapped[str | None] = mapped_column(Text)
     daily_documents: Mapped[int] = mapped_column(Integer, nullable=False)
     timeout: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class AssistantKey(Base):
+    """Lets one assistant act for its owner through MCP (ADR-0039)."""
+
+    __tablename__ = "assistant_keys"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    owner_id: Mapped[int] = mapped_column(Integer, index=True)
+    name: Mapped[str] = mapped_column(String(60))
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    reads_text: Mapped[bool] = mapped_column(Boolean)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+    last_used_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+
+
+class AssistantCall(Base):
+    """What an assistant asked for. Never what it was answered."""
+
+    __tablename__ = "assistant_calls"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    owner_id: Mapped[int] = mapped_column(Integer, index=True)
+    #: Kept by name: the key may be gone.
+    key_name: Mapped[str] = mapped_column(String(60))
+    tool: Mapped[str] = mapped_column(String(64))
+    documents: Mapped[int] = mapped_column(Integer)
+    succeeded: Mapped[bool] = mapped_column(Boolean)
+    called_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+
+
+class Filing(Base):
+    """One owner's round of filing: what is asked, until it is applied or dropped (ADR-0038)."""
+
+    __tablename__ = "filings"
+
+    owner_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    #: Changes with each round, so that a late answer never lands in the next one.
+    round_id: Mapped[str] = mapped_column(String(32), nullable=False)
+    #: ``ai`` for the configured model, ``assistant`` for proposals deposited through MCP.
+    source: Mapped[str] = mapped_column(String(16), default="ai", nullable=False)
+    request_json: Mapped[str] = mapped_column(Text, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        UtcDateTime, default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+
+class FilingDocument(Base):
+    """What is proposed for one document: IDs, values and the words they come from."""
+
+    __tablename__ = "filing_documents"
+
+    owner_id: Mapped[int] = mapped_column(
+        ForeignKey("filings.owner_id", ondelete="CASCADE"), primary_key=True
+    )
+    document_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    error_code: Mapped[str | None] = mapped_column(String(64))
+    proposal_json: Mapped[str | None] = mapped_column(Text)
+    #: What the person made of it. The proposal stays, to change one's mind.
+    choice_json: Mapped[str | None] = mapped_column(Text)
 
 
 class OrganizationDraft(Base):

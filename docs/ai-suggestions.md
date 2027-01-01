@@ -22,7 +22,8 @@ A value is set aside when its passage is not in the text, when it does not suit 
 field, or when an amount, number or date is not readable in its passage.
 
 To decide which types, tags and fields you need in the first place, see
-[Organization](organization.md).
+[Organization](organization.md). To give types, tags and values to many documents at once,
+see [Filing documents](filing.md).
 
 ## Configuration
 
@@ -48,7 +49,7 @@ Masking and the text length are only set here.
 | `PAPERWRENCH_AI_API_KEY_FILE` | unset | File holding the key (Docker secrets). Takes precedence. |
 | `PAPERWRENCH_AI_MASK` | `true` | Mask recognisable identifiers before sending. |
 | `PAPERWRENCH_AI_MAX_CHARACTERS` | `8000` | Text sent per document, 500 to 50000. |
-| `PAPERWRENCH_AI_DAILY_DOCUMENTS` | `100` | Documents per UTC day for the whole instance. Restarts with the process. |
+| `PAPERWRENCH_AI_DAILY_DOCUMENTS` | `100` | Documents per UTC day for the whole instance, up to 100000. With a local model, raise it. Restarts with the process. |
 | `PAPERWRENCH_AI_TIMEOUT` | `120` | Seconds to wait for one answer. |
 
 Restart PaperWrench after changing a variable. To turn the feature off, remove the setting

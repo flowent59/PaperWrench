@@ -134,7 +134,6 @@
     "unknown": "Paperless n’a pas répondu, vous pouvez réessayer"
   },
   "next": "Vous pouvez maintenant ranger vos documents avec ces noms.",
-  "openModify": "Modifier des documents",
   "notSaved": "Vos derniers changements ne sont pas gardés :",
   "starter": {
     "home": {
@@ -201,5 +200,6 @@
       "amounts": "Montant total, Montant HT",
       "dates": "Échéance"
     }
-  }
+  },
+  "assistantBasis": "Proposé par votre assistant connecté. Rien n’est créé avant votre accord."
 }

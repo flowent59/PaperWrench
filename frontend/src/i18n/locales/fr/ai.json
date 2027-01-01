@@ -22,7 +22,7 @@
   "chooseModel": "Choisir un modèle",
   "advanced": "Réglages avancés",
   "daily": "Documents envoyés par jour, au maximum",
-  "dailyHelp": "Pour tous les utilisateurs réunis. Protège d’une facture surprise avec un service payant.",
+  "dailyHelp": "Pour tous les utilisateurs réunis. Protège d’une facture surprise avec un service payant. Avec un modèle local, vous pouvez l’augmenter sans risque.",
   "timeout": "Attente maximale d’une réponse, en secondes",
   "timeoutHelp": "À augmenter si votre modèle local est lent.",
   "save": "Enregistrer",

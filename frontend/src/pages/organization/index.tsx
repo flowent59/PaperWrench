@@ -62,6 +62,9 @@ function State() {
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="text-2xl font-semibold">{formatNumber(count)}</dd>
     </div>)}</dl>
-    {data.close_names > 0 && <Link to="/cleanup" className="inline-block text-primary underline">{m.cleanup}</Link>}
+    <div className="flex flex-wrap gap-x-5 gap-y-1">
+      {data.without_type > 0 && <Link to="/filing" className="text-primary underline">{messages.filing.entry}</Link>}
+      {data.close_names > 0 && <Link to="/cleanup" className="text-primary underline">{m.cleanup}</Link>}
+    </div>
   </section>
 }

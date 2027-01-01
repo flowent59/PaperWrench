@@ -22,7 +22,7 @@
   "chooseModel": "Choose a model",
   "advanced": "Advanced settings",
   "daily": "Documents sent per day, at most",
-  "dailyHelp": "For all users together. Avoids a surprise bill with a paid service.",
+  "dailyHelp": "For all users together. Avoids a surprise bill with a paid service. With a local model, you can raise it safely.",
   "timeout": "Longest wait for an answer, in seconds",
   "timeoutHelp": "Increase it if your local model is slow.",
   "save": "Save",

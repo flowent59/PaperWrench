@@ -3,6 +3,7 @@
 from typing import Any
 
 import httpx
+import httpx2
 import pytest
 import respx
 from fastapi.testclient import TestClient
@@ -58,8 +59,8 @@ def _paperless(item: dict[str, Any], *, admin: bool = True) -> respx.Route:
     return respx.delete(f"{API}/tags/7/").mock(return_value=httpx.Response(204))
 
 
-def _delete(client: TestClient, name: str = "Old") -> httpx.Response:
-    response: httpx.Response = client.post(
+def _delete(client: TestClient, name: str = "Old") -> httpx2.Response:
+    response: httpx2.Response = client.post(
         "/api/v1/cleanup/tags/7/delete", json={"name": name}
     )
     return response

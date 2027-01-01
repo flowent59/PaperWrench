@@ -23,7 +23,7 @@ export function getSections(): Section[] {
     { to: '/collections', label: m.collections, icon: FolderTree },
     { to: '/modify', label: m.modify, icon: PencilLine,
       inside: ['/transformations', '/extraction', '/suggestions'] },
-    { to: '/quality', label: m.check, icon: ShieldCheck, inside: ['/schemas'], tabs: [
+    { to: '/quality', label: m.check, icon: ShieldCheck, inside: ['/schemas', '/filing'], tabs: [
       { to: '/quality', label: m.tabs.quality },
       { to: '/duplicates', label: m.tabs.duplicates },
       { to: '/expectations', label: m.tabs.expectations },

@@ -39,6 +39,7 @@ from paperwrench.paperless.models import Document
 from paperwrench.paperless.models import MetadataKind
 from paperwrench.scans.service import read_visible
 from paperwrench.suggestions import provider
+from paperwrench.suggestions.answer import parse
 from paperwrench.suggestions.service import SuggestionService
 from paperwrench.suggestions.text import Excerpt
 from paperwrench.suggestions.text import excerpt
@@ -159,7 +160,7 @@ class OrganizationService:
     ) -> Proposal:
         """Group the labels. Without a usable answer, close spellings are still grouped."""
         settings = self._ai.require_agreed(request.host, request.model)
-        known = await _known(client)
+        known = await existing_names(client)
         groups = plan.collect(request.readings)
         labels = {
             name: [
@@ -182,14 +183,14 @@ class OrganizationService:
                     reading.grouping_question(labels, existing, request.language),
                     reading.GROUPING_SCHEMA,
                 )
-                answer = reading.parse(content)
+                answer = parse(content)
                 outcome.answered = answer is not None
             for name, kind in zip(reading.GROUPS, ItemKind, strict=True):
                 groups[kind] = plan.merge(groups[kind], (answer or {}).get(name), known[kind])
         return Proposal(items=plan.build(groups, known, len(request.readings)))
 
 
-async def _known(client: PaperlessClient) -> dict[ItemKind, list[plan.Known]]:
+async def existing_names(client: PaperlessClient) -> dict[ItemKind, list[plan.Known]]:
     """Read now, not from the cache: creating twice is worse than one more request."""
     return {
         ItemKind.TYPE: [
@@ -231,7 +232,7 @@ async def create(
     """Create what is missing. Asking twice creates nothing twice."""
     names = {
         kind: {item.name.casefold() for item in items}
-        for kind, items in (await _known(client)).items()
+        for kind, items in (await existing_names(client)).items()
     }
     results: list[Creation] = []
     lost = False

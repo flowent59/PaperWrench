@@ -114,7 +114,7 @@ function Form({ saved, done, setDone }: {
         <summary className="cursor-pointer">{m.advanced}</summary>
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <label className="block space-y-1 text-sm"><span className="block">{m.daily}</span>
-            <input className={INPUT} type="number" required min={1} max={10000} value={daily}
+            <input className={INPUT} type="number" required min={1} max={100000} value={daily}
               onChange={event => { setDaily(event.target.value); setDone('') }} />
             <span className="block text-muted-foreground">{m.dailyHelp}</span></label>
           <label className="block space-y-1 text-sm"><span className="block">{m.timeout}</span>

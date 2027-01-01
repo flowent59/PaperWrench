@@ -52,6 +52,8 @@
     "INVALID_TEMPLATE": "The text to write is incomplete.",
     "INVALID_CLEAR": "This field cannot be emptied that way.",
     "DOCUMENT_NOT_EDITABLE": "You are not allowed to change this document.",
+    "ASSISTANTS_DISABLED": "The administrator turned assistants off.",
+    "DOCUMENT_WITHOUT_TEXT": "This document has no text to read.",
     "DOCUMENT_UNAVAILABLE": "This document no longer exists, or you can no longer see it.",
     "DOCUMENT_FORBIDDEN": "You are not allowed to change this document.",
     "DOCUMENT_INVALID": "Paperless returned an unreadable document.",

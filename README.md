@@ -123,6 +123,11 @@ local Ollama or another provider you connect in Settings. See
 **Organization** proposes the document types, tags and fields you need, from your documents
 or from a ready-made base, and creates those you keep. See
 [Organization](docs/organization.md).
+**File my documents** then proposes the type, a tag and field values of each document with
+these names, for you to review. See [Filing documents](docs/filing.md).
+**Connected assistant**, closed until you create a key, lets an assistant such as Claude Code
+consult Paperless and leave proposals for you to review (MCP). See
+[Connected assistant](docs/assistants.md).
 See [docs/roadmap.md](docs/roadmap.md), [preview API](docs/preview-api.md) and
 [Job API](docs/job-api.md) and [rollback API](docs/rollback-api.md).
 

@@ -133,7 +133,7 @@ def _review(state: Any, review: DuplicateReview | None) -> GroupReview:
     })
 
 
-def _members(db: Session, scan_id: str, group_key: str, limit: int) -> list[int]:
+def group_members(db: Session, scan_id: str, group_key: str, limit: int) -> list[int]:
     return list(db.scalars(
         select(QualityScanEntry.document_id)
         .where(
@@ -176,7 +176,8 @@ async def list_groups(
         .offset((page - 1) * GROUPS_PER_PAGE).limit(GROUPS_PER_PAGE)
     ).all()
     shown = {
-        item.group_key: _members(db, scan_id, item.group_key, TITLES_SHOWN) for item, _, _ in found
+        item.group_key: group_members(db, scan_id, item.group_key, TITLES_SHOWN)
+        for item, _, _ in found
     }
     visible = await scans.read_visible(client, [i for ids in shown.values() for i in ids])
     return GroupPage(
@@ -239,7 +240,7 @@ async def compare_group(
     definitions = {field.id: field for field in await registry.all_custom_fields()}
     correspondents = {item.id: item.name for item in await registry.all_correspondents()}
     types = {item.id: item.name for item in await registry.all_document_types()}
-    ids = _members(db, scan_id, group_key, MAX_GROUP)
+    ids = group_members(db, scan_id, group_key, MAX_GROUP)
     visible = await scans.read_visible(client, ids, one_by_one=True)
 
     def named(names: dict[int, str], item: int | None) -> NamedReference | None:
@@ -295,7 +296,7 @@ def review_group(
     """Remember a decision for these documents, these criteria and these values."""
     scan = scans.completed(db, scan_id, owner_id, ScanKind.DUPLICATES)
     row = _group(db, scan, group_key)
-    if data.reference_document_id is not None and data.reference_document_id not in _members(
+    if data.reference_document_id is not None and data.reference_document_id not in group_members(
         db, scan_id, group_key, MAX_GROUP
     ):
         raise PaperWrenchError(
@@ -350,7 +351,7 @@ def _confirmed(
             "Confirm first that these documents are duplicates.",
             status_code=409, code=ErrorCode.CONFLICT,
         )
-    return review, _members(db, scan_id, group_key, MAX_GROUP)
+    return review, group_members(db, scan_id, group_key, MAX_GROUP)
 
 
 async def _inbox(registry: MetadataRegistry) -> set[int]:
