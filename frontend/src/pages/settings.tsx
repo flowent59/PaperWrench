@@ -6,10 +6,14 @@ import { useAuth } from '@/auth-context'
 import { useTheme, type Theme } from '@/components/theme-provider'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/i18n/errors'
+import { fillIn } from '@/i18n/format'
 import { messages, type Locale } from '@/i18n/messages'
 import { AiSettings } from './ai-settings'
 import { NotificationSettings } from './notification-settings'
 import { StorageSettings } from './storage-settings'
+
+/** To paste under `environment:` in the compose file. Never PAPERLESS_URL: often internal to Docker. */
+const COMPOSE_LINE = 'PAPERWRENCH_PAPERLESS_PUBLIC_URL: "https://paperless.example.org"'
 
 export function SettingsPage() {
   const { locale, changeLocale } = useAuth()
@@ -72,6 +76,13 @@ export function SettingsPage() {
         <h2 className="text-lg font-semibold">{m.paperless}</h2>
         <p className="text-sm text-muted-foreground">{m.operatorScope}</p>
         <p role="status">{diagnosis}</p>
+        {result?.public_url && <p className="text-sm break-words">
+          {fillIn(m.publicUrl, { url: result.public_url })}</p>}
+        {result && !result.public_url && <div className="space-y-2 text-sm">
+          <p>{m.publicUrlMissing}</p>
+          <pre className="whitespace-pre-wrap break-all rounded bg-muted p-2">{COMPOSE_LINE}</pre>
+          <p className="text-muted-foreground">{m.publicUrlRestart}</p>
+        </div>}
         <Button type="button" variant="outline" disabled={status.isFetching} onClick={() => void status.refetch()}>
           {m.checkAgain}
         </Button>

@@ -21,5 +21,8 @@
     "degraded": "Part of PaperWrench is not working. The server logs say why."
   },
   "paperlessProblem": "PaperWrench cannot use Paperless.",
-  "openSettings": "See in settings"
+  "openSettings": "See in settings",
+  "publicUrl": "“View in Paperless” links lead to {url}",
+  "publicUrlMissing": "To show the “View in Paperless” links, add this line under “environment:” in your docker-compose.yml file, with the address you type in a browser to open Paperless:",
+  "publicUrlRestart": "Then recreate the container: docker compose up -d"
 }

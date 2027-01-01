@@ -9,6 +9,7 @@ import { useCustomFields } from '@/api/queries'
 import type { CustomFieldDefinition, JobScope, JobState, JobView } from '@/api/types'
 import { JobOutcome, JobProgress, RetryJob, UndoJob } from '@/components/change/follow'
 import { plainValue } from '@/components/change/rows'
+import { PaperlessLink } from '@/components/documents/paperless-link'
 import { useFieldOptions, type FieldOptions } from '@/components/scans/fields'
 import { Pager } from '@/components/scans/pager'
 import { inputClass } from '@/components/scans/styles'
@@ -135,6 +136,7 @@ function Documents({ job, options, fields }: { job: JobView; options: FieldOptio
         <div className="min-w-0 flex-1 basis-60">
           <p className="break-words font-medium">{target.title ?? messages.scans.unavailable}</p>
           <p className="text-muted-foreground">{m.outcomes[target.status]}</p>
+          {target.title !== null && <PaperlessLink documentId={target.document_id} title={target.title} />}
           {target.error && <p>{issueMessage(target.error, target.http_status)}</p>}
           {Object.entries(target.excluded_operations ?? {}).map(([field, reason]) =>
             <p key={field}>{labelled(keyLabel(field, fields), issueMessage(reason))}</p>)}

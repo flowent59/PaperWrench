@@ -5,5 +5,7 @@
   "noThumbnail": "Pas de miniature",
   "newTab": "Ouvrir dans un nouvel onglet",
   "paperless": "Voir dans Paperless",
-  "paperlessLabel": "Voir dans Paperless le document {name}"
+  "paperlessLabel": "Voir dans Paperless le document {name}",
+  "noLink": "Pas encore de lien vers Paperless.",
+  "enableLink": "Comment l’activer"
 }
