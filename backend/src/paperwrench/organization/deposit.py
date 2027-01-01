@@ -1,4 +1,4 @@
-"""An organization written by an assistant, for a person to review (ADR-0037)."""
+"""An organization written by an assistant, for a person to review (ADR-0039)."""
 
 from __future__ import annotations
 

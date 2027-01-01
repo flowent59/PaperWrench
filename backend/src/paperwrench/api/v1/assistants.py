@@ -1,4 +1,4 @@
-"""Keys that let an assistant consult Paperless through ``/mcp`` (ADR-0037)."""
+"""Keys that let an assistant consult Paperless through ``/mcp`` (ADR-0039)."""
 
 from __future__ import annotations
 

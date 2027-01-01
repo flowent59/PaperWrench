@@ -1,4 +1,4 @@
-"""Proposals written by an assistant, for a person to review like any other (ADR-0037)."""
+"""Proposals written by an assistant, for a person to review like any other (ADR-0039)."""
 
 from __future__ import annotations
 

@@ -1,9 +1,9 @@
-# ADR-0037: Assistants read through MCP and deposit proposals, a person applies them
+# ADR-0039: Assistants read through MCP and deposit proposals, a person applies them
 
 ## Status
 
 Accepted. Uses the reviews of [ADR-0035](0035-organization-assistant.md) and
-[ADR-0036](0036-file-documents-with-existing-names.md).
+[ADR-0038](0038-file-documents-with-existing-names.md).
 
 ## Context
 

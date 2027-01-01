@@ -3,7 +3,7 @@
 **File my documents** reads documents with an AI and proposes their type, a tag and the
 values of the fields you choose, only with names that Paperless already has. It never
 creates a name, and writes nothing before you confirm. Open it from **Check ›
-Organization**. Design: [ADR-0036](decisions/0036-file-documents-with-existing-names.md).
+Organization**. Design: [ADR-0038](decisions/0038-file-documents-with-existing-names.md).
 
 It needs an AI, local or not: see [AI suggestions](ai-suggestions.md#configuration). To
 decide on the names first, see [Organization](organization.md).

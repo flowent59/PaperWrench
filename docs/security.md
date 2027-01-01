@@ -48,7 +48,7 @@ personal key, accepted in the `Authorization` header and never through the sessi
 SQLite holds only a hash of the key. No tool applies, deletes or confirms anything, and
 the text of documents needs a separate permission. Calls are limited and logged without their
 content. `PAPERWRENCH_ALLOW_ASSISTANTS=false` closes the address. See
-[assistants.md](assistants.md) and [ADR-0037](decisions/0037-assistants-through-mcp.md).
+[assistants.md](assistants.md) and [ADR-0039](decisions/0039-assistants-through-mcp.md).
 
 Sessions are not recoverable after restart. Durable jobs remain interrupted
 until their owner authenticates and explicitly resumes them. The container runs

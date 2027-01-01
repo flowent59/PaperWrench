@@ -781,7 +781,7 @@ class AiSettings(Base):
 
 
 class AssistantKey(Base):
-    """Lets one assistant act for its owner through MCP (ADR-0037)."""
+    """Lets one assistant act for its owner through MCP (ADR-0039)."""
 
     __tablename__ = "assistant_keys"
 
@@ -810,7 +810,7 @@ class AssistantCall(Base):
 
 
 class Filing(Base):
-    """One owner's round of filing: what is asked, until it is applied or dropped (ADR-0036)."""
+    """One owner's round of filing: what is asked, until it is applied or dropped (ADR-0038)."""
 
     __tablename__ = "filings"
 

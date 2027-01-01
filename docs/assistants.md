@@ -3,7 +3,7 @@
 An assistant that speaks the [Model Context Protocol](https://modelcontextprotocol.io),
 such as Claude Code, can consult your Paperless through PaperWrench and leave you proposals
 to review. It cannot change, delete or confirm anything.
-Design: [ADR-0037](decisions/0037-assistants-through-mcp.md).
+Design: [ADR-0039](decisions/0039-assistants-through-mcp.md).
 
 It is closed until you create a key. An administrator can forbid keys for everyone with
 `PAPERWRENCH_ALLOW_ASSISTANTS=false`.

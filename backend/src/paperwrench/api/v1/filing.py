@@ -1,4 +1,4 @@
-"""File documents with the types, tags and fields Paperless has (ADR-0036)."""
+"""File documents with the types, tags and fields Paperless has (ADR-0038)."""
 
 from __future__ import annotations
 
