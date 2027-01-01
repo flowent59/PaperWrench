@@ -33,6 +33,8 @@ COMPARED = 12
 MIN_COMPARED = 5
 HIGH = Decimal("1.5")
 APART = Decimal("1.2")
+#: Amounts that change every time, such as shop receipts, have nothing usual about them.
+MAX_UNSETTLED = 1
 #: Only recent documents are worth a look.
 RECENT_DAYS = 366
 #: A payment that stopped longer ago is not news.
@@ -212,6 +214,9 @@ def unusual_amounts(
                 continue
             values = [item.value for item in before]
             usual = median(values)
+            unsettled = sum(not usual / 2 <= value <= usual * HIGH for value in values)
+            if unsettled > MAX_UNSETTLED:
+                continue
             if not (
                 (entry.value > usual * HIGH and entry.value > max(values) * APART)
                 or (entry.value < usual / 2 and entry.value < min(values) / APART)

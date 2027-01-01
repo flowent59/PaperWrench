@@ -147,6 +147,8 @@
     "NOTIFICATION_REFUSED": "The notification address answered but refused the message.",
     "RATE_LIMITED": "Too many requests. Try again in a minute.",
     "PAPERLESS_BAD_REQUEST": "Paperless refused the request (error 400). Its PAPERLESS_ALLOWED_HOSTS setting probably lacks the host name used in PAPERLESS_URL.",
-    "AUTH_REGISTRATION_CLOSED": "Account creation is closed on this server. Ask the person who runs PaperWrench to open it."
+    "AUTH_REGISTRATION_CLOSED": "Account creation is closed on this server. Ask the person who runs PaperWrench to open it.",
+    "ANALYSIS_FIELD_GONE": "A field used here no longer exists in Paperless, or holds something else. Choose another one.",
+    "ANALYSIS_TOO_MANY_PERIODS": "One document has a date too far from the others to draw every period. Choose a shorter period, or one point per year."
   }
 }

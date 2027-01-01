@@ -14,8 +14,12 @@
     "duplicates": "Duplicates",
     "expectations": "Missing documents",
     "cleanup": "Duplicate names",
-    "organization": "Organization"
+    "organization": "Organization",
+    "charts": "Charts",
+    "watch": "To check",
+    "statements": "Yearly statement"
   },
   "back": "Back: {name}",
-  "sectionLabel": "In this section"
+  "sectionLabel": "In this section",
+  "analytics": "Analyses"
 }

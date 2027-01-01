@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date
 from datetime import timedelta
 from random import Random
@@ -28,7 +29,7 @@ def today(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def bills(
-    first_id: int, amounts: list[float], *, correspondent: int = 7, step: int = 1,
+    first_id: int, amounts: Sequence[float], *, correspondent: int = 7, step: int = 1,
     last: tuple[int, int] = (2026, 12),
 ) -> list[dict[str, Any]]:
     """One document every ``step`` months, the last one in ``last``."""
@@ -137,11 +138,11 @@ def test_coming_dates_of_the_chosen_field(client: TestClient) -> None:
 
 @respx.mock
 def test_false_signals_stay_rare(client: TestClient, capsys: pytest.CaptureFixture[str]) -> None:
-    """Ordinary bills over two years: stable, seasonal, credited, and with a new price."""
+    """Ordinary bills over two years: stable, seasonal, credited, with a new price, and receipts."""
     random = Random(7)
     library: list[dict[str, Any]] = []
-    for group in range(200):
-        kind = group % 4
+    for group in range(250):
+        kind = group % 5
         amounts: list[float] = []
         for month in range(24):
             amount = 40 * (1 + random.uniform(-0.05, 0.05))
@@ -151,6 +152,8 @@ def test_false_signals_stay_rare(client: TestClient, capsys: pytest.CaptureFixtu
                 amount = -amount
             if kind == 3 and month >= 17:
                 amount *= 1.2
+            if kind == 4:  # Nothing is usual in a shop.
+                amount = random.uniform(4, 120)
             amounts.append(amount)
         library += bills(1 + group * 24, amounts, correspondent=group + 1)
     Library(*library, page_size=5000)

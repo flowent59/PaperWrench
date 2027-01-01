@@ -96,7 +96,6 @@ function Figures() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="text-lg font-semibold">{messages.dashboard.figures}</h2>
-          <Link className="text-sm text-primary underline focus-ring" to="/analytics">{messages.dashboard.moreFigures}</Link>
         </div>
         <div>
           <div className="mb-1 text-xs font-medium text-muted-foreground">{messages.dashboard.rangeLabel}</div>

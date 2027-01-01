@@ -14,8 +14,12 @@
     "duplicates": "Doublons",
     "expectations": "Documents absents",
     "cleanup": "Noms en double",
-    "organization": "Organisation"
+    "organization": "Organisation",
+    "charts": "Graphiques",
+    "watch": "À vérifier",
+    "statements": "Bilan annuel"
   },
   "back": "Retour : {name}",
-  "sectionLabel": "Dans cette partie"
+  "sectionLabel": "Dans cette partie",
+  "analytics": "Analyses"
 }

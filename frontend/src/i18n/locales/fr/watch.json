@@ -1,0 +1,39 @@
+{
+  "title": "À vérifier",
+  "subtitle": "Ce qu’on ne pense pas à chercher. Rien ici ne veut dire qu’il y a une erreur.",
+  "coming": "Prochaines échéances",
+  "comingHelp": "Les dates à venir du champ que vous avez choisi : fin de contrat, garantie, renouvellement.",
+  "noComing": "Aucune date à venir.",
+  "chooseDates": "Choisissez les dates à suivre dans les réglages en bas de page.",
+  "unusual": "Montants inhabituels",
+  "unusualHelp": "Sur les 12 derniers mois : plus d’une fois et demie le montant habituel et nettement au-dessus de tous les précédents, ou moins de la moitié et nettement en dessous. Chacun est comparé aux 5 à 12 documents précédents du même correspondant et du même type. Quand les montants changent tout le temps, comme des tickets de caisse, presque rien n’est signalé.",
+  "noUnusual": "Aucun montant inhabituel.",
+  "higher": "Plus élevé que d’habitude : environ {usual}.",
+  "lower": "Plus bas que d’habitude : environ {usual}.",
+  "compared": "Comparé à",
+  "regular": "Montants qui reviennent",
+  "regularHelp": "Les documents du même correspondant et du même type qui reviennent chaque mois, trimestre ou année. Un document qui manque est signalé dans « Documents absents ».",
+  "noRegular": "Aucun montant régulier trouvé.",
+  "rhythms": {
+    "monthly": "Chaque mois",
+    "quarterly": "Chaque trimestre",
+    "yearly": "Chaque année"
+  },
+  "regularLine": "{rhythm}. Dernier : {value}. Sur un an : {total}.",
+  "rose": "Passé de {before} à {after} ({percent}) le {date}.",
+  "fell": "Descendu de {before} à {after} ({percent}) le {date}.",
+  "stopped": "Semble arrêté",
+  "latest": "Dernier le {date}",
+  "dismiss": "Écarter",
+  "restore": "Remettre",
+  "showDismissed": {
+    "_type": "plural",
+    "one": "Voir {shown} élément écarté",
+    "other": "Voir {shown} éléments écartés"
+  },
+  "hideDismissed": "Cacher les éléments écartés",
+  "settings": "Ce qu’il faut suivre",
+  "whichAmounts": "Montants",
+  "whichDates": "Échéances",
+  "noField": "Aucun champ de ce genre dans Paperless."
+}
