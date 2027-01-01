@@ -10,6 +10,7 @@ import type { CustomFieldDefinition, JobScope, JobState, JobView } from '@/api/t
 import { JobOutcome, JobProgress, RetryJob, UndoJob } from '@/components/change/follow'
 import { PutBack } from '@/components/change/put-back'
 import { plainValue } from '@/components/change/rows'
+import { PaperlessLink } from '@/components/documents/paperless-link'
 import { useFieldOptions, type FieldOptions } from '@/components/scans/fields'
 import { Pager } from '@/components/scans/pager'
 import { inputClass } from '@/components/scans/styles'
@@ -23,7 +24,7 @@ import { describeOperations } from '@/pages/modify/model'
 
 import { JobControls } from './controls'
 import { UndoSome } from './rollback'
-import { changesFields, isFinished, isMoving, jobTitle } from './status'
+import { changesFields, hasPaperlessPage, isFinished, isMoving, jobTitle } from './status'
 
 const VIEWS: Record<keyof typeof messages.jobs.views, [JobScope, JobState]> = {
   all: ['all', 'all'], active: ['all', 'active'], bulk: ['bulk', 'all'], edits: ['edits', 'all'],
@@ -138,6 +139,8 @@ function Documents({ job, options, fields }: { job: JobView; options: FieldOptio
           <p className="break-words font-medium">{target.title ?? messages.scans.unavailable}</p>
           <p className="text-muted-foreground">{target.status === 'succeeded' && (job.type === 'trash' || job.type === 'restore')
             ? m.outcomesOf[job.type] : m.outcomes[target.status]}</p>
+          {target.title !== null && hasPaperlessPage(job.type, target.status)
+            && <PaperlessLink documentId={target.document_id} title={target.title} />}
           {target.error && <p>{issueMessage(target.error, target.http_status)}</p>}
           {Object.entries(target.excluded_operations ?? {}).map(([field, reason]) =>
             <p key={field}>{labelled(keyLabel(field, fields), issueMessage(reason))}</p>)}

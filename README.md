@@ -145,6 +145,9 @@ See the [installation and migration guide](docs/deployment.md) for exact steps,
 session settings, permission behavior and troubleshooting. The guide also gives
 the local-build override for a reviewed checkout.
 
+For "View in Paperless" links, set `PAPERWRENCH_PAPERLESS_PUBLIC_URL` to the address
+you type in a browser to open Paperless. `PAPERLESS_URL` is not used for this.
+
 See [Threat model](#threat-model) before making the port reachable beyond a
 trusted LAN.
 

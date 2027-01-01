@@ -10,6 +10,7 @@
 import type { ColumnDef } from '@tanstack/react-table'
 import { Link } from 'react-router'
 
+import { PaperlessLink } from '@/components/documents/paperless-link'
 import { Badge } from '@/components/ui/badge'
 import { messages } from '@/i18n/messages'
 import type { CustomFieldDefinition, DocumentListItem, MetadataRef } from '@/api/types'
@@ -34,9 +35,12 @@ export function buildBaseColumns(): ColumnDef<DocumentListItem>[] {
       accessorKey: 'title',
       header: messages.explorer.columnTitle,
       cell: ({ row }) => (
-        <Link className="font-medium underline focus-ring" to={`/documents/${row.original.id}`}>
-          {row.original.title}
-        </Link>
+        <div className="flex flex-col items-start gap-0.5">
+          <Link className="font-medium underline focus-ring" to={`/documents/${row.original.id}`}>
+            {row.original.title}
+          </Link>
+          <PaperlessLink documentId={row.original.id} title={row.original.title} className="whitespace-nowrap text-xs" />
+        </div>
       ),
       enableSorting: true,
     },

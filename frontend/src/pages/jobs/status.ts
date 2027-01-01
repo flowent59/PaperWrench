@@ -1,4 +1,4 @@
-import type { JobStatus, JobView } from '@/api/types'
+import type { JobStatus, JobView, TargetStatus } from '@/api/types'
 import { messages } from '@/i18n/messages'
 
 const FINISHED: readonly JobStatus[] = ['completed', 'partial', 'failed', 'cancelled']
@@ -13,6 +13,10 @@ export const isMoving = (status: JobStatus | undefined) => status !== undefined 
 /** Wrote values on documents, which can go back to what they were. */
 export const changesFields = (job: Pick<JobView, 'type' | 'source_kind'>) =>
   (job.type === 'transform' || job.type === 'edit') && job.source_kind !== 'notes'
+
+/** Paperless still has a page for it: it was not put in the trash, or it came back. */
+export const hasPaperlessPage = (type: JobView['type'], outcome: TargetStatus) =>
+  type === 'restore' ? outcome === 'succeeded' || outcome === 'unchanged' : type !== 'trash'
 
 const DEFAULT_TITLE = 'Document transformation'
 
