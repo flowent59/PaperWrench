@@ -51,6 +51,11 @@ export function fillIn(template: string, values: Record<string, string | number>
 }
 
 /** A file size with its unit in the active language (Mo in French, MB in English). */
+/** "1", "1 and 2", "1, 2 and 3". */
+export function formatList(items: string[], locale: Locale = getLocale()): string {
+  return new Intl.ListFormat(intlLocale(locale), { type: 'conjunction' }).format(items)
+}
+
 export function formatBytes(value: number, locale: Locale = getLocale()): string {
   const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte']
   const power = value < 1 ? 0 : Math.min(units.length - 1, Math.floor(Math.log10(value) / 3))

@@ -6,7 +6,7 @@ from alembic import op
 from paperwrench.db.base import UtcDateTime
 
 revision = "b83d15f0c7e9"
-down_revision = "5a7e2c9d41f0"
+down_revision = "b7d4e0a13c95"
 branch_labels = None
 depends_on = None
 

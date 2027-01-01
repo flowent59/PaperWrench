@@ -40,7 +40,11 @@
     "csv": "Corrections faites dans un tableur",
     "transform": "Documents modifiés",
     "ai": "Suggestions de l’IA acceptées",
-    "rollback": "Retour en arrière"
+    "rollback": "Retour en arrière",
+    "trash": "Doublons mis à la corbeille",
+    "restore": "Documents sortis de la corbeille",
+    "copied": "Informations recopiées d’un doublon",
+    "notes": "Notes recopiées d’un doublon"
   },
   "pause": "Mettre en pause",
   "stop": "Arrêter",
@@ -96,5 +100,9 @@
     "skipped_permission": "Modification non autorisée",
     "skipped_missing": "Introuvable",
     "cancelled": "Non traité"
+  },
+  "outcomesOf": {
+    "trash": "Mis à la corbeille",
+    "restore": "Remis en place"
   }
 }

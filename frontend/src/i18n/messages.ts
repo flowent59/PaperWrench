@@ -60,6 +60,17 @@ function materialize(catalog: RawCatalog, locale: Locale) {
       picked: (count: number, shown: string, total: string) => plural(catalog.organization.picked, count, locale, { shown, total }),
       basis: (count: number, shown: string, total: string) => plural(catalog.organization.basis, count, locale, { shown, total }),
     },
+    analytics: {
+      ...catalog.analytics,
+      chartCount: (count: number, shown: string) => plural(catalog.analytics.chartCount, count, locale, { shown }),
+      documents: (count: number, shown: string) => plural(catalog.analytics.documents, count, locale, { shown }),
+      showMore: (count: number, shown: string) => plural(catalog.analytics.showMore, count, locale, { shown }),
+      nothingWritten: (count: number, shown: string) => plural(catalog.analytics.nothingWritten, count, locale, { shown }),
+    },
+    watch: {
+      ...catalog.watch,
+      showDismissed: (count: number, shown: string) => plural(catalog.watch.showDismissed, count, locale, { shown }),
+    },
     collections: {
       ...catalog.collections,
       count: (count: number, shown: string) => plural(catalog.collections.count, count, locale, { shown }),
@@ -76,6 +87,8 @@ function materialize(catalog: RawCatalog, locale: Locale) {
       ...catalog.change,
       done: (count: number, shown: string) => plural(catalog.change.done, count, locale, { shown }),
       restored: (count: number, shown: string) => plural(catalog.change.restored, count, locale, { shown }),
+      trashed: (count: number, shown: string) => plural(catalog.change.trashed, count, locale, { shown }),
+      putBack: (count: number, shown: string) => plural(catalog.change.putBack, count, locale, { shown }),
       refused: (count: number, shown: string) => plural(catalog.change.refused, count, locale, { shown }),
       undoAsk: (count: number, shown: string) => plural(catalog.change.undoAsk, count, locale, { shown }),
       undoLeft: (count: number, shown: string) => plural(catalog.change.undoLeft, count, locale, { shown }),
@@ -127,6 +140,10 @@ function materialize(catalog: RawCatalog, locale: Locale) {
     duplicates: {
       ...catalog.duplicates,
       groupSize: (count: number) => plural(catalog.duplicates.groupSize, count, locale, { count }),
+      otherFile: (count: number, numbers: string) => plural(catalog.duplicates.otherFile, count, locale, { numbers }),
+      information: (count: number, shown: string) => plural(catalog.duplicates.information, count, locale, { shown }),
+      trash: (count: number, shown: string) => plural(catalog.duplicates.trash, count, locale, { shown }),
+      trashTitle: (count: number, shown: string) => plural(catalog.duplicates.trashTitle, count, locale, { shown }),
     },
     expectations: {
       ...catalog.expectations,

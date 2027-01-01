@@ -54,8 +54,18 @@ import type {
   RuleCreatedPreview,
   DashboardRange,
   DashboardSnapshot,
-  CustomFieldReport,
-  CustomFieldReportRequest,
+  DatasetQuery,
+  SourceFields,
+  ChartDefinition,
+  ChartResult,
+  ChartSelection,
+  CountedDocument,
+  SavedAnalysis,
+  SavedAnalysisInput,
+  StatementDefinition,
+  StatementResult,
+  WatchResult,
+  WatchSettings,
   CorrectionPlan,
   CsvDateFormat,
   CsvExportRequest,
@@ -66,6 +76,7 @@ import type {
   DuplicateDecision,
   DuplicateGroupDetail,
   DuplicateGroupPage,
+  DuplicatePlan,
   DuplicateReview,
   DuplicateSearch,
   Expectation,
@@ -264,11 +275,34 @@ export const notificationsApi = {
 export const analyticsApi = {
   dashboard: (range: DashboardRange) =>
     apiFetch<DashboardSnapshot>(`/analytics/dashboard?range=${range}`),
-  report: (request: CustomFieldReportRequest) => apiFetch<CustomFieldReport>('/analytics/reports', {
-    method: 'POST', body: JSON.stringify(request),
+  fields: (applies_when: DatasetQuery) => apiFetch<SourceFields>('/analytics/fields', {
+    method: 'POST', body: JSON.stringify({ applies_when }),
   }),
-  exportReport: (request: CustomFieldReportRequest) => apiDownload('/analytics/reports/export', {
-    method: 'POST', body: JSON.stringify(request),
+  /** `fresh` reads the documents again instead of using those of the last minute. */
+  compute: (definition: ChartDefinition, fresh = false) =>
+    apiFetch<ChartResult>(`/analytics/charts/compute${fresh ? '?fresh=true' : ''}`, {
+      method: 'POST', body: JSON.stringify(definition),
+    }),
+  documents: (definition: ChartDefinition, selection: ChartSelection) =>
+    apiFetch<CountedDocument[]>('/analytics/charts/documents', {
+      method: 'POST', body: JSON.stringify({ definition, ...selection }),
+    }),
+  saved: () => apiFetch<SavedAnalysis[]>('/analytics/saved'),
+  create: <T extends SavedAnalysisInput>(data: T) =>
+    apiFetch<T & { id: number }>('/analytics/saved', { method: 'POST', body: JSON.stringify(data) }),
+  update: <T extends SavedAnalysisInput>(id: number, data: T) =>
+    apiFetch<T & { id: number }>(`/analytics/saved/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  remove: (id: number) => apiFetch<void>(`/analytics/saved/${id}`, { method: 'DELETE' }),
+  statement: (definition: StatementDefinition, year: number, fresh = false) =>
+    apiFetch<StatementResult>(`/analytics/statements/compute${fresh ? '?fresh=true' : ''}`, {
+      method: 'POST', body: JSON.stringify({ definition, year }),
+    }),
+  watch: (fresh = false) => apiFetch<WatchResult>(`/analytics/watch${fresh ? '?fresh=true' : ''}`),
+  watchSettings: (settings: WatchSettings) => apiFetch<void>('/analytics/watch/settings', {
+    method: 'PUT', body: JSON.stringify(settings),
+  }),
+  dismiss: (id: string, dismissed: boolean) => apiFetch<void>(`/analytics/watch/dismissed/${id}`, {
+    method: dismissed ? 'PUT' : 'DELETE',
   }),
 }
 
@@ -333,6 +367,12 @@ export const duplicatesApi = {
   review: (scanId: string, key: string, decision: DuplicateDecision, reference: number | null) =>
     apiFetch<DuplicateReview>(`/duplicates/scans/${scanId}/groups/${key}/review`, {
       method: 'PUT', body: JSON.stringify({ decision, reference_document_id: reference }),
+    }),
+  plan: (scanId: string, key: string, keep: number | null) =>
+    apiFetch<DuplicatePlan>(`/duplicates/scans/${scanId}/groups/${key}/trash${keep === null ? '' : `?keep=${keep}`}`),
+  trash: (scanId: string, key: string, request: import('./types').DuplicateTrashRequest) =>
+    apiFetch<import('./types').JobView>(`/duplicates/scans/${scanId}/groups/${key}/trash`, {
+      method: 'POST', body: JSON.stringify(request),
     }),
   reopen: (scanId: string, key: string) =>
     apiFetch<void>(`/duplicates/scans/${scanId}/groups/${key}/review`, { method: 'DELETE' }),
@@ -548,6 +588,7 @@ export const jobsApi = {
   operations: (id: number, document: number, page: number) =>
     apiFetch<import('./types').HistoryPage<import('./types').OperationView>>(
       `/jobs/${id}/operations?document_id=${document}&page=${page}&page_size=25`),
+  restore: (id: number) => apiFetch<import('./types').JobView>(`/jobs/${id}/restore`, { method: 'POST' }),
   resume: (id: number) => apiFetch<import('./types').JobView>(`/jobs/${id}/resume`, { method: 'POST' }),
   pause: (id: number) => apiFetch<import('./types').JobView>(`/jobs/${id}/pause`, { method: 'POST' }),
   stop: (id: number) => apiFetch<import('./types').JobView>(`/jobs/${id}/stop`, { method: 'POST' }),

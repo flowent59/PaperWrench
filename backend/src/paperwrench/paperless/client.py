@@ -64,6 +64,7 @@ from paperwrench.paperless.models import CustomField
 from paperwrench.paperless.models import CustomFieldDataType
 from paperwrench.paperless.models import CustomFieldValue
 from paperwrench.paperless.models import Document
+from paperwrench.paperless.models import DocumentNote
 from paperwrench.paperless.models import DocumentType
 from paperwrench.paperless.models import MetadataKind
 from paperwrench.paperless.models import Page
@@ -102,9 +103,9 @@ MAX_PAGE_SIZE = 250
 BATCH_SIZE = 100
 
 #: What :class:`Document` reads from a list. ``duplicate_documents`` exists only
-#: on a single document.
+#: on a single document, and notes are only needed there.
 TEXT_FIELDS = ",".join(
-    name for name in Document.model_fields if name != "duplicate_documents"
+    name for name in Document.model_fields if name not in ("duplicate_documents", "notes")
 )
 LIST_FIELDS = ",".join(name for name in TEXT_FIELDS.split(",") if name != "content")
 
@@ -163,6 +164,20 @@ class DocumentFile:
     chunks: AsyncIterator[bytes]
     close: Callable[[], Awaitable[None]]
 
+
+@dataclass(frozen=True, slots=True)
+class DeletionRights:
+    """What Paperless says of this account. ``None`` when it does not say."""
+
+    user_id: int | None
+    superuser: bool
+    can_delete: bool | None
+
+    def shared(self, document: Document) -> bool:
+        """Whether someone else owns it: its trash entry would be hidden from this account."""
+        return (
+            not self.superuser and document.owner is not None and document.owner != self.user_id
+        )
 
 
 class PaperlessClient:
@@ -743,12 +758,56 @@ class PaperlessClient:
 
     async def is_superuser(self) -> bool:
         """Whether this account sees every document. When in doubt, no."""
+        return (await self.deletion_rights()).superuser
+
+    async def deletion_rights(self) -> DeletionRights:
+        """Whether this account may delete documents at all. Paperless still decides each time."""
         try:
             payload = (await self._request("GET", "/api/ui_settings/")).json()
         except (PaperlessForbiddenError, PaperlessNotFoundError):
-            return False
-        user = payload.get("user") if isinstance(payload, dict) else None
-        return isinstance(user, dict) and user.get("is_superuser") is True
+            payload = None
+        payload = payload if isinstance(payload, dict) else {}
+        user = payload.get("user")
+        user = user if isinstance(user, dict) else {}
+        superuser = user.get("is_superuser") is True
+        permissions = payload.get("permissions")
+        return DeletionRights(
+            user_id=user["id"] if type(user.get("id")) is int else None,
+            superuser=superuser,
+            can_delete=superuser or (
+                "delete_document" in permissions if isinstance(permissions, list) else None
+            ),
+        )
+
+    # ----------------------------------------------------------------- trash
+    # Each is sent once, by a Job that has checked the documents. The ``empty``
+    # action of the trash, which deletes for good, is deliberately not here.
+    async def trash_document(self, document_id: int) -> None:
+        """Move a document and its versions to the trash."""
+        await self._request("DELETE", f"/api/documents/{document_id}/")
+
+    async def restore_document(self, document_id: int) -> None:
+        """Take a document and its versions back out of the trash."""
+        try:
+            await self._request(
+                "POST", "/api/trash/", json={"action": "restore", "documents": [document_id]}
+            )
+        except PaperlessValidationError as exc:
+            raise PaperWrenchError(
+                "This document is no longer in the trash.",
+                status_code=409,
+                code=ErrorCode.TRASH_EMPTIED,
+                details=exc.details,
+            ) from exc
+
+    async def add_note(self, document_id: int, note: DocumentNote) -> None:
+        response = await self._request(
+            "POST", f"/api/documents/{document_id}/notes/",
+            json={"note": note.note, "format": note.format},
+        )
+        # VERIFIED_SOURCE (3.6.3): a failure is a 200 that carries an error instead of the notes.
+        if not isinstance(response.json(), list):
+            raise PaperlessApiError("Paperless did not save the note.")
 
     async def reference_in_trash(self, kind: MetadataKind, item_id: int) -> bool:
         """A document restored from the trash would come back without the item."""

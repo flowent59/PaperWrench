@@ -7,6 +7,7 @@ import { Link } from 'react-router'
 import { filingApi } from '@/api/client'
 import { useCustomFields } from '@/api/queries'
 import type { CustomFieldDefinition, FilingChoice, FilingItem, FilingPageView, FilingStatus, FilingView } from '@/api/types'
+import { PaperlessLink } from '@/components/documents/paperless-link'
 import { useFieldOptions, valueLabel, type FieldOptions } from '@/components/scans/fields'
 import { Pager } from '@/components/scans/pager'
 import { inputClass } from '@/components/scans/styles'
@@ -57,6 +58,7 @@ export function ReviewProposals({ filing, busy }: { filing: FilingView; busy: bo
         ? <li key={item.document_id} className="rounded-lg border p-4">
           <p className="break-words font-medium">{item.title ?? m.gone}</p>
           {item.error_code && <p className="text-sm">{issueMessage(item.error_code)}</p>}
+          {item.title !== null && <PaperlessLink documentId={item.document_id} title={item.title} />}
         </li>
         : <ProposalCard key={`${item.document_id}:${JSON.stringify(item.proposal)}`} item={item} filing={filing} options={options} fields={fields} />)}</ul>}
     <Pager page={page} pages={documents.data?.page_count ?? 1} onChange={next => setPlace({ status, page: next })} />
@@ -113,8 +115,11 @@ function ProposalCard({ item, filing, options, fields }: {
         <input type="checkbox" className="mt-1" checked={choice.kept} aria-label={fillIn(m.keepLabel, named)}
           onChange={event => change({ kept: event.target.checked })} />
         <span className="break-words">{title}</span></label>
-      <Link className="text-sm text-primary underline" to={`/documents/${item.document_id}`} target="_blank"
-        aria-label={fillIn(m.openLabel, named)}>{m.open}</Link>
+      <span className="flex flex-wrap gap-x-4 gap-y-1">
+        <Link className="text-sm text-primary underline" to={`/documents/${item.document_id}`} target="_blank"
+          aria-label={fillIn(m.openLabel, named)}>{m.open}</Link>
+        <PaperlessLink documentId={item.document_id} title={item.title} />
+      </span>
     </div>
     {choice.kept && <div className="space-y-3 pl-6">
       {filing.types && <div className="space-y-1">

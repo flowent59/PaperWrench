@@ -149,6 +149,11 @@
     "NOTIFICATION_REFUSED": "L'adresse de notification a répondu, mais a refusé le message.",
     "RATE_LIMITED": "Trop de demandes. Réessayez dans une minute.",
     "PAPERLESS_BAD_REQUEST": "Paperless a refusé la requête (erreur 400). Il manque probablement dans son réglage PAPERLESS_ALLOWED_HOSTS le nom d’hôte utilisé dans PAPERLESS_URL.",
-    "AUTH_REGISTRATION_CLOSED": "La création de compte est fermée sur ce serveur. Demandez à la personne qui gère PaperWrench de la rouvrir."
+    "AUTH_REGISTRATION_CLOSED": "La création de compte est fermée sur ce serveur. Demandez à la personne qui gère PaperWrench de la rouvrir.",
+    "DUPLICATE_CHANGED": "Un de ces documents a changé entre-temps. Rien n’a été supprimé. Vérifiez à nouveau.",
+    "DUPLICATE_KEEP_GONE": "L’exemplaire à garder n’est plus disponible. Rien de plus n’a été supprimé.",
+    "TRASH_EMPTIED": "Ce document n’est plus dans la corbeille de Paperless : il ne peut plus être remis en place.",
+    "ANALYSIS_FIELD_GONE": "Un champ utilisé ici n’existe plus dans Paperless, ou contient autre chose. Choisissez-en un autre.",
+    "ANALYSIS_TOO_MANY_PERIODS": "Un document a une date trop éloignée des autres pour dessiner chaque période. Choisissez une période plus courte, ou un point par année."
   }
 }

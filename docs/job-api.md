@@ -106,6 +106,14 @@ on the document through PaperWrench, newest first: field, `before`, `intended`,
 `manual_review` or `none`). Restore with a rollback preview of that Job limited to
 the document. Changes made in Paperless or by other tools are not known here.
 
+## Duplicates moved to the trash
+
+A Job of type `trash` moves copies to the Paperless trash, one of type `restore`
+puts them back. They start from [duplicates](duplicates.md) and are finished when
+the request returns. `restorable` counts the documents still to put back.
+`POST /jobs/{id}/restore`, with optional `document_ids`, answers 201 with the new
+Job, or 409 when nothing is left. The rollback endpoints refuse both types.
+
 ## Recovery and resume
 
 `POST /jobs/{id}/resume` accepts only paused or interrupted Jobs with pending unsent targets.

@@ -14,6 +14,8 @@ import enCorrections from './locales/en/corrections.json'
 import enSuggestions from './locales/en/suggestions.json'
 import enApp from './locales/en/app.json'
 import enAnalytics from './locales/en/analytics.json'
+import enWatch from './locales/en/watch.json'
+import enStatements from './locales/en/statements.json'
 import enAuth from './locales/en/auth.json'
 import enCollections from './locales/en/collections.json'
 import enDashboard from './locales/en/dashboard.json'
@@ -55,6 +57,8 @@ import frCorrections from './locales/fr/corrections.json'
 import frSuggestions from './locales/fr/suggestions.json'
 import frApp from './locales/fr/app.json'
 import frAnalytics from './locales/fr/analytics.json'
+import frWatch from './locales/fr/watch.json'
+import frStatements from './locales/fr/statements.json'
 import frAuth from './locales/fr/auth.json'
 import frCollections from './locales/fr/collections.json'
 import frDashboard from './locales/fr/dashboard.json'
@@ -87,7 +91,7 @@ export const rawCatalogs = {
     ai: enAi, organization: enOrganization, filing: enFiling, missing: enMissing, assistants: enAssistants,
     automate: enAutomate,
   change: enChange, modify: enModify, picker: enPicker, corrections: enCorrections, suggestions: enSuggestions, schedules: enSchedules, extraction: enExtraction,
-    auth: enAuth, analytics: enAnalytics, collections: enCollections, quality: enQuality, schemas: enSchemas,
+    auth: enAuth, analytics: enAnalytics, watch: enWatch, statements: enStatements, collections: enCollections, quality: enQuality, schemas: enSchemas,
     transformations: enTransformations, preview: enPreview, rollback: enRollback,    jobs: enJobs, inspector: enInspector, app: enApp, nav: enNav, status: enStatus,
     cleanup: enCleanup, documentPreview: enDocumentPreview,
     notifications: enNotifications, storage: enStorage, system: enSystem, dashboard: enDashboard, placeholder: enPlaceholder, filters: enFilters,
@@ -98,7 +102,7 @@ export const rawCatalogs = {
     ai: frAi, organization: frOrganization, filing: frFiling, missing: frMissing, assistants: frAssistants,
     automate: frAutomate,
   change: frChange, modify: frModify, picker: frPicker, corrections: frCorrections, suggestions: frSuggestions, schedules: frSchedules, extraction: frExtraction,
-    auth: frAuth, analytics: frAnalytics, collections: frCollections, quality: frQuality, schemas: frSchemas,
+    auth: frAuth, analytics: frAnalytics, watch: frWatch, statements: frStatements, collections: frCollections, quality: frQuality, schemas: frSchemas,
     transformations: frTransformations, preview: frPreview, rollback: frRollback,    jobs: frJobs, inspector: frInspector, app: frApp, nav: frNav, status: frStatus,
     cleanup: frCleanup, documentPreview: frDocumentPreview,
     notifications: frNotifications, storage: frStorage, system: frSystem, dashboard: frDashboard, placeholder: frPlaceholder, filters: frFilters,

@@ -11,6 +11,7 @@ import asyncio
 import hmac
 import secrets
 from dataclasses import dataclass
+from dataclasses import field
 from datetime import UTC
 from datetime import datetime
 from datetime import timedelta
@@ -18,6 +19,7 @@ from datetime import timedelta
 from pydantic import SecretStr
 
 from paperwrench.analytics import DashboardCache
+from paperwrench.analytics import DocumentCache
 from paperwrench.config import Settings
 from paperwrench.errors import ErrorCode
 from paperwrench.errors import PaperlessUnauthorizedError
@@ -47,6 +49,7 @@ class AuthSession:
     identity_verified: bool = False
     upstream_user_id: int | None = None
     token_owner_id: int | None = None
+    document_cache: DocumentCache = field(default_factory=DocumentCache)
 
 
 class SessionStore:

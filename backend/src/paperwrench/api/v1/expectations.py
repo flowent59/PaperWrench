@@ -28,10 +28,7 @@ from paperwrench.errors import ErrorCode
 from paperwrench.errors import NotFoundError
 from paperwrench.errors import PaperWrenchError
 from paperwrench.expectations import service
-from paperwrench.expectations.engine import Evidence
-from paperwrench.expectations.engine import cell_state
 from paperwrench.expectations.model import CellState
-from paperwrench.expectations.model import CoverageCell
 from paperwrench.expectations.model import CoverageDocument
 from paperwrench.expectations.model import CoverageDocuments
 from paperwrench.expectations.model import CoveragePage
@@ -45,8 +42,6 @@ from paperwrench.expectations.model import PeriodFields
 from paperwrench.expectations.model import PeriodFieldsInput
 from paperwrench.filters import DatasetPageRequest
 from paperwrench.filters import build_catalog
-from paperwrench.filters.model import CoreFieldRef
-from paperwrench.filters.model import CustomFieldRef
 from paperwrench.paperless import MetadataRegistry
 from paperwrench.paperless import PaperlessClient
 from paperwrench.scans import service as scans
@@ -172,26 +167,8 @@ def start_coverage(
     )
 
 
-async def _labels(
-    definition: ExpectationDefinition, registry: MetadataRegistry
-) -> dict[Any, str]:
-    """Current names of group values. An object this user cannot see has none."""
-    field = definition.group_by
-    if isinstance(field, CoreFieldRef):
-        listings: dict[str, Any] = {
-            "correspondent": registry.all_correspondents,
-            "document_type": registry.all_document_types,
-            "storage_path": registry.all_storage_paths,
-        }
-        if field.name.value in listings:
-            return {item.id: item.name for item in await listings[field.name.value]()}
-    if isinstance(field, CustomFieldRef):
-        for item in await registry.all_custom_fields():
-            if item.id == field.field_id:
-                return {
-                    option["id"]: str(option.get("label")) for option in item.select_options
-                }
-    return {}
+def _written(value: Any) -> str | None:
+    return value if isinstance(value, str) else None
 
 
 @router.get("/{expectation_id}/coverage", response_model=CoveragePage)
@@ -210,41 +187,24 @@ async def read_coverage(
     today = service.today_in(definition)
     expected = service.expected_periods(definition, today)
     counts = service.entry_counts(db, scan.id)
-    excused = {
-        (item.group_key, item.period): item.reason
-        for item in db.scalars(select(ExpectationException).where(
-            ExpectationException.expectation_id == expectation_id
-        ))
-    }
-    labels = await _labels(definition, registry)
+    labels = await service.group_labels(definition, registry)
     unplaced = counts.get(service.UNGROUPED, {})
     groups = service.groups_of(definition)
+    grid = service.coverage_grid(
+        definition, counts, today, service.excused_periods(db, expectation_id)
+    )
     totals = dict.fromkeys(CellState, 0)
-    rows: list[CoverageRow] = []
-    for index, value in enumerate(groups):
-        dated = counts.get(service.group_bucket(index), {})
-        undated = dated.get(service.UNDATED, 0)
-        # A document without a readable period or group may be the absent one.
-        always_uncertain = bool(undated or unplaced.get(service.UNDATED))
-        identity = service.group_key(value)
-        cells: list[CoverageCell] = []
-        for period in expected:
-            evidence = Evidence(
-                count=dated.get(period.key, 0),
-                excused=(identity, period.key) in excused,
-                uncertain=always_uncertain or period.key in unplaced,
-            )
-            state = cell_state(period, evidence, today)
-            totals[state] += 1
-            cells.append(CoverageCell(
-                period=period.key, state=state, count=evidence.count,
-                reason=excused.get((identity, period.key)),
-            ))
-        if (page - 1) * ROWS_PER_PAGE <= index < page * ROWS_PER_PAGE:
-            rows.append(CoverageRow(
-                index=index, value=value, undated=undated, cells=cells,
-                label=labels.get(value, value if isinstance(value, str) else None),
-            ))
+    for cell in (cell for cells in grid for cell in cells):
+        totals[cell.state] += 1
+    first = (page - 1) * ROWS_PER_PAGE
+    rows = [
+        CoverageRow(
+            index=index, value=groups[index], cells=grid[index],
+            undated=counts.get(service.group_bucket(index), {}).get(service.UNDATED, 0),
+            label=labels.get(groups[index], _written(groups[index])),
+        )
+        for index in range(first, min(first + ROWS_PER_PAGE, len(groups)))
+    ]
     in_range = {period.key for period in expected}
     grouped = [counts.get(service.group_bucket(i), {}) for i in range(len(groups))]
     return CoveragePage(
@@ -259,7 +219,7 @@ async def read_coverage(
         other_groups=[
             OtherGroup(
                 value=value, count=count,
-                label=labels.get(value, value if isinstance(value, str) else None),
+                label=labels.get(value, _written(value)),
             )
             for value, count in service.other_groups(db, scan.id)
         ],

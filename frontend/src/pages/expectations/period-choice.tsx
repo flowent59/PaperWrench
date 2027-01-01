@@ -14,12 +14,14 @@ import { CREATED, periodLabel } from './model'
 
 const MAX_CHOICES = 6
 
-export function PeriodChoice({ number, definition, options, ready, onChange }: {
-  number: number
-  definition: ExpectationInput['definition']
+export function PeriodChoice({ number, definition, options, ready, onChange, aside = false }: {
+  number?: number
+  definition: Pick<ExpectationInput['definition'], 'applies_when' | 'frequency' | 'day_first' | 'period_field'>
   options: FieldOptions
   ready: boolean
   onChange: (field: FieldRef) => void
+  /** A document without a period is left out, instead of being one to check. */
+  aside?: boolean
 }) {
   const m = messages.expectations
   const { applies_when, frequency, day_first, period_field } = definition
@@ -39,7 +41,7 @@ export function PeriodChoice({ number, definition, options, ready, onChange }: {
   const silent = current ? sampled - current.read - current.unread : 0
   const unread = current?.examples.filter(item => item.period === null) ?? []
 
-  if (found.isError) return <Step number={number} title={m.periodField}>
+  if (found.isError) return <Step {...(number === undefined ? {} : { number })} title={m.periodField}>
     <p role="alert" className="text-sm">{errorMessage(found.error)}</p></Step>
   // Nothing to choose: the date of the document is the only information there is.
   if (!found.data || (chosen === refKey(CREATED) && shown.length < 2)) return null
@@ -48,7 +50,7 @@ export function PeriodChoice({ number, definition, options, ready, onChange }: {
     ['date', 'datetime'].includes(fieldFor(item.field, options.fields)?.field_type ?? '')
       ? formatDateValue(example.value) : fillIn(m.quoted, { value: example.value })
 
-  return <Step number={number} title={m.periodField}>
+  return <Step {...(number === undefined ? {} : { number })} title={m.periodField}>
     <div className="grid gap-2 sm:grid-cols-2">{shown.map(item => {
       const example = item.examples.find(entry => entry.period !== null)
       return <Choice key={refKey(item.field)} active={refKey(item.field) === chosen}
@@ -63,7 +65,7 @@ export function PeriodChoice({ number, definition, options, ready, onChange }: {
     {!current && sampled > 0 && <p role="status" className="text-sm text-warning">
       {fillIn(m.neverRead, { field: fieldLabel(period_field, options.fields) })}</p>}
     {unread.length > 0 && <p role="status" className="text-sm">
-      {fillIn(m.notUnderstood, { values: unread.map(item => fillIn(m.quoted, { value: item.value })).join(', ') })}</p>}
-    {silent > 0 && <p role="status" className="text-sm">{m.nothingWritten(silent, formatNumber(silent))}</p>}
+      {fillIn(aside ? messages.analytics.notUnderstood : m.notUnderstood, { values: unread.map(item => fillIn(m.quoted, { value: item.value })).join(', ') })}</p>}
+    {silent > 0 && <p role="status" className="text-sm">{(aside ? messages.analytics : m).nothingWritten(silent, formatNumber(silent))}</p>}
   </Step>
 }

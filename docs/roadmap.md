@@ -320,11 +320,13 @@ restorable Inspector edits, and [pausing or stopping a Job](job-api.md#pause-and
 (issues #95 to #97). Opt-in [AI suggestions](ai-suggestions.md) for empty custom
 fields exist as a narrow proof of concept (issue #52).
 
-PaperWrench's longer-term ambition includes library analytics (volume, distribution, monetary
-aggregation), and extending those AI suggestions if the proof of concept is useful.
-These stay part of the project's stated scope but are deliberately left
-unscheduled — they are not assigned a milestone number until M0–M13 above are
-delivered, so that adding them later never requires renumbering anything in
+Library analytics, once part of the longer-term ambition, are implemented as
+[Analyses](analytics.md) (issues #187, #188 and #191 to #193).
+
+PaperWrench's longer-term ambition includes extending those AI suggestions if the proof of
+concept is useful. It stays part of the project's stated scope but is deliberately left
+unscheduled: it is not assigned a milestone number until M0–M13 above are
+delivered, so that adding it later never requires renumbering anything in
 this document.
 
 ## Not planned

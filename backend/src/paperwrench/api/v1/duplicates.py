@@ -1,4 +1,7 @@
-"""Probable duplicate search and review. No document is ever modified."""
+"""Probable duplicate search and review.
+
+Only ``trash`` writes, once a person has confirmed the group and named the copies.
+"""
 
 from __future__ import annotations
 
@@ -10,6 +13,10 @@ from fastapi import APIRouter
 from fastapi import Depends
 from fastapi import Query
 from fastapi import Response
+from pydantic import BaseModel
+from pydantic import ConfigDict
+from pydantic import Field
+from pydantic import model_validator
 from sqlalchemy import and_
 from sqlalchemy import case
 from sqlalchemy import delete
@@ -21,6 +28,7 @@ from paperwrench.api.deps import get_metadata_registry
 from paperwrench.api.deps import get_owner_id
 from paperwrench.api.deps import get_paperless_client
 from paperwrench.api.v1.documents import build_query_params
+from paperwrench.api.v1.jobs import engine
 from paperwrench.api.v1.previews import no_cache
 from paperwrench.db.base import utcnow
 from paperwrench.db.models import DuplicateGroup
@@ -28,6 +36,12 @@ from paperwrench.db.models import DuplicateReview
 from paperwrench.db.models import QualityScan
 from paperwrench.db.models import QualityScanEntry
 from paperwrench.db.session import get_db
+from paperwrench.duplicates.disposal import Additions
+from paperwrench.duplicates.disposal import DisposalMember
+from paperwrench.duplicates.disposal import DisposalPlan
+from paperwrench.duplicates.disposal import compare
+from paperwrench.duplicates.disposal import information
+from paperwrench.duplicates.disposal import suggest
 from paperwrench.duplicates.engine import observed_values
 from paperwrench.duplicates.model import MAX_GROUP
 from paperwrench.duplicates.model import DuplicateSearch
@@ -50,8 +64,15 @@ from paperwrench.errors import NotFoundError
 from paperwrench.errors import PaperWrenchError
 from paperwrench.filters import DatasetPageRequest
 from paperwrench.filters import build_catalog
+from paperwrench.jobs.engine import JobEngine
+from paperwrench.jobs.model import JobView
+from paperwrench.jobs.store import job_view
+from paperwrench.jobs.trash import move_copies_to_trash
 from paperwrench.paperless import MetadataRegistry
 from paperwrench.paperless import PaperlessClient
+from paperwrench.paperless.models import Document
+from paperwrench.paperless.models import MetadataKind
+from paperwrench.paperless.mutations import revision
 from paperwrench.scans import service as scans
 from paperwrench.scans.model import ScanKind
 from paperwrench.scans.model import ScanView
@@ -292,6 +313,130 @@ def review_group(
     db.add(review)
     db.commit()
     return _group_review(row, review)
+
+
+class ReviewedCopy(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    document_id: int = Field(gt=0)
+    #: What the person had in front of them.
+    revision: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class TrashRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    keep: ReviewedCopy
+    trash: list[ReviewedCopy] = Field(min_length=1, max_length=MAX_GROUP - 1)
+    #: First write on the document kept what only the copies have.
+    copy_missing: bool
+
+    @model_validator(mode="after")
+    def one_is_kept(self) -> TrashRequest:
+        ids = [item.document_id for item in self.trash]
+        if self.keep.document_id in ids or len(set(ids)) != len(ids):
+            raise ValueError("Name each copy once, and never the document to keep.")
+        return self
+
+
+def _confirmed(
+    db: Session, scan_id: str, group_key: str, owner_id: int
+) -> tuple[DuplicateReview, list[int]]:
+    """A group its owner called duplicates, with the values it still had at the scan."""
+    scan = scans.completed(db, scan_id, owner_id, ScanKind.DUPLICATES)
+    row = _group(db, scan, group_key)
+    review = _find_review(db, scan, group_key)
+    if review is None or _group_review(row, review).state != "duplicates":
+        raise PaperWrenchError(
+            "Confirm first that these documents are duplicates.",
+            status_code=409, code=ErrorCode.CONFLICT,
+        )
+    return review, group_members(db, scan_id, group_key, MAX_GROUP)
+
+
+async def _inbox(registry: MetadataRegistry) -> set[int]:
+    """Tags that only say a document is new: no information to keep."""
+    return {tag.id for tag in await registry.all_tags() if tag.is_inbox_tag}
+
+
+@router.get("/scans/{scan_id}/groups/{group_key}/trash", response_model=DisposalPlan)
+async def prepare_trash(
+    scan_id: str,
+    group_key: str,
+    keep: int | None = Query(None, gt=0),
+    client: PaperlessClient = Depends(get_paperless_client),
+    registry: MetadataRegistry = Depends(get_metadata_registry),
+    db: Session = Depends(get_db),
+    owner_id: int = Depends(get_owner_id),
+) -> DisposalPlan:
+    """Which copy to keep and what only the others have. Writes nothing."""
+    review, ids = _confirmed(db, scan_id, group_key, owner_id)
+    visible = await scans.read_visible(client, ids, one_by_one=True)
+    documents = [item for item in visible.values() if item.deleted_at is None]
+    if not documents:
+        raise NotFoundError("None of these documents is available any more.")
+    inbox = await _inbox(registry)
+    suggested, reason = suggest(documents, inbox)
+    chosen = keep or review.reference_document_id
+    if chosen is not None and any(item.id == chosen for item in documents):
+        suggested, reason = chosen, "chosen"
+    definitions = {item.id: item for item in await registry.all_custom_fields()}
+    kept = next(item for item in documents if item.id == suggested)
+    extras, _ = compare(
+        kept, [item for item in documents if item is not kept], definitions, inbox
+    )
+    rights = await client.deletion_rights()
+    return DisposalPlan(
+        keep=suggested, reason=reason, can_delete=rights.can_delete is not False,
+        members=[
+            DisposalMember(
+                document_id=item.id, title=item.title, revision=revision(item),
+                information=information(item, inbox), shared=rights.shared(item),
+                extras=extras.get(item.id, []),
+            )
+            for item in documents
+        ],
+    )
+
+
+@router.post("/scans/{scan_id}/groups/{group_key}/trash", response_model=JobView, status_code=201)
+async def trash_copies(
+    scan_id: str,
+    group_key: str,
+    body: TrashRequest,
+    client: PaperlessClient = Depends(get_paperless_client),
+    registry: MetadataRegistry = Depends(get_metadata_registry),
+    worker: JobEngine = Depends(engine),
+    db: Session = Depends(get_db),
+    owner_id: int = Depends(get_owner_id),
+) -> JobView:
+    """Keep one document of a confirmed group and move the named copies to the trash."""
+    review, ids = _confirmed(db, scan_id, group_key, owner_id)
+    if not {body.keep.document_id, *(item.document_id for item in body.trash)} <= set(ids):
+        raise PaperWrenchError(
+            "Every document must be a member of the group.",
+            status_code=422, code=ErrorCode.VALIDATION_ERROR,
+        )
+    review.reference_document_id = body.keep.document_id
+    review.updated_at = utcnow()
+    # Released before the requests to Paperless: the Job needs the writer lock.
+    db.commit()
+    additions = None
+    if body.copy_missing:
+        await registry.refresh(MetadataKind.TAG)
+        await registry.refresh(MetadataKind.CUSTOM_FIELD)
+        definitions = {item.id: item for item in await registry.all_custom_fields()}
+        inbox = await _inbox(registry)
+
+        def additions(kept: Document, copies: list[Document]) -> Additions:
+            return compare(kept, copies, definitions, inbox)[1]
+
+    job_id = await move_copies_to_trash(
+        (body.keep.document_id, body.keep.revision),
+        [(item.document_id, item.revision) for item in body.trash],
+        additions, client, registry, worker, owner_id,
+    )
+    return job_view(job_id, owner_id)
 
 
 @router.delete("/scans/{scan_id}/groups/{group_key}/review", status_code=204)

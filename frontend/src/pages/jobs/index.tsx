@@ -8,7 +8,9 @@ import { jobsApi } from '@/api/client'
 import { useCustomFields } from '@/api/queries'
 import type { CustomFieldDefinition, JobScope, JobState, JobView } from '@/api/types'
 import { JobOutcome, JobProgress, RetryJob, UndoJob } from '@/components/change/follow'
+import { PutBack } from '@/components/change/put-back'
 import { plainValue } from '@/components/change/rows'
+import { PaperlessLink } from '@/components/documents/paperless-link'
 import { useFieldOptions, type FieldOptions } from '@/components/scans/fields'
 import { Pager } from '@/components/scans/pager'
 import { inputClass } from '@/components/scans/styles'
@@ -22,7 +24,7 @@ import { describeOperations } from '@/pages/modify/model'
 
 import { JobControls } from './controls'
 import { UndoSome } from './rollback'
-import { isFinished, isMoving, jobTitle } from './status'
+import { changesFields, hasPaperlessPage, isFinished, isMoving, jobTitle } from './status'
 
 const VIEWS: Record<keyof typeof messages.jobs.views, [JobScope, JobState]> = {
   all: ['all', 'all'], active: ['all', 'active'], bulk: ['bulk', 'all'], edits: ['edits', 'all'],
@@ -41,7 +43,7 @@ export function jobSentence(job: JobView, options: FieldOptions, fields: CustomF
 }
 
 export const canUndo = (job: JobView) =>
-  job.type !== 'rollback' && job.rollback_job_id === null && isFinished(job.status) && (job.counts.succeeded ?? 0) > 0
+  changesFields(job) && job.rollback_job_id === null && isFinished(job.status) && (job.counts.succeeded ?? 0) > 0
 
 export function JobEntry({ job, options, fields }: {
   job: JobView; options: FieldOptions; fields: CustomFieldDefinition[]
@@ -61,6 +63,7 @@ export function JobEntry({ job, options, fields }: {
         aria-label={fillIn(m.detailLabel, { title })}>{m.seeDetail}</Link>
     </div>
     {canUndo(job) && <UndoJob jobId={job.id} />}
+    {!!job.restorable && isFinished(job.status) && <PutBack jobId={job.id} />}
   </li>
 }
 
@@ -107,7 +110,7 @@ function DocumentChanges({ job, documentId, options, fields }: {
             {plainValue(operation.field_key, operation.written ?? operation.intended, options)}</ins></>}</p>
       {operation.error && <p role="alert">{issueMessage(operation.error, operation.http_status)}</p>}
     </div>)}
-    <p><Link className={LINK} to={`/documents/${documentId}`}>{messages.jobs.openDocument}</Link></p>
+    {job.type !== 'trash' && <p><Link className={LINK} to={`/documents/${documentId}`}>{messages.jobs.openDocument}</Link></p>}
     <Pager page={page} pages={query.data?.page_count ?? 1} onChange={setPage} />
   </div>
 }
@@ -134,7 +137,10 @@ function Documents({ job, options, fields }: { job: JobView; options: FieldOptio
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1 basis-60">
           <p className="break-words font-medium">{target.title ?? messages.scans.unavailable}</p>
-          <p className="text-muted-foreground">{m.outcomes[target.status]}</p>
+          <p className="text-muted-foreground">{target.status === 'succeeded' && (job.type === 'trash' || job.type === 'restore')
+            ? m.outcomesOf[job.type] : m.outcomes[target.status]}</p>
+          {target.title !== null && hasPaperlessPage(job.type, target.status)
+            && <PaperlessLink documentId={target.document_id} title={target.title} />}
           {target.error && <p>{issueMessage(target.error, target.http_status)}</p>}
           {Object.entries(target.excluded_operations ?? {}).map(([field, reason]) =>
             <p key={field}>{labelled(keyLabel(field, fields), issueMessage(reason))}</p>)}
@@ -163,7 +169,7 @@ export function JobPage() {
     enabled: job !== undefined && job.type !== 'rollback' })
   const refresh = async () => { await Promise.all([query.refetch(), rollbacks.refetch()]) }
   const restored = (rollbacks.data?.items ?? []).reduce((sum, item) => sum + (item.counts.succeeded ?? 0), 0)
-  const undoable = job !== undefined && job.type !== 'rollback' && isFinished(job.status)
+  const undoable = job !== undefined && changesFields(job) && isFinished(job.status)
     && (job.counts.succeeded ?? 0) > restored && !rollbacks.data?.items.some(item => !isFinished(item.status))
 
   return <div className="mx-auto max-w-6xl space-y-6">
@@ -180,6 +186,7 @@ export function JobPage() {
       {!isFinished(job.status) || job.status === 'cancelled' ? <JobControls job={job} refresh={refresh} /> : null}
       {job.counts.ambiguous > 0 && <p role="alert" className="rounded-md border border-amber-600 p-3 text-sm">{m.ambiguous}</p>}
       <div className="flex flex-wrap items-start gap-3">
+        {!!job.restorable && isFinished(job.status) && <PutBack key={job.restorable} jobId={job.id} onDone={() => void refresh()} />}
         {undoable && !choosing && <UndoJob jobId={job.id} onDone={() => void refresh()} />}
         {!!job.retryable && <RetryJob jobId={job.id} onDone={() => void refresh()} />}
         {undoable && job.total > 1 && <Button variant="ghost" aria-expanded={choosing}

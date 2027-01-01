@@ -472,9 +472,24 @@ document payload.
 Consequence for M3: the Explorer needs no client-side or server-side filter
 for `deleted_at`, and no trash UI — a document that has been moved to
 Paperless's trash simply stops appearing, exactly like a document that was
-permanently deleted. Retrieving/restoring trashed documents (Paperless's
-`/api/trash/` endpoint) is out of scope for M3 and is not modelled at all
-yet.
+permanently deleted.
+
+### Trash and notes (3.6.3)
+
+**`VERIFIED_LIVE`**
+
+- `DELETE /api/documents/<id>/` answers 204 and moves the document to the trash,
+  with its tags, custom fields and notes. Reading it then answers 404.
+- `POST /api/trash/` with `{"action": "restore", "documents": [id]}` puts it back
+  unchanged. It answers 400 if the document is not in the trash.
+- An account with the delete permission on someone else's document can remove and
+  restore it, although `GET /api/trash/` does not list it for that account.
+- `POST /api/documents/<id>/notes/` answers with the list of notes. The author is
+  the account, the date is now.
+
+**`VERIFIED_SOURCE`** — versions follow their document in both directions; an
+archive serial number stays taken while its document is in the trash; a note that
+could not be saved is a 200 with an `error` key.
 
 ---
 

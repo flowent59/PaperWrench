@@ -96,6 +96,11 @@ feature only supplies what to keep per document and how to conclude. See
 [scans-api.md](scans-api.md), [duplicates.md](duplicates.md) and
 [expectations.md](expectations.md).
 
+**`analytics/`** — charts, dashboards, yearly statements and amounts to check. Reads
+a `DatasetQuery`, places each document in the period it is about with the code of
+`expectations/`, and adds up in memory. Only definitions are stored. See
+[analytics.md](analytics.md).
+
 **`previews/`** — the M7 read-only orchestration layer. Compiles DatasetQuery
 through the existing query adapter or reads explicit IDs, calls M6 for each
 document, and stages bounded batches of typed results in expiring SQLite rows.
@@ -422,6 +427,8 @@ the thumbnail and file of a document ([ADR-0028](decisions/0028-documents-shown-
 
 `api/v1/cleanup.py` lists unused and close tags, correspondents and document types,
 and deletes an empty one ([ADR-0029](decisions/0029-cleanup-merges-are-jobs.md)).
+`jobs/trash.py` is the only code that moves a document to the trash
+([ADR-0036](decisions/0036-duplicates-go-to-the-trash.md)).
 It reuses the Explorer mapper, Document/TypedCustomFieldValue/MonetaryAmount and
 MetadataRegistry. `inspector.py` validates the closed edit DTO and refreshes
 relevant metadata before validating references/options. A catalogue revision

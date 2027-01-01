@@ -25,6 +25,10 @@ const QualityPageView = lazy(async () => ({ default: (await import('@/pages/qual
 const CollectionsPage = lazy(async () => ({ default: (await import('@/pages/collections')).CollectionsPage }))
 const CollectionPage = lazy(async () => ({ default: (await import('@/pages/collections')).CollectionPage }))
 const AnalyticsPage = lazy(async () => ({ default: (await import('@/pages/analytics')).AnalyticsPage }))
+const ChartPage = lazy(async () => ({ default: (await import('@/pages/analytics/chart-page')).ChartPage }))
+const BoardPage = lazy(async () => ({ default: (await import('@/pages/analytics/board-page')).BoardPage }))
+const WatchPage = lazy(async () => ({ default: (await import('@/pages/analytics/watch')).WatchPage }))
+const StatementsPage = lazy(async () => ({ default: (await import('@/pages/analytics/statements')).StatementsPage }))
 const OrganizationPage = lazy(async () => ({ default: (await import('@/pages/organization')).OrganizationPage }))
 const FilingPage = lazy(async () => ({ default: (await import('@/pages/filing')).FilingPage }))
 const SuggestionsPage = lazy(async () => ({ default: (await import('@/pages/suggestions')).SuggestionsPage }))
@@ -83,6 +87,12 @@ createRoot(container).render(
               <Route path="collections" element={<CollectionsPage />} />
               <Route path="collections/:collectionId" element={<CollectionPage />} />
               <Route path="analytics" element={<AnalyticsPage />} />
+              <Route path="analytics/charts/new" element={<ChartPage />} />
+              <Route path="analytics/charts/:chartId" element={<ChartPage />} />
+              <Route path="analytics/boards/:boardId" element={<BoardPage />} />
+              <Route path="analytics/watch" element={<WatchPage />} />
+              <Route path="analytics/statements" element={<StatementsPage />} />
+              <Route path="analytics/statements/:statementId" element={<StatementsPage />} />
               <Route path="extraction" element={<ExtractionPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="*" element={<NotFoundPage />} />

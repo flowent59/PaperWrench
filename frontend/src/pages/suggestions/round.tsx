@@ -7,6 +7,7 @@ import { ApiError, previewsApi, suggestionsApi } from '@/api/client'
 import type {
   AcceptedDocument, CreatedPreview, SuggestionCandidates, SuggestionStatus,
 } from '@/api/types'
+import { PaperlessLink } from '@/components/documents/paperless-link'
 import { StagedReview } from '@/components/scans/staged-review'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -120,6 +121,7 @@ export function Round({ status, candidates }: {
         </details>
         {item.masked > 0 && <p className="mt-1">{fillIn(m.masked, { count: formatNumber(item.masked) })}</p>}
         {item.shortened && <p className="mt-1">{m.shortened}</p>}
+        <PaperlessLink documentId={item.document_id} title={item.title} className="mt-1" />
       </li>)}</ul>
       <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={agreed}
         disabled={running} onChange={event => setAgreed(event.target.checked)} />

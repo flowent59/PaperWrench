@@ -43,6 +43,8 @@ edited: a new record supersedes it, and the old one is marked accordingly.
 | [0033](0033-local-accounts-only.md) | Signing in always uses a local account | Accepted; amends 0016 and 0019 |
 | [0034](0034-start-from-the-action.md) | Start from the action, choose documents one way everywhere | Accepted; amends 0012, 0013 and 0027 |
 | [0035](0035-organization-assistant.md) | An AI proposes types, tags and fields; administrators choose it on screen | Accepted |
+| [0036](0036-duplicates-go-to-the-trash.md) | Extra copies go to the Paperless trash, one is always kept | Accepted; extends 0014 and 0022 |
+| [0037](0037-analyses-keep-questions-only.md) | Analyses keep the question, never the figures | Accepted |
 | [0038](0038-file-documents-with-existing-names.md) | An AI files documents with existing names, a person reviews each one | Accepted |
 | [0039](0039-assistants-through-mcp.md) | Assistants read through MCP and deposit proposals, a person applies them | Accepted |
 

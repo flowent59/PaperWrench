@@ -7,6 +7,7 @@ import { Link } from 'react-router'
 import { qualityApi } from '@/api/client'
 import type { DocumentSchema, Scan, ScanFinding, SchemaRule, TransformationOperation } from '@/api/types'
 import { canBeUnfilled, withChoice } from '@/components/document-picker/model'
+import { PaperlessLink } from '@/components/documents/paperless-link'
 import { fieldFor, fieldLabel, refKey, valueLabel, type FieldOptions } from '@/components/scans/fields'
 import { Pager } from '@/components/scans/pager'
 import { ScanPanel } from '@/components/scans/scan-panel'
@@ -106,6 +107,7 @@ function Finding({ schema, scan, ruleIndex, options }: {
         <p className="break-words font-medium">{item.available ? item.title : messages.scans.unavailable}</p>
         {item.available && rule.kind !== 'required' && <p className="break-words text-muted-foreground">
           {fillIn(m.now, { value: currentValue(item, options) })}</p>}
+        {item.available && <PaperlessLink documentId={item.document_id} title={item.title} />}
         {item.related_count > 0 && <p>{m.sameValues(item.related_count)}{' '}
           <Link className="underline" to={exactIdsHref([item.document_id, ...item.related_document_ids])}>
             {m.openRelated}</Link></p>}
