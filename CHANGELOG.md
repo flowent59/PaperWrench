@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.14.0](https://github.com/flowent59/PaperWrench/compare/v0.13.0...v0.14.0) (2027-01-01)
+
+
+### Features
+
+* **ai:** file documents, and let an assistant consult Paperless (MCP) ([#197](https://github.com/flowent59/PaperWrench/issues/197)) ([9f2f6d2](https://github.com/flowent59/PaperWrench/commit/9f2f6d20c937961a3685fde3f7760cf75cddb17e))
+* **analytics:** charts, dashboards, amounts to check and yearly statements ([#196](https://github.com/flowent59/PaperWrench/issues/196)) ([e740d54](https://github.com/flowent59/PaperWrench/commit/e740d54918ab9f92028d15159de6fb50b716f9d8))
+* **duplicates:** keep one copy and move the others to the Paperless trash ([#195](https://github.com/flowent59/PaperWrench/issues/195)) ([6a1d48b](https://github.com/flowent59/PaperWrench/commit/6a1d48ba9331110571fb4858952f92f4bde79e6f))
+* **organization:** propose types, tags and fields, and choose the AI on screen ([#182](https://github.com/flowent59/PaperWrench/issues/182)) ([b9eb389](https://github.com/flowent59/PaperWrench/commit/b9eb389b93b3ad49f4ba940f0753d496cafa427a))
+* **ux:** show the "View in Paperless" link everywhere a document is listed ([#194](https://github.com/flowent59/PaperWrench/issues/194)) ([41ec56a](https://github.com/flowent59/PaperWrench/commit/41ec56a8c704f4f8eb908701ceb5a89fbeda2378))
+
 ## [0.13.0](https://github.com/flowent59/PaperWrench/compare/v0.12.0...v0.13.0) (2026-12-30)
 
 
